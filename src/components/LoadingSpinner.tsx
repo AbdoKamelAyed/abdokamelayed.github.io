@@ -36,7 +36,7 @@ export const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({
       >
         <span
           aria-hidden="true"
-          className={`${SIZE_CLASSES[size]} rounded-full border-slate-300/80 dark:border-slate-700 border-t-[var(--hub-secondary)] animate-spin motion-reduce:animate-none shrink-0`}
+          className={`${SIZE_CLASSES[size]} rounded-full border-slate-300 dark:border-slate-600 border-t-[var(--hub-primary)] dark:border-t-[var(--hub-secondary)] animate-spin motion-reduce:animate-none shrink-0`}
         />
         {label && <span className="text-xs font-medium text-[var(--hub-text-muted)]">{label}</span>}
       </span>
@@ -55,7 +55,7 @@ export const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({
       <div className="relative flex items-center justify-center">
         <span
           aria-hidden="true"
-          className={`${SIZE_CLASSES[size]} rounded-full border-slate-200 dark:border-slate-800 border-t-[var(--hub-secondary)] animate-spin motion-reduce:animate-none block`}
+          className={`${SIZE_CLASSES[size]} rounded-full border-slate-200 dark:border-slate-700 border-t-[var(--hub-primary)] dark:border-t-[var(--hub-secondary)] animate-spin motion-reduce:animate-none block shadow-sm`}
         />
       </div>
       <div className="space-y-1">

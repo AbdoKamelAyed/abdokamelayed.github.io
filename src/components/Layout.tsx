@@ -1,10 +1,18 @@
 import React, { useEffect, useState } from "react";
 import {
+  BookOpen,
+  Clock,
+  Cpu,
+  FolderKanban,
+  GitBranch,
   Globe,
+  Home,
+  Mail,
   Menu,
   Moon,
   Search,
   Sun,
+  User,
   X,
 } from "lucide-react";
 import type { HubDatasets, Lang } from "../types/hub";
@@ -34,6 +42,17 @@ const NAV_ITEMS = PUBLIC_ROUTE_DEFS.filter((r) => r.showInHeader).map((r) => ({
   href: r.href,
   key: r.i18nKey,
 }));
+
+const SECTION_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+  home: Home,
+  projects: FolderKanban,
+  journal: BookOpen,
+  github: GitBranch,
+  knowledge: Cpu,
+  about: User,
+  contact: Mail,
+  now: Clock,
+};
 
 export const Layout: React.FC<LayoutProps> = ({
   section,
@@ -199,36 +218,50 @@ export const Layout: React.FC<LayoutProps> = ({
         </div>
 
         {mobileOpen && (
-          <nav
-            aria-label={L("Mobile Navigation", "التنقل على الجوال", lang)}
-            className="lg:hidden border-t border-[var(--hub-border)] px-4 py-3 flex flex-col gap-1 hub-surface"
-          >
-            {NAV_ITEMS.map((item) => (
+          <div className="lg:hidden absolute left-0 right-0 top-16 z-50 px-4 pt-2 pb-4 bg-slate-950/20 backdrop-blur-sm animate-in fade-in duration-200">
+            <nav
+              aria-label={L("Mobile Navigation", "التنقل على الجوال", lang)}
+              className="max-w-md mx-auto rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl p-3 shadow-2xl space-y-1.5"
+            >
+              <div className="px-3 py-2 text-xs font-semibold uppercase tracking-wider text-[var(--hub-text-muted)] border-b border-slate-100 dark:border-slate-800/80 mb-1 flex items-center justify-between">
+                <span>{L("Navigation Menu", "قائمة التنقل", lang)}</span>
+                <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[var(--hub-secondary)]">
+                  {NAV_ITEMS.length + 1} {L("sections", "أقسام", lang)}
+                </span>
+              </div>
+              {NAV_ITEMS.map((item) => {
+                const IconComponent = (SECTION_ICONS as Record<string, React.ComponentType<{ className?: string }>>)[item.id] || Home;
+                const isActive = section === item.id;
+                return (
+                  <a
+                    key={item.id}
+                    href={item.href}
+                    onClick={() => setMobileOpen(false)}
+                    className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                      isActive
+                        ? "bg-[var(--hub-primary)] text-white shadow-md shadow-[var(--hub-primary)]/20 font-semibold"
+                        : "text-[var(--hub-text)] hover:bg-slate-100 dark:hover:bg-slate-800/80"
+                    }`}
+                  >
+                    <IconComponent className={`w-4 h-4 ${isActive ? "text-white" : "text-[var(--hub-secondary)]"}`} />
+                    <span>{t(item.key, lang)}</span>
+                  </a>
+                );
+              })}
               <a
-                key={item.id}
-                href={item.href}
+                href="#/now"
                 onClick={() => setMobileOpen(false)}
-                className={`px-3 py-2.5 rounded-lg text-sm font-medium ${
-                  section === item.id
-                    ? "bg-slate-100 dark:bg-slate-800 text-[var(--hub-text)] font-semibold"
-                    : "text-[var(--hub-text-muted)]"
+                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                  section === "now"
+                    ? "bg-[var(--hub-primary)] text-white shadow-md shadow-[var(--hub-primary)]/20 font-semibold"
+                    : "text-[var(--hub-text)] hover:bg-slate-100 dark:hover:bg-slate-800/80"
                 }`}
               >
-                {t(item.key, lang)}
+                <Clock className={`w-4 h-4 ${section === "now" ? "text-white" : "text-[var(--hub-secondary)]"}`} />
+                <span>{t("nav.now", lang)}</span>
               </a>
-            ))}
-            <a
-              href="#/now"
-              onClick={() => setMobileOpen(false)}
-              className={`px-3 py-2.5 rounded-lg text-sm font-medium ${
-                section === "now"
-                  ? "bg-slate-100 dark:bg-slate-800 text-[var(--hub-text)] font-semibold"
-                  : "text-[var(--hub-text-muted)]"
-              }`}
-            >
-              {t("nav.now", lang)}
-            </a>
-          </nav>
+            </nav>
+          </div>
         )}
       </header>
 

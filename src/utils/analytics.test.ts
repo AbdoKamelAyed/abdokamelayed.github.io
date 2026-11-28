@@ -1707,7 +1707,7 @@ test("seoEngine generates sitemap with #/now and injects absolute og:image & twi
     },
   };
 
-  const canonicalMock = makeEl("link");
+  const canonicalMock = makeEl("link") as { setAttribute(k: string, v: string): void; [key: string]: unknown };
   canonicalMock.setAttribute("rel", "canonical");
 
   (globalThis as Record<string, unknown>).document = {
