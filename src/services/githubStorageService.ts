@@ -1,3 +1,6 @@
+import { validateGitHubTokenFormat } from "../utils/tokenVault";
+import type { AdminRole } from "../utils/adminPermissions";
+
 export interface GitHubRepoTarget {
   owner: string;
   repo: string;
@@ -591,6 +594,142 @@ export async function verifyGitHubTokenConnection(params: {
     scopes,
     rateLimitRemaining: Number.isFinite(rateLimitRemaining) ? rateLimitRemaining : undefined,
     verifiedAt: new Date().toISOString(),
+  };
+}
+
+export interface GitHubTokenAdminAuthResult {
+  ok: boolean;
+  githubLogin?: string;
+  displayName?: string;
+  avatarUrl?: string;
+  role?: AdminRole;
+  connection?: GitHubConnectionVerification;
+  error?: string;
+}
+
+export async function authenticateGitHubTokenForAdmin(params: {
+  token: string;
+  expectedOwner: string;
+  repo: string;
+  branch?: string;
+  fetchImpl?: typeof fetch;
+}): Promise<GitHubTokenAdminAuthResult> {
+  const fetchFn = params.fetchImpl || fetch;
+  const cleanToken = params.token.trim();
+  const formatCheck = validateGitHubTokenFormat(cleanToken);
+  if (!formatCheck.valid) {
+    return { ok: false, error: formatCheck.error || "Invalid GitHub Personal Access Token format." };
+  }
+
+  const expectedOwner = params.expectedOwner.trim() || "AbdoKamelAyed";
+  const repo = params.repo.trim() || `${expectedOwner}.github.io`;
+  const branch = params.branch?.trim() || "main";
+
+  const targetCheck = validateGitHubRepoTarget({ owner: expectedOwner, repo, branch });
+  if (!targetCheck.valid) {
+    return { ok: false, error: targetCheck.error || "Invalid workspace repository configuration." };
+  }
+
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${cleanToken}`,
+    Accept: "application/vnd.github+json",
+    "X-GitHub-Api-Version": "2022-11-28",
+  };
+
+  let userRes: Response;
+  try {
+    userRes = await fetchFn("https://api.github.com/user", { cache: "no-store", headers });
+  } catch {
+    return { ok: false, error: "Network error reaching GitHub API. Check your internet connection." };
+  }
+
+  if (!userRes.ok) {
+    return {
+      ok: false,
+      error:
+        userRes.status === 401
+          ? "Invalid or expired GitHub Personal Access Token (401)."
+          : `GitHub token verification failed (${userRes.status}).`,
+    };
+  }
+
+  const userJson = (await userRes.json()) as {
+    login?: string;
+    name?: string;
+    avatar_url?: string;
+  };
+  const githubLogin = (userJson.login || "").trim();
+  if (!githubLogin) {
+    return { ok: false, error: "GitHub user identity could not be resolved from token." };
+  }
+
+  const scopesHeader = userRes.headers.get("x-oauth-scopes") || "";
+  const scopes = scopesHeader
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const rateHeader = userRes.headers.get("x-ratelimit-remaining");
+  const rateLimitRemaining = rateHeader !== null ? Number(rateHeader) : undefined;
+
+  let repoRes: Response;
+  try {
+    repoRes = await fetchFn(
+      `https://api.github.com/repos/${encodeURIComponent(expectedOwner)}/${encodeURIComponent(repo)}`,
+      { cache: "no-store", headers }
+    );
+  } catch {
+    return { ok: false, error: "Network error verifying GitHub repository permissions." };
+  }
+
+  if (!repoRes.ok) {
+    return {
+      ok: false,
+      error:
+        repoRes.status === 404 || repoRes.status === 403
+          ? `Authenticated as @${githubLogin}, but token lacks access to ${expectedOwner}/${repo}.`
+          : `Failed to verify permissions on ${expectedOwner}/${repo} (${repoRes.status}).`,
+    };
+  }
+
+  const repoJson = (await repoRes.json()) as {
+    full_name?: string;
+    default_branch?: string;
+    permissions?: { pull?: boolean; push?: boolean; admin?: boolean };
+  };
+
+  const isWorkspaceOwner = githubLogin.toLowerCase() === expectedOwner.toLowerCase();
+  const hasAdminPerm = Boolean(repoJson.permissions?.admin);
+  const hasPushPerm = Boolean(repoJson.permissions?.push);
+
+  if (!isWorkspaceOwner && !hasAdminPerm && !hasPushPerm) {
+    return {
+      ok: false,
+      error: `GitHub account @${githubLogin} is not the workspace owner (${expectedOwner}) and does not have push/admin permissions on ${expectedOwner}/${repo}.`,
+    };
+  }
+
+  const role: AdminRole = isWorkspaceOwner || hasAdminPerm ? "Owner" : "Managing Editor";
+  const connection: GitHubConnectionVerification = {
+    ok: true,
+    username: githubLogin,
+    avatarUrl: userJson.avatar_url,
+    repoFullName: repoJson.full_name || `${expectedOwner}/${repo}`,
+    defaultBranch: repoJson.default_branch || branch,
+    canRead: repoJson.permissions?.pull ?? true,
+    canWrite: hasPushPerm || hasAdminPerm || isWorkspaceOwner,
+    isAdmin: isWorkspaceOwner || hasAdminPerm,
+    scopes,
+    rateLimitRemaining: Number.isFinite(rateLimitRemaining) ? rateLimitRemaining : undefined,
+    verifiedAt: new Date().toISOString(),
+  };
+
+  return {
+    ok: true,
+    githubLogin,
+    displayName: userJson.name?.trim() || githubLogin,
+    avatarUrl: userJson.avatar_url,
+    role,
+    connection,
   };
 }
 

@@ -19,11 +19,17 @@ import {
 } from "./analytics";
 import {
   constantTimeEqual,
+  createAccountAfterGithubLogin,
+  createGithubTokenAdminSession,
   evaluatePassphraseStrength,
+  getActiveAdminSession,
   hashPassphrase,
   hashPassphrasePbkdf2,
+  isAdminUsernameAvailable,
   registerAdminAccount,
   resetAdminCredential,
+  validateAdminUsername,
+  verifyAdminLogin,
 } from "./adminAuth";
 import {
   canAccessAdminModule,
@@ -68,6 +74,7 @@ import {
   computeRoleDashboardMetrics,
 } from "./adminAnalytics";
 import {
+  authenticateGitHubTokenForAdmin,
   base64ToUtf8,
   buildGitHubRawUrl,
   readGitHubRepoFile,
@@ -2549,6 +2556,166 @@ test("versionTimeline creates checkpoints, deduplicates identical saves, diffs c
     (globalThis as Record<string, unknown>).localStorage = origLocal;
   }
 });
+
+test("authenticateGitHubTokenForAdmin verifies workspace owner and push collaborators while blocking unrelated GitHub users", async () => {
+  const makeMockFetch = (userPayload: Record<string, unknown>, repoStatus: number, repoPayload: Record<string, unknown>) => {
+    return (async (input: string | URL) => {
+      const url = String(input);
+      if (url === "https://api.github.com/user") {
+        return new Response(JSON.stringify(userPayload), {
+          status: 200,
+          headers: { "Content-Type": "application/json", "x-oauth-scopes": "repo" },
+        });
+      }
+      return new Response(JSON.stringify(repoPayload), {
+        status: repoStatus,
+        headers: { "Content-Type": "application/json" },
+      });
+    }) as typeof fetch;
+  };
+
+  // Owner authenticates as Owner
+  const ownerRes = await authenticateGitHubTokenForAdmin({
+    token: "github_pat_owner_valid_123456",
+    expectedOwner: "AbdoKamelAyed",
+    repo: "abdokamelayed.github.io",
+    fetchImpl: makeMockFetch(
+      { login: "AbdoKamelAyed", name: "Abdo Kamel", avatar_url: "https://example.com/a.png" },
+      200,
+      { full_name: "AbdoKamelAyed/abdokamelayed.github.io", default_branch: "main", permissions: { pull: true, push: true, admin: true } }
+    ),
+  });
+  assert.equal(ownerRes.ok, true);
+  assert.equal(ownerRes.role, "Owner");
+  assert.equal(ownerRes.githubLogin, "AbdoKamelAyed");
+  assert.equal(ownerRes.connection?.canWrite, true);
+
+  // Collaborator with push access authenticates as Managing Editor
+  const collabRes = await authenticateGitHubTokenForAdmin({
+    token: "github_pat_collab_valid_123456",
+    expectedOwner: "AbdoKamelAyed",
+    repo: "abdokamelayed.github.io",
+    fetchImpl: makeMockFetch(
+      { login: "trusted.editor", name: "Trusted Editor" },
+      200,
+      { full_name: "AbdoKamelAyed/abdokamelayed.github.io", default_branch: "main", permissions: { pull: true, push: true, admin: false } }
+    ),
+  });
+  assert.equal(collabRes.ok, true);
+  assert.equal(collabRes.role, "Managing Editor");
+
+  // Unrelated third-party GitHub user with read-only public repo access is rejected
+  const strangerRes = await authenticateGitHubTokenForAdmin({
+    token: "github_pat_stranger_12345678",
+    expectedOwner: "AbdoKamelAyed",
+    repo: "abdokamelayed.github.io",
+    fetchImpl: makeMockFetch(
+      { login: "random.stranger" },
+      200,
+      { full_name: "AbdoKamelAyed/abdokamelayed.github.io", default_branch: "main", permissions: { pull: true, push: false, admin: false } }
+    ),
+  });
+  assert.equal(strangerRes.ok, false);
+  assert.equal(Boolean(strangerRes.error?.includes("push/admin permissions")), true);
+
+  // Short/invalid format rejected without network calls
+  const badFmt = await authenticateGitHubTokenForAdmin({
+    token: "short",
+    expectedOwner: "AbdoKamelAyed",
+    repo: "abdokamelayed.github.io",
+  });
+  assert.equal(badFmt.ok, false);
+});
+
+test("GitHub token login enforces unique username and strong PBKDF2 password creation post-login", async () => {
+  const memLocal = new Map<string, string>();
+  const memSession = new Map<string, string>();
+  const origLocal = (globalThis as Record<string, unknown>).localStorage;
+  const origSession = (globalThis as Record<string, unknown>).sessionStorage;
+  const wrap = (map: Map<string, string>) => ({
+    getItem: (k: string) => (map.has(k) ? map.get(k)! : null),
+    setItem: (k: string, v: string) => {
+      map.set(k, v);
+    },
+    removeItem: (k: string) => {
+      map.delete(k);
+    },
+  });
+  (globalThis as Record<string, unknown>).localStorage = wrap(memLocal);
+  (globalThis as Record<string, unknown>).sessionStorage = wrap(memSession);
+
+  try {
+    resetAdminCredential();
+    // Seed an existing account to test case-insensitive uniqueness
+    const seeded = await registerAdminAccount({
+      username: "existing.owner",
+      passphrase: "ExistingPass#2026",
+      role: "Owner",
+    });
+    assert.equal(seeded.ok, true);
+
+    assert.equal(isAdminUsernameAvailable("existing.owner"), false);
+    assert.equal(isAdminUsernameAvailable("EXISTING.OWNER"), false);
+    assert.equal(isAdminUsernameAvailable("unique.admin"), true);
+    assert.equal(validateAdminUsername("has space").valid, false);
+
+    // Unauthenticated call is blocked
+    const spoofAttempt = await createAccountAfterGithubLogin({
+      sessionToken: "fake-token",
+      username: "unique.admin",
+      passphrase: "StrongPass#2026",
+    });
+    assert.equal(spoofAttempt.ok, false);
+
+    // Start GitHub token admin session
+    const ghSession = createGithubTokenAdminSession({
+      githubLogin: "AbdoKamelAyed",
+      displayName: "Abdo Kamel",
+      role: "Owner",
+    });
+    assert.equal(ghSession.authMethod, "github-token");
+    assert.equal(ghSession.requiresCredentialSetup, true);
+
+    // Reject duplicate username
+    const dupRes = await createAccountAfterGithubLogin({
+      sessionToken: ghSession.sessionToken,
+      username: "EXISTING.OWNER",
+      passphrase: "StrongPass#2026",
+    });
+    assert.equal(dupRes.ok, false);
+    assert.equal(Boolean(dupRes.error?.includes("already taken")), true);
+
+    // Reject weak password
+    const weakRes = await createAccountAfterGithubLogin({
+      sessionToken: ghSession.sessionToken,
+      username: "unique.admin",
+      passphrase: "123",
+    });
+    assert.equal(weakRes.ok, false);
+
+    // Create unique user & strong password after GitHub login
+    const created = await createAccountAfterGithubLogin({
+      sessionToken: ghSession.sessionToken,
+      username: "unique.admin",
+      displayName: "Unique Admin",
+      passphrase: "NewUniquePass#2026",
+    });
+    assert.equal(created.ok, true);
+    assert.equal(created.account?.username, "unique.admin");
+    assert.equal(created.account?.algorithm, "PBKDF2-SHA-256");
+    assert.equal(created.session?.requiresCredentialSetup, false);
+    assert.equal(getActiveAdminSession()?.username, "unique.admin");
+
+    // Verify new credentials can sign in normally afterward
+    const loginCheck = await verifyAdminLogin("unique.admin", "NewUniquePass#2026");
+    assert.equal(loginCheck.ok, true);
+    assert.equal(loginCheck.session?.username, "unique.admin");
+  } finally {
+    (globalThis as Record<string, unknown>).localStorage = origLocal;
+    (globalThis as Record<string, unknown>).sessionStorage = origSession;
+  }
+});
+
 
 
 

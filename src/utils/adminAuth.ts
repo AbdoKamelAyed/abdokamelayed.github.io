@@ -43,6 +43,9 @@ export interface AdminSessionRecord {
   lastActivityAt: string;
   expiresAt: string;
   inactivityLimitMinutes: number;
+  authMethod?: "credentials" | "github-token";
+  githubLogin?: string;
+  requiresCredentialSetup?: boolean;
 }
 
 export interface AdminAuditEntry {
@@ -301,6 +304,54 @@ export function isAdminWorkspaceInitialized(): boolean {
   return listAdminAccounts().length > 0;
 }
 
+const ADMIN_USERNAME_RE = /^[A-Za-z0-9._-]{2,40}$/;
+
+export function isAdminUsernameAvailable(username: string): boolean {
+  const clean = username.trim();
+  if (!ADMIN_USERNAME_RE.test(clean)) return false;
+  const accounts = listAdminAccounts();
+  return !accounts.some((a) => a.username.toLowerCase() === clean.toLowerCase());
+}
+
+export function validateAdminUsername(username: string): {
+  valid: boolean;
+  available: boolean;
+  cleanUsername: string;
+  error?: string;
+} {
+  const clean = username.trim();
+  if (clean.length < 2) {
+    return {
+      valid: false,
+      available: false,
+      cleanUsername: clean,
+      error: "Username must be at least 2 characters.",
+    };
+  }
+  if (!ADMIN_USERNAME_RE.test(clean)) {
+    return {
+      valid: false,
+      available: false,
+      cleanUsername: clean,
+      error: "Use 2-40 characters: letters, numbers, dots, underscores, or hyphens (no spaces).",
+    };
+  }
+  const available = isAdminUsernameAvailable(clean);
+  if (!available) {
+    return {
+      valid: false,
+      available: false,
+      cleanUsername: clean,
+      error: "This username is already taken. Choose a unique administrator username.",
+    };
+  }
+  return {
+    valid: true,
+    available: true,
+    cleanUsername: clean,
+  };
+}
+
 export async function registerAdminAccount(opts: {
   username: string;
   displayName?: string;
@@ -486,7 +537,12 @@ export async function verifyAdminLogin(
 export function createAdminSession(
   account: Pick<AdminAccountRecord, "id" | "username" | "displayName" | "role" | "allowedModules" | "avatarUrl"> | string,
   durationHours = 8,
-  inactivityLimitMinutes = 45
+  inactivityLimitMinutes = 45,
+  extra?: {
+    authMethod?: "credentials" | "github-token";
+    githubLogin?: string;
+    requiresCredentialSetup?: boolean;
+  }
 ): AdminSessionRecord {
   const now = Date.now();
   const expires = new Date(now + Math.max(1, durationHours) * 3600 * 1000);
@@ -512,11 +568,114 @@ export function createAdminSession(
     lastActivityAt: new Date(now).toISOString(),
     expiresAt: expires.toISOString(),
     inactivityLimitMinutes,
+    authMethod: extra?.authMethod || "credentials",
+    githubLogin: extra?.githubLogin,
+    requiresCredentialSetup: extra?.requiresCredentialSetup,
   };
   // Store active session strictly in sessionStorage so tokens never persist across browser restarts
   safeSet(memSessionStore(), SESSION_KEY, JSON.stringify(session));
   safeRemove(memLocalStore(), "abdo_hub_admin_session_v1");
   return session;
+}
+
+export function createGithubTokenAdminSession(opts: {
+  githubLogin: string;
+  displayName?: string;
+  role: AdminRole;
+  avatarUrl?: string;
+  durationHours?: number;
+}): AdminSessionRecord {
+  clearLoginAttempts();
+  const cleanLogin = opts.githubLogin.trim();
+  return createAdminSession(
+    {
+      id: `github-token:${cleanLogin.toLowerCase()}`,
+      username: `@${cleanLogin}`,
+      displayName: opts.displayName?.trim() || cleanLogin,
+      role: opts.role,
+      avatarUrl: opts.avatarUrl,
+    },
+    opts.durationHours || 8,
+    45,
+    {
+      authMethod: "github-token",
+      githubLogin: cleanLogin,
+      requiresCredentialSetup: true,
+    }
+  );
+}
+
+export async function createAccountAfterGithubLogin(opts: {
+  sessionToken: string;
+  username: string;
+  displayName?: string;
+  passphrase: string;
+  durationHours?: number;
+}): Promise<{ ok: boolean; session?: AdminSessionRecord; account?: AdminAccountRecord; error?: string }> {
+  const active = getActiveAdminSession();
+  if (!active || active.authMethod !== "github-token" || !constantTimeEqual(active.sessionToken, opts.sessionToken)) {
+    return {
+      ok: false,
+      error: "Active GitHub-authenticated session is required to create credentials.",
+    };
+  }
+
+  const userCheck = validateAdminUsername(opts.username);
+  if (!userCheck.valid) {
+    return { ok: false, error: userCheck.error || "Invalid or duplicate administrator username." };
+  }
+
+  const strength = evaluatePassphraseStrength(opts.passphrase);
+  if (!strength.valid) {
+    return {
+      ok: false,
+      error: strength.issues[0] || "Choose a stronger password (min 8 characters combining letters with numbers or symbols).",
+    };
+  }
+
+  const accounts = listAdminAccounts();
+  const assignedRole: AdminRole = accounts.length === 0 ? "Owner" : active.role;
+  const effectiveModules = resolveEffectiveModules({
+    role: assignedRole,
+    allowedModules: active.allowedModules,
+  });
+
+  const salt = generateSaltHex(16);
+  const hash = await hashPassphrasePbkdf2(opts.passphrase, salt, PBKDF2_ITERATIONS);
+  const nowIso = new Date().toISOString();
+
+  const nextAccount: AdminAccountRecord = {
+    id: `admin-${userCheck.cleanUsername.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${generateSaltHex(3)}`,
+    username: userCheck.cleanUsername,
+    displayName: opts.displayName?.trim() || active.displayName || userCheck.cleanUsername,
+    role: assignedRole,
+    allowedModules: effectiveModules,
+    avatarUrl: active.avatarUrl,
+    bio: active.githubLogin ? `Created after GitHub sign-in (@${active.githubLogin})` : undefined,
+    salt,
+    hash,
+    iterations: PBKDF2_ITERATIONS,
+    algorithm: "PBKDF2-SHA-256",
+    createdAt: nowIso,
+    updatedAt: nowIso,
+    lastLoginAt: nowIso,
+  };
+
+  saveAdminAccounts([...accounts, nextAccount]);
+  clearLoginAttempts();
+
+  const upgradedSession = createAdminSession(
+    nextAccount,
+    opts.durationHours || 8,
+    active.inactivityLimitMinutes || 45,
+    {
+      authMethod: "github-token",
+      githubLogin: active.githubLogin,
+      requiresCredentialSetup: false,
+    }
+  );
+
+  return { ok: true, session: upgradedSession, account: nextAccount };
 }
 
 export function getActiveAdminSession(nowMs = Date.now()): AdminSessionRecord | null {

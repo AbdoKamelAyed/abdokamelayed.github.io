@@ -16,6 +16,7 @@ import {
   updateDatasetCache,
 } from "../services/dataService";
 import {
+  resolveGitHubSyncTargetFromSettings,
   syncLocalDraftsToGitHubRepo,
   type GitHubConnectionVerification,
 } from "../services/githubStorageService";
@@ -48,6 +49,7 @@ import { ArticleRichEditor } from "../components/admin/ArticleRichEditor";
 import { GitHubRepoStoragePanel } from "../components/admin/GitHubRepoStoragePanel";
 import { IssueBuilderPanel } from "../components/admin/IssueBuilderPanel";
 import { MediaLibraryPanel } from "../components/admin/MediaLibraryPanel";
+import { PostLoginCredentialSetupModal } from "../components/admin/PostLoginCredentialSetupModal";
 import { SiteSettingsPanel } from "../components/admin/SiteSettingsPanel";
 import { VersionsTimelinePanel } from "../components/admin/VersionsTimelinePanel";
 import { NetworkStatusToast } from "../components/NetworkStatusToast";
@@ -144,6 +146,15 @@ export const AdminPage: React.FC<{
   const [featuredInput, setFeaturedInput] = useState(data.githubSyncSettings.featuredRepos.join(", "));
   const [githubToken, setGithubToken] = useState("");
   const [githubConnection, setGithubConnection] = useState<GitHubConnectionVerification | null>(null);
+  const [credentialSetupDeferred, setCredentialSetupDeferred] = useState(false);
+
+  const repoTarget = resolveGitHubSyncTargetFromSettings({
+    storageOwner: data.githubSyncSettings.storageOwner,
+    username: data.githubSyncSettings.username,
+    profileUsername: data.profileSettings.githubUsername,
+    storageRepo: data.githubSyncSettings.storageRepo,
+    storageBranch: data.githubSyncSettings.storageBranch,
+  });
 
   const {
     summary: platformStatus,
@@ -232,12 +243,22 @@ export const AdminPage: React.FC<{
               lang={lang}
               defaultUsername={data.profileSettings.githubUsername || "AbdoKamelAyed"}
               defaultAvatarUrl={data.profileSettings.avatarUrl}
-              onAuthenticated={(newSession) => {
+              storageOwner={repoTarget.owner}
+              storageRepo={repoTarget.repo}
+              storageBranch={repoTarget.branch}
+              onAuthenticated={(newSession, githubAuth) => {
                 setStatusBanner("");
                 setLiveGhResult("");
+                setCredentialSetupDeferred(false);
+                if (githubAuth?.token) {
+                  setGithubToken(githubAuth.token);
+                  setGithubConnection(githubAuth.connection);
+                }
                 setSession(newSession);
                 const next = appendAuditEntry(
-                  "Signed In",
+                  newSession.authMethod === "github-token"
+                    ? "Signed In with GitHub Token"
+                    : "Signed In",
                   `Admin Workspace (${newSession.role})`,
                   newSession.username
                 );
@@ -454,6 +475,7 @@ export const AdminPage: React.FC<{
       onToggleLang={onToggleLang}
       onSignOut={() => {
         clearInMemoryGithubState();
+        setCredentialSetupDeferred(false);
         setStatusBanner("");
         setLiveGhResult("");
         resetProjectForm();
@@ -468,6 +490,69 @@ export const AdminPage: React.FC<{
       }}
     >
       <div className="space-y-6">
+        {session.requiresCredentialSetup && !credentialSetupDeferred && (
+          <PostLoginCredentialSetupModal
+            lang={lang}
+            session={session}
+            githubToken={githubToken}
+            repoOwner={repoTarget.owner}
+            repoName={repoTarget.repo}
+            repoBranch={repoTarget.branch}
+            onDefer={() => setCredentialSetupDeferred(true)}
+            onCompleted={({ session: upgradedSession, account, savedTokenVault }) => {
+              setSession(upgradedSession);
+              setCredentialSetupDeferred(false);
+              const nextAudit = appendAuditEntry(
+                "Created Unique Admin Credentials",
+                `${account.username} (${account.role})`,
+                account.username
+              );
+              setAuditLog(nextAudit);
+              setStatusBanner(
+                savedTokenVault
+                  ? L(
+                      `Created unique credentials for "${account.username}" and locked your GitHub token in the encrypted AES-GCM-256 vault.`,
+                      `تم إنشاء اسم المستخدم الفريد "${account.username}" وكلمة المرور مع حفظ رمز GitHub داخل الخزنة المشفرة.`,
+                      lang
+                    )
+                  : L(
+                      `Created unique credentials for "${account.username}". You can now sign in anytime with this username & password.`,
+                      `تم إنشاء اسم المستخدم الفريد "${account.username}" وكلمة المرور. يمكنك الآن تسجيل الدخول بهما مباشرةً لاحقاً.`,
+                      lang
+                    )
+              );
+            }}
+          />
+        )}
+
+        {session.requiresCredentialSetup && credentialSetupDeferred && (
+          <div
+            data-testid="credential-setup-reminder"
+            className="rounded-xl border border-blue-500/40 bg-blue-500/10 px-4 py-3 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-3"
+          >
+            <div className="min-w-0">
+              <span className="font-semibold text-[var(--hub-text)]">
+                {L("Finish account setup:", "أكمل إعداد الحساب:", lang)}
+              </span>{" "}
+              <span className="text-[var(--hub-text-muted)]">
+                {L(
+                  "Create a unique username and password for this GitHub-authenticated session so you can sign in directly later.",
+                  "أنشئ اسم مستخدم فريداً وكلمة مرور لهذه الجلسة لتسجيل الدخول المباشر مستقبلاً.",
+                  lang
+                )}
+              </span>
+            </div>
+            <button
+              type="button"
+              data-testid="reopen-credential-setup-btn"
+              onClick={() => setCredentialSetupDeferred(false)}
+              className="h-8 px-3.5 rounded-lg bg-[var(--hub-primary)] text-[var(--hub-bg)] text-xs font-semibold hover:opacity-90 cursor-pointer shrink-0"
+            >
+              {L("Create Username & Password", "إنشاء اسم المستخدم وكلمة المرور", lang)}
+            </button>
+          </div>
+        )}
+
         {invalidSubSection && (
           <div className="rounded-xl border border-amber-500/40 hub-subtle px-4 py-3 text-xs font-mono text-amber-700 dark:text-amber-300">
             {L(
