@@ -3020,6 +3020,9 @@ test("router: parses (id?1234) and unique id queries correctly", () => {
   if (routeCustom.kind === "custom-page") {
     assert.equal(routeCustom.pageId, "1234");
   }
+
+  const routeArbitraryId = parseAppRoute("#id?13456");
+  assert.ok(routeArbitraryId.kind === "survey" || routeArbitraryId.kind === "custom-page");
 });
 
 

@@ -390,6 +390,16 @@ export const SurveyFormsCreatorPanel: React.FC<SurveyFormsCreatorPanelProps> = (
                 <span>{L("Test Public Form", "معاينة الاستبيان", lang)}</span>
                 <ExternalLink className="w-3.5 h-3.5" />
               </a>
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--hub-accent)]/10 text-[var(--hub-accent)] border border-[var(--hub-accent)]/20 text-xs font-semibold hover:opacity-90"
+                title="Export all survey responses to CSV"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>{L("Export CSV", "تصدير CSV", lang)}</span>
+              </button>
+
               {forms.length > 1 && (
                 <button
                   type="button"
