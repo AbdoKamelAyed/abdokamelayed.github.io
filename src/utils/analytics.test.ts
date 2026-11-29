@@ -1670,19 +1670,28 @@ test("seoEngine generates sitemap with #/now and injects absolute og:image & twi
   let scriptElRef: Record<string, unknown> | null = null;
   const origDoc = (globalThis as Record<string, unknown>).document;
 
-  const makeEl = (tag: string) => {
-    const el: Record<string, unknown> = {
+  interface MockEl {
+    tagName: string;
+    attributes: Record<string, string>;
+    textContent: string;
+    setAttribute(k: string, v: string): void;
+    remove(): void;
+    [key: string]: unknown;
+  }
+
+  const makeEl = (tag: string): MockEl => {
+    const el: MockEl = {
       tagName: tag,
       attributes: {} as Record<string, string>,
       textContent: "",
       setAttribute(k: string, v: string) {
-        (this.attributes as Record<string, string>)[k] = v;
+        this.attributes[k] = v;
         if (tag === "meta") {
-          const key = (this.attributes as Record<string, string>).name || (this.attributes as Record<string, string>).property;
+          const key = this.attributes.name || this.attributes.property;
           if (key && k === "content") metas.set(key, v);
         }
-        if (tag === "link" && (this.attributes as Record<string, string>).rel && k === "href") {
-          links.set((this.attributes as Record<string, string>).rel, v);
+        if (tag === "link" && this.attributes.rel && k === "href") {
+          links.set(this.attributes.rel, v);
         }
       },
       remove() {},
@@ -1707,7 +1716,7 @@ test("seoEngine generates sitemap with #/now and injects absolute og:image & twi
     },
   };
 
-  const canonicalMock = makeEl("link") as { setAttribute(k: string, v: string): void; [key: string]: unknown };
+  const canonicalMock: MockEl = makeEl("link");
   canonicalMock.setAttribute("rel", "canonical");
 
   (globalThis as Record<string, unknown>).document = {

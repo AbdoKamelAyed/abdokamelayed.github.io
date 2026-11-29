@@ -6,6 +6,7 @@ import {
   DEFAULT_DESIGN_THEME_ID,
   getDesignThemeById,
   getPairedPolarityThemeId,
+  type CanvasPatternKind,
 } from "./utils/designThemes";
 import {
   applyArticleFontScale,
@@ -55,6 +56,7 @@ const AdminPage = lazy(() => import("./pages/AdminPage").then((m) => ({ default:
 const LANG_KEY = "abdo_hub_lang";
 const THEME_KEY = "abdo_hub_theme";
 const FONT_SCALE_KEY = "abdo_hub_font_scale";
+const BG_PATTERN_KEY = "abdo_hub_bg_pattern";
 
 function safeStorageGet(key: string): string | null {
   try {
@@ -133,11 +135,27 @@ function AppContent() {
     normalizeFontScale(safeStorageGet(FONT_SCALE_KEY))
   );
   const [visitStore, setVisitStore] = useState<VisitInsightsStore>(() => loadVisitStore());
+  const [bgPattern, setBgPattern] = useState<CanvasPatternKind>(() => {
+    const stored = safeStorageGet(BG_PATTERN_KEY);
+    if (
+      stored &&
+      ["none", "blueprint-grid", "dot-matrix", "warm-rule", "radial-glow", "mesh-gradient", "cyber-circuit"].includes(stored)
+    ) {
+      return stored as CanvasPatternKind;
+    }
+    return "blueprint-grid";
+  });
   const legacyRoute = useMemo(() => toLegacyRoute(route), [route]);
   const lastTrackedPathRef = useRef<string>("");
 
+  const handleSetBgPattern = useCallback((nextPattern: CanvasPatternKind) => {
+    setBgPattern(nextPattern);
+    safeStorageSet(BG_PATTERN_KEY, nextPattern);
+    document.documentElement.setAttribute("data-theme-pattern", nextPattern);
+  }, []);
+
   const applyThemeVars = useCallback(
-    (website: HubDatasets["website"] | undefined, polarity: "light" | "dark") => {
+    (website: HubDatasets["website"] | undefined, polarity: "light" | "dark", patternOverride?: CanvasPatternKind) => {
       const siteDefaultId =
         website?.designThemeId ||
         (website?.defaultTheme === "dark" ? "obsidian-terminal" : DEFAULT_DESIGN_THEME_ID);
@@ -149,9 +167,10 @@ function AppContent() {
         glassMode: Boolean(website?.defaultGlassMode),
         customPrimaryAccent: matchesSiteDefault ? website?.primaryAccent : undefined,
         customSecondaryAccent: matchesSiteDefault ? website?.secondaryAccent : undefined,
+        customPattern: patternOverride || bgPattern,
       });
     },
-    []
+    [bgPattern]
   );
 
   const fetchDatasets = useCallback(async () => {
@@ -335,6 +354,8 @@ function AppContent() {
         lang={lang}
         theme={theme}
         data={data}
+        bgPattern={bgPattern}
+        onSetBgPattern={handleSetBgPattern}
         onToggleLang={() => setLang((l) => (l === "ar" ? "en" : "ar"))}
         onSetTheme={(nextPolarity) => {
           setTheme(nextPolarity);
@@ -347,7 +368,13 @@ function AppContent() {
           <HubErrorBoundary resetKey={route.path}>
             <Suspense fallback={<PageSkeleton route={legacyRoute} lang={lang} />}>
               {route.kind === "home" && (
-                <HomePage data={data} lang={lang} visitStore={visitStore} />
+                <HomePage
+                  data={data}
+                  lang={lang}
+                  visitStore={visitStore}
+                  bgPattern={bgPattern}
+                  onSetBgPattern={handleSetBgPattern}
+                />
               )}
               {route.kind === "now" && <NowPage data={data} lang={lang} />}
               {route.kind === "projects" && <ProjectsPage data={data} lang={lang} />}

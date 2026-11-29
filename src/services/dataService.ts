@@ -26,6 +26,26 @@ export function mapDatasetPathToRepoPath(datasetPath: string): string {
   return `public/data/${clean}`;
 }
 
+export const PUBLISHED_PREFIX = "abdo_hub_published_v1:";
+
+export function savePublishedDataset(datasetPath: string, payload: unknown): void {
+  try {
+    localStorage.setItem(`${PUBLISHED_PREFIX}${datasetPath}`, JSON.stringify(payload));
+    localStorage.setItem(`${CACHE_PREFIX}${datasetPath}`, JSON.stringify(payload));
+  } catch {
+    // Ignore restricted or full localStorage
+  }
+}
+
+export function getPublishedDataset<T>(datasetPath: string): T | null {
+  try {
+    const raw = localStorage.getItem(`${PUBLISHED_PREFIX}${datasetPath}`);
+    return raw ? (JSON.parse(raw) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function saveLocalDraft(datasetPath: string, payload: unknown): void {
   try {
     localStorage.setItem(`${DRAFT_PREFIX}${datasetPath}`, JSON.stringify(payload));
@@ -119,9 +139,20 @@ export function getLocalDraftCount(): number {
 
 async function fetchJsonWithCache<T>(path: string, fallback: T): Promise<T> {
   const draftKey = `${DRAFT_PREFIX}${path}`;
+  const pubKey = `${PUBLISHED_PREFIX}${path}`;
+  let localData: T | null = null;
+  let localTimestamp = "";
+
   try {
     const draftRaw = localStorage.getItem(draftKey);
-    if (draftRaw) return JSON.parse(draftRaw) as T;
+    const pubRaw = localStorage.getItem(pubKey);
+    const raw = draftRaw || pubRaw;
+    if (raw) {
+      localData = JSON.parse(raw) as T;
+      if (localData && typeof localData === "object" && "updatedAt" in (localData as Record<string, unknown>)) {
+        localTimestamp = String((localData as Record<string, unknown>).updatedAt || "");
+      }
+    }
   } catch {
     // Ignore malformed or restricted localStorage
   }
@@ -132,13 +163,25 @@ async function fetchJsonWithCache<T>(path: string, fallback: T): Promise<T> {
     const res = await fetch(path, { cache: "no-cache", signal: controller.signal });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = (await res.json()) as T;
+
+    if (localData && localTimestamp) {
+      const remoteTimestamp =
+        data && typeof data === "object" && "updatedAt" in (data as Record<string, unknown>)
+          ? String((data as Record<string, unknown>).updatedAt || "")
+          : "";
+      if (remoteTimestamp && localTimestamp.localeCompare(remoteTimestamp) > 0) {
+        return localData;
+      }
+    }
+
     try {
       localStorage.setItem(`${CACHE_PREFIX}${path}`, JSON.stringify(data));
     } catch {
       // Ignore quota exceeded
     }
-    return data;
+    return localData || data;
   } catch {
+    if (localData) return localData;
     try {
       const cached = localStorage.getItem(`${CACHE_PREFIX}${path}`);
       if (cached) return JSON.parse(cached) as T;

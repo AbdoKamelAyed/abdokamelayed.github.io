@@ -1,11 +1,10 @@
 import React, { useMemo, useState } from "react";
-import { Check, Copy, ExternalLink, Image as ImageIcon, Share2 } from "lucide-react";
+import { Check, Copy, ExternalLink, Share2 } from "lucide-react";
 import type { Lang } from "../types/hub";
 import { L } from "../utils/i18n";
 import {
   buildSocialShareLinks,
   resolveAbsoluteShareUrl,
-  resolveLinkPreviewImage,
 } from "../utils/socialShare";
 
 interface SocialSharePanelProps {
@@ -26,8 +25,6 @@ export const SocialSharePanel: React.FC<SocialSharePanelProps> = ({
   hashPath,
   title,
   summary,
-  previewImageCandidate,
-  fallbackPreviewImage,
   tags = [],
   siteName = "ABDO — Personal Digital Hub",
 }) => {
@@ -36,11 +33,6 @@ export const SocialSharePanel: React.FC<SocialSharePanelProps> = ({
   const shareUrl = useMemo(
     () => resolveAbsoluteShareUrl(domain, hashPath),
     [domain, hashPath]
-  );
-
-  const previewImage = useMemo(
-    () => resolveLinkPreviewImage(previewImageCandidate, fallbackPreviewImage, domain),
-    [previewImageCandidate, fallbackPreviewImage, domain]
   );
 
   const shareLinks = useMemo(
@@ -90,19 +82,19 @@ export const SocialSharePanel: React.FC<SocialSharePanelProps> = ({
   return (
     <section
       data-testid="social-share-panel"
-      aria-label={L("Share and Link Preview", "المشاركة ومعاينة الرابط", lang)}
+      aria-label={L("Share Links", "روابط المشاركة", lang)}
       className="print:hidden rounded-2xl border border-[var(--hub-border)] hub-surface p-5 sm:p-6 space-y-5 min-w-0 overflow-hidden"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-0.5 min-w-0">
           <h2 className="font-display text-base sm:text-lg font-semibold inline-flex items-center gap-2">
             <Share2 className="w-4 h-4 text-[var(--hub-secondary)] shrink-0" />
-            <span>{L("Share & Social Link Preview", "مشاركة ومعاينة الرابط على الشبكات", lang)}</span>
+            <span>{L("Share Links", "روابط المشاركة", lang)}</span>
           </h2>
           <p className="text-xs text-[var(--hub-text-muted)]">
             {L(
-              "Direct sharing links and OpenGraph preview image used when this page is shared on social platforms.",
-              "روابط مشاركة مباشرة وصورة المعاينة المعتمدة عند مشاركة هذا الرابط على منصات التواصل.",
+              "Direct sharing links for articles, portfolio projects, and technical notes.",
+              "روابط مشاركة مباشرة وسريعة للمقالات والمشاريع والملاحظات التقنية.",
               lang
             )}
           </p>
@@ -148,45 +140,6 @@ export const SocialSharePanel: React.FC<SocialSharePanelProps> = ({
             {item.id !== "email" && <ExternalLink className="w-3 h-3 opacity-70" />}
           </a>
         ))}
-      </div>
-
-      {/* Rich Link Preview Card (Visualizes og:image + canonical card) */}
-      <div
-        data-testid="link-preview-card"
-        className="rounded-xl border border-[var(--hub-border)] overflow-hidden hub-subtle grid grid-cols-1 sm:grid-cols-[200px_1fr] items-stretch"
-      >
-        <div className="aspect-[16/9] sm:aspect-auto sm:h-full bg-slate-900 overflow-hidden border-b sm:border-b-0 sm:border-e border-[var(--hub-border)]">
-          <img
-            src={previewImage.displaySrc}
-            alt={`${title} preview`}
-            data-testid="link-preview-image"
-            referrerPolicy="no-referrer"
-            className="w-full h-full object-cover"
-          />
-        </div>
-        <div className="p-4 min-w-0 flex flex-col justify-between gap-2">
-          <div className="space-y-1 min-w-0">
-            <div className="flex items-center gap-1.5 text-[11px] font-mono text-[var(--hub-text-muted)]">
-              <ImageIcon className="w-3.5 h-3.5 text-[var(--hub-secondary)] shrink-0" />
-              <span className="truncate">{displayHost} · {siteName}</span>
-            </div>
-            <h3 className="font-display text-sm font-semibold text-[var(--hub-text)] line-clamp-1 break-words">
-              {title}
-            </h3>
-            {summary && (
-              <p className="text-xs text-[var(--hub-text-muted)] line-clamp-2 break-words">
-                {summary}
-              </p>
-            )}
-          </div>
-          <div
-            dir="ltr"
-            className="text-[11px] font-mono text-[var(--hub-secondary)] truncate"
-            title={previewImage.absoluteUrl}
-          >
-            og:image → {previewImage.absoluteUrl}
-          </div>
-        </div>
       </div>
     </section>
   );

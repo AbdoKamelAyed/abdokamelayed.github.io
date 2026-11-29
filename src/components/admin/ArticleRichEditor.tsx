@@ -23,7 +23,7 @@ import {
   UserCheck,
 } from "lucide-react";
 import type { ArticleRecord, HubDatasets, Lang } from "../../types/hub";
-import { hasLocalDraft, removeLocalDraft, saveLocalDraft, updateDatasetCache } from "../../services/dataService";
+import { hasLocalDraft, removeLocalDraft, saveLocalDraft, savePublishedDataset, updateDatasetCache } from "../../services/dataService";
 import { resolveGitHubSyncTargetFromSettings, syncLocalDraftsToGitHubRepo } from "../../services/githubStorageService";
 import { calculateReadingTimeMinutes, countWords, slugify, validateCollectionSchema } from "../../utils/analytics";
 import { formatDateTime, L, loc } from "../../utils/i18n";
@@ -229,6 +229,7 @@ export const ArticleRichEditor: React.FC<{
       return null;
     }
     saveLocalDraft("./data/journal/articles.json", payload);
+    savePublishedDataset("./data/journal/articles.json", payload);
     onUpdateData((prev) => ({
       ...prev,
       allArticlesRaw: nextRaw,
@@ -378,6 +379,7 @@ export const ArticleRichEditor: React.FC<{
 
       if (res.synced.length > 0) {
         updateDatasetCache("./data/journal/articles.json", payload);
+        savePublishedDataset("./data/journal/articles.json", payload);
         removeLocalDraft("./data/journal/articles.json");
         onAudit("Pushed Articles to GitHub", `${syncTarget.owner}/${syncTarget.repo}`);
         const msg = L(

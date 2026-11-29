@@ -1,8 +1,9 @@
 import React, { useMemo } from "react";
-import { ArrowRight, ArrowUpRight, Compass, Eye } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Compass, Eye, Sparkles } from "lucide-react";
 import type { HubDatasets, Lang } from "../types/hub";
 import { safeUrl } from "../utils/analytics";
 import { formatDate, L, loc, t } from "../utils/i18n";
+import { BACKGROUND_PATTERN_OPTIONS, type CanvasPatternKind } from "../utils/designThemes";
 import { getPublicVisitInsights, type VisitInsightsStore } from "../utils/visitInsights";
 import { buildWorkingNowItems } from "../utils/workingNow";
 import { AuthorAvatar } from "../components/AuthorProfileCard";
@@ -12,7 +13,9 @@ export const HomePage: React.FC<{
   data: HubDatasets;
   lang: Lang;
   visitStore: VisitInsightsStore;
-}> = ({ data, lang, visitStore }) => {
+  bgPattern?: CanvasPatternKind;
+  onSetBgPattern?: (pattern: CanvasPatternKind) => void;
+}> = ({ data, lang, visitStore, bgPattern = "blueprint-grid", onSetBgPattern }) => {
   const p = data.profileSettings;
   const gh = data.github;
   const repoMap = new Map(gh.repositories.map((r) => [r.name.toLowerCase(), r]));
@@ -77,13 +80,64 @@ export const HomePage: React.FC<{
           </div>
         </div>
 
-        <div className="lg:col-span-5 rounded-2xl overflow-hidden border border-[var(--hub-border)] bg-slate-100 dark:bg-slate-900 min-h-[240px]">
-          <img
-            src="/src/assets/images/abdo_editorial_workspace_1795599463678.jpg"
-            alt={L("Abdo Kamel engineering workspace", "مساحة عمل عبدو كامل الهندسية", lang)}
-            referrerPolicy="no-referrer"
-            className="w-full h-full object-cover"
-          />
+        {/* Interactive Changeable Background Studio Card (No Home Photo) */}
+        <div
+          data-testid="home-changeable-background-card"
+          className="lg:col-span-5 rounded-2xl border border-[var(--hub-border)] hub-surface p-5 sm:p-6 flex flex-col justify-between gap-5 shadow-sm"
+        >
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-2 border-b border-[var(--hub-border)] pb-3">
+              <div className="flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-[var(--hub-secondary)]" />
+                <h2 className="font-display text-sm font-bold uppercase tracking-wider text-[var(--hub-text)]">
+                  {L("Changeable Background", "الخلفية التفاعلية", lang)}
+                </h2>
+              </div>
+              <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-[var(--hub-secondary)] border border-[var(--hub-border)]">
+                {bgPattern}
+              </span>
+            </div>
+
+            <p className="text-xs text-[var(--hub-text-muted)] leading-relaxed">
+              {L(
+                "Customize the hub atmosphere. Click any architectural pattern to update the canvas background live.",
+                "خصص بيئة المنصة التفاعلية. انقر على أي نمط معماري لتغيير خلفية الموقع فورياً.",
+                lang
+              )}
+            </p>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1" data-testid="bg-pattern-selector">
+              {BACKGROUND_PATTERN_OPTIONS.map((opt) => {
+                const isSelected = bgPattern === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    data-testid={`bg-pattern-btn-${opt.id}`}
+                    onClick={() => onSetBgPattern?.(opt.id)}
+                    className={`px-2.5 py-2 rounded-xl text-xs font-medium border text-center transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5 ${
+                      isSelected
+                        ? "border-[var(--hub-secondary)] bg-[var(--hub-secondary)]/15 text-[var(--hub-secondary)] ring-2 ring-[var(--hub-secondary)] font-semibold shadow-sm"
+                        : "border-[var(--hub-border)] hover:border-[var(--hub-secondary)] text-[var(--hub-text-muted)] hover:text-[var(--hub-text)] hover:bg-slate-100/60 dark:hover:bg-slate-800/60"
+                    }`}
+                  >
+                    <span>{opt.label[lang]}</span>
+                    <span className="text-[10px] opacity-70 font-mono truncate">{opt.desc[lang]}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="pt-3 border-t border-[var(--hub-border)] flex items-center justify-between text-xs text-[var(--hub-text-muted)]">
+            <span className="inline-flex items-center gap-1.5 font-mono text-[11px]">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              <span>{L("Active Architecture: Zero-Backend", "المعمارية: دون خادم خلفي", lang)}</span>
+            </span>
+            <span className="font-mono text-[11px] text-[var(--hub-secondary)]">
+              {gh.statistics.totalPublicRepositories ?? 0} {L("repos", "مستودع", lang)}
+            </span>
+          </div>
         </div>
       </section>
 

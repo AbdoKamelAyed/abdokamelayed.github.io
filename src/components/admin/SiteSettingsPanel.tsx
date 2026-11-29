@@ -4,6 +4,7 @@ import {
   Check,
   CheckCircle2,
   Download,
+  ExternalLink,
   FileCode2,
   Globe,
   KeyRound,
@@ -12,14 +13,17 @@ import {
   SearchCheck,
   SlidersHorizontal,
   Trash2,
+  GitCommitHorizontal,
   Upload,
   User,
   Users,
   XCircle,
 } from "lucide-react";
 import type { HubDatasets, Lang } from "../../types/hub";
-import { saveLocalDraft } from "../../services/dataService";
+import { saveLocalDraft, savePublishedDataset, updateDatasetCache } from "../../services/dataService";
+import { resolveGitHubSyncTargetFromSettings, syncLocalDraftsToGitHubRepo } from "../../services/githubStorageService";
 import { readFileAsDataUrl } from "../../services/mediaLibraryService";
+import { LoadingSpinner } from "../LoadingSpinner";
 import {
   evaluatePassphraseStrength,
   listAdminAccounts,
@@ -298,10 +302,112 @@ export const SiteSettingsPanel: React.FC<{
 
     saveLocalDraft("./data/settings/website.json", nextWebsite);
     saveLocalDraft("./data/settings/profile.json", nextProfile);
+    savePublishedDataset("./data/settings/website.json", nextWebsite);
+    savePublishedDataset("./data/settings/profile.json", nextProfile);
+    updateDatasetCache("./data/settings/website.json", nextWebsite);
+    updateDatasetCache("./data/settings/profile.json", nextProfile);
     onUpdateData((prev) => ({ ...prev, website: nextWebsite, profileSettings: nextProfile }));
     onApplyWebsiteTheme(nextWebsite);
     onAudit("Updated Site Settings & SEO", nextWebsite.siteName);
     onNotify(L("Site, author profile, theme, and SEO settings saved.", "تم حفظ إعدادات الموقع والكاتب والمظهر وSEO.", lang));
+    return { nextWebsite, nextProfile };
+  };
+
+  const syncTarget = useMemo(
+    () => resolveGitHubSyncTargetFromSettings(data.githubSyncSettings),
+    [data.githubSyncSettings]
+  );
+
+  const [pushingSettings, setPushingSettings] = useState(false);
+  const [showSettingsPat, setShowSettingsPat] = useState(false);
+  const [githubPat, setGithubPat] = useState(() => {
+    try {
+      return (
+        sessionStorage.getItem("abdo_hub_github_pat") ||
+        localStorage.getItem("abdo_hub_github_pat") ||
+        ""
+      );
+    } catch {
+      return "";
+    }
+  });
+  const [settingsPushStatus, setSettingsPushStatus] = useState<{
+    ok: boolean;
+    message: string;
+    htmlUrl?: string;
+  } | null>(null);
+
+  const handlePushSettingsToGitHub = async () => {
+    const res = handleSaveSiteSettings();
+    const nextWebsite = res.nextWebsite;
+    const nextProfile = res.nextProfile;
+
+    if (!githubPat.trim()) {
+      setShowSettingsPat(true);
+      const msg = L(
+        `Enter your GitHub PAT (contents:write) below to push website and profile settings to ${syncTarget.owner}/${syncTarget.repo}.`,
+        `أدخل رمز وصول GitHub (contents:write) بالأسفل لدفع إعدادات الموقع والملف الشخصي إلى ${syncTarget.owner}/${syncTarget.repo}.`,
+        lang
+      );
+      setSettingsPushStatus({ ok: false, message: msg });
+      onNotify(msg);
+      return;
+    }
+
+    setPushingSettings(true);
+    setSettingsPushStatus(null);
+    try {
+      const syncRes = await syncLocalDraftsToGitHubRepo({
+        token: githubPat.trim(),
+        owner: syncTarget.owner,
+        repo: syncTarget.repo,
+        branch: syncTarget.branch,
+        drafts: [
+          {
+            datasetPath: "./data/settings/website.json",
+            repoPath: "public/data/settings/website.json",
+            payload: nextWebsite,
+          },
+          {
+            datasetPath: "./data/settings/profile.json",
+            repoPath: "public/data/settings/profile.json",
+            payload: nextProfile,
+          },
+        ],
+        commitMessagePrefix: "Update site and profile settings",
+        allowOverwrite: true,
+      });
+
+      if (syncRes.synced.length > 0) {
+        savePublishedDataset("./data/settings/website.json", nextWebsite);
+        savePublishedDataset("./data/settings/profile.json", nextProfile);
+        updateDatasetCache("./data/settings/website.json", nextWebsite);
+        updateDatasetCache("./data/settings/profile.json", nextProfile);
+        try {
+          sessionStorage.setItem("abdo_hub_github_pat", githubPat.trim());
+        } catch {
+          // Ignore
+        }
+        onAudit("Pushed Site Settings to GitHub", `${syncTarget.owner}/${syncTarget.repo}`);
+        const msg = L(
+          `Successfully pushed site settings and author profile to ${syncTarget.owner}/${syncTarget.repo} (${syncTarget.branch}).`,
+          `تم دفع إعدادات الموقع والملف الشخصي بنجاح إلى ${syncTarget.owner}/${syncTarget.repo}.`,
+          lang
+        );
+        setSettingsPushStatus({ ok: true, message: msg, htmlUrl: syncRes.synced[0].htmlUrl });
+        onNotify(msg);
+      } else {
+        const errMsg = syncRes.failed[0]?.error || L("Failed to push settings to GitHub.", "تعذر دفع الإعدادات إلى GitHub.", lang);
+        setSettingsPushStatus({ ok: false, message: errMsg });
+        onNotify(errMsg);
+      }
+    } catch (err) {
+      const errMsg = err instanceof Error ? err.message : "Failed to push settings to GitHub.";
+      setSettingsPushStatus({ ok: false, message: errMsg });
+      onNotify(errMsg);
+    } finally {
+      setPushingSettings(false);
+    }
   };
 
   const handleUpdatePassphrase = async (e: React.FormEvent) => {
@@ -1216,32 +1322,120 @@ export const SiteSettingsPanel: React.FC<{
         )}
 
         {settingsSubTab !== "security" && (
-          <div className="flex flex-wrap items-center gap-3 pt-2">
-            <button
-              type="button"
-              onClick={() => handleSaveSiteSettings()}
-              data-testid="save-all-site-settings-btn"
-              className="px-5 py-2.5 rounded-lg bg-[var(--hub-primary)] text-[var(--hub-bg)] text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <Check className="w-4 h-4" />
-              <span>{L("Save All Site Settings", "حفظ جميع إعدادات الموقع", lang)}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onDownloadJson("website.json", data.website)}
-              className="px-4 py-2.5 rounded-lg border border-[var(--hub-border)] text-sm inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <Download className="w-4 h-4" />
-              <span>{L("Export website.json", "تصدير website.json", lang)}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onDownloadJson("profile.json", data.profileSettings)}
-              className="px-4 py-2.5 rounded-lg border border-[var(--hub-border)] text-sm inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <Download className="w-4 h-4" />
-              <span>{L("Export profile.json", "تصدير profile.json", lang)}</span>
-            </button>
+          <div className="space-y-4 pt-2">
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => handleSaveSiteSettings()}
+                data-testid="save-all-site-settings-btn"
+                className="px-5 py-2.5 rounded-lg bg-[var(--hub-primary)] text-[var(--hub-bg)] text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:opacity-90 transition-opacity"
+              >
+                <Check className="w-4 h-4" />
+                <span>{L("Save All Site Settings", "حفظ جميع إعدادات الموقع", lang)}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handlePushSettingsToGitHub}
+                disabled={pushingSettings}
+                data-testid="push-settings-github-btn"
+                className="px-5 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors shadow-sm"
+              >
+                {pushingSettings ? <LoadingSpinner size="sm" inline /> : <GitCommitHorizontal className="w-4 h-4" />}
+                <span>
+                  {pushingSettings
+                    ? L("Pushing Settings...", "جارٍ دفع الإعدادات...", lang)
+                    : L("Save & Push to GitHub", "حفظ ودفع الإعدادات إلى GitHub", lang)}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowSettingsPat((p) => !p)}
+                className="px-3 py-2 rounded-lg border border-[var(--hub-border)] text-xs font-mono inline-flex items-center gap-1.5 hover:border-[var(--hub-secondary)] cursor-pointer"
+              >
+                <KeyRound className="w-3.5 h-3.5 text-[var(--hub-secondary)]" />
+                <span>{githubPat ? L("PAT Configured", "الرمز محفوظ", lang) : L("Set GitHub PAT", "تعيين رمز PAT", lang)}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onDownloadJson("website.json", data.website)}
+                className="px-4 py-2.5 rounded-lg border border-[var(--hub-border)] text-sm inline-flex items-center gap-1.5 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                <Download className="w-4 h-4" />
+                <span>{L("Export website.json", "تصدير website.json", lang)}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onDownloadJson("profile.json", data.profileSettings)}
+                className="px-4 py-2.5 rounded-lg border border-[var(--hub-border)] text-sm inline-flex items-center gap-1.5 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                <Download className="w-4 h-4" />
+                <span>{L("Export profile.json", "تصدير profile.json", lang)}</span>
+              </button>
+            </div>
+
+            {showSettingsPat && (
+              <div className="rounded-xl border border-[var(--hub-border)] hub-subtle p-4 space-y-2 max-w-xl">
+                <div className="flex items-center justify-between gap-2">
+                  <label htmlFor="settings-github-pat" className="text-xs font-semibold text-[var(--hub-text)]">
+                    {L("GitHub Personal Access Token (Session)", "رمز الوصول الشخصي المؤقت (PAT)", lang)}
+                  </label>
+                  <span className="text-[11px] font-mono text-[var(--hub-text-muted)]">
+                    {syncTarget.owner}/{syncTarget.repo} ({syncTarget.branch})
+                  </span>
+                </div>
+                <input
+                  id="settings-github-pat"
+                  type="password"
+                  dir="ltr"
+                  value={githubPat}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setGithubPat(val);
+                    try {
+                      sessionStorage.setItem("abdo_hub_github_pat", val.trim());
+                    } catch {
+                      // Ignore
+                    }
+                  }}
+                  placeholder="ghp_xxxxxxxxxxxxxxxxxxxx (requires repo or contents:write)"
+                  className="w-full px-3 py-2 rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)] text-xs font-mono"
+                />
+                <p className="text-[11px] text-[var(--hub-text-muted)]">
+                  {L(
+                    "Pushes website.json and profile.json to your repository so settings become publicly live.",
+                    "يقوم بدفع ملفات الإعدادات إلى مستودعك لتصبح التغييرات معتمدة لجميع زوار الموقع.",
+                    lang
+                  )}
+                </p>
+              </div>
+            )}
+
+            {settingsPushStatus && (
+              <div
+                data-testid="settings-github-push-status"
+                className={`p-3 rounded-xl border text-xs flex flex-wrap items-center justify-between gap-2 ${
+                  settingsPushStatus.ok
+                    ? "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200"
+                    : "bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800 text-rose-800 dark:text-rose-200"
+                }`}
+              >
+                <span>{settingsPushStatus.message}</span>
+                {settingsPushStatus.htmlUrl && (
+                  <a
+                    href={settingsPushStatus.htmlUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 font-semibold underline text-[var(--hub-secondary)]"
+                  >
+                    <span>{L("View on GitHub", "عرض على GitHub", lang)}</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                )}
+              </div>
+            )}
           </div>
         )}
       </div>

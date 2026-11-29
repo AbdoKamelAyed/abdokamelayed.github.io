@@ -2,7 +2,30 @@ import type { Lang } from "../types/hub";
 import { loc } from "./i18n";
 
 export type DesignThemeCategory = "editorial" | "minimal" | "technical" | "expressive";
-export type CanvasPatternKind = "none" | "blueprint-grid" | "dot-matrix" | "warm-rule" | "radial-glow";
+export type CanvasPatternKind =
+  | "none"
+  | "blueprint-grid"
+  | "dot-matrix"
+  | "warm-rule"
+  | "radial-glow"
+  | "mesh-gradient"
+  | "cyber-circuit";
+
+export interface BackgroundPatternOption {
+  id: CanvasPatternKind;
+  label: { en: string; ar: string };
+  desc: { en: string; ar: string };
+}
+
+export const BACKGROUND_PATTERN_OPTIONS: BackgroundPatternOption[] = [
+  { id: "blueprint-grid", label: { en: "Grid", ar: "شبكة" }, desc: { en: "Technical Blueprint", ar: "مخطط تقني" } },
+  { id: "dot-matrix", label: { en: "Dots", ar: "نقاط" }, desc: { en: "Precision Matrix", ar: "مصفوفة نقطية" } },
+  { id: "radial-glow", label: { en: "Glow", ar: "توهج" }, desc: { en: "Ambient Aurora", ar: "توهج ناعم" } },
+  { id: "mesh-gradient", label: { en: "Mesh", ar: "تدرج" }, desc: { en: "Multi-tone Mesh", ar: "تدرج لوني" } },
+  { id: "cyber-circuit", label: { en: "Circuit", ar: "دوائر" }, desc: { en: "Cyber Matrix", ar: "مصفوفة شبكية" } },
+  { id: "warm-rule", label: { en: "Lines", ar: "خطوط" }, desc: { en: "Editorial Rules", ar: "سطور تحريرية" } },
+  { id: "none", label: { en: "Clean", ar: "نقي" }, desc: { en: "Solid Minimal", ar: "لون موحد" } },
+];
 
 export interface DesignThemeDefinition {
   id: string;
@@ -752,6 +775,7 @@ export function applyDesignThemeToDocument(
     glassMode?: boolean;
     customSecondaryAccent?: string;
     customPrimaryAccent?: string;
+    customPattern?: CanvasPatternKind;
   }
 ): DesignThemeDefinition {
   const theme = getDesignThemeById(themeId);
@@ -759,9 +783,10 @@ export function applyDesignThemeToDocument(
 
   const root = document.documentElement;
   const glassEnabled = options?.glassMode ?? theme.glassRecommended;
+  const pattern = options?.customPattern || theme.canvasPattern;
 
   root.setAttribute("data-design-theme", theme.id);
-  root.setAttribute("data-theme-pattern", theme.canvasPattern);
+  root.setAttribute("data-theme-pattern", pattern);
   root.setAttribute("data-glass", String(glassEnabled));
   root.classList.toggle("dark", theme.polarity === "dark");
 
