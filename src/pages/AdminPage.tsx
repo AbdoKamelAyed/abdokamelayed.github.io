@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { ArrowLeft, GitCommitHorizontal, Globe, Moon, ShieldAlert, Sun } from "lucide-react";
 import type {
   ExperienceItem,
@@ -15,7 +15,11 @@ import {
   saveLocalDraft,
   updateDatasetCache,
 } from "../services/dataService";
-import { syncLocalDraftsToGitHubRepo } from "../services/githubStorageService";
+import {
+  syncLocalDraftsToGitHubRepo,
+  type GitHubConnectionVerification,
+} from "../services/githubStorageService";
+import { purgeLegacyPlaintextGitHubTokens } from "../utils/tokenVault";
 import { googleDriveSignOut } from "../services/googleDriveService";
 import {
   appendAuditEntry,
@@ -45,7 +49,9 @@ import { GitHubRepoStoragePanel } from "../components/admin/GitHubRepoStoragePan
 import { IssueBuilderPanel } from "../components/admin/IssueBuilderPanel";
 import { MediaLibraryPanel } from "../components/admin/MediaLibraryPanel";
 import { SiteSettingsPanel } from "../components/admin/SiteSettingsPanel";
+import { VersionsTimelinePanel } from "../components/admin/VersionsTimelinePanel";
 import { NetworkStatusToast } from "../components/NetworkStatusToast";
+import { usePlatformConnectionStatus } from "../hooks/usePlatformConnectionStatus";
 
 const PROJECT_STATUSES: ProjectStatus[] = [
   "Planning",
@@ -133,14 +139,38 @@ export const AdminPage: React.FC<{
   const [expPeriod, setExpPeriod] = useState("");
   const [expSummaryEn, setExpSummaryEn] = useState("");
 
-  // GitHub Sync settings & session-only PAT (strictly in React memory)
+  // GitHub Sync settings & session-only PAT + connection metadata (strictly in React memory)
   const [excludedInput, setExcludedInput] = useState(data.githubSyncSettings.excludedRepos.join(", "));
   const [featuredInput, setFeaturedInput] = useState(data.githubSyncSettings.featuredRepos.join(", "));
   const [githubToken, setGithubToken] = useState("");
+  const [githubConnection, setGithubConnection] = useState<GitHubConnectionVerification | null>(null);
+
+  const {
+    summary: platformStatus,
+    checking: platformChecking,
+    runLiveCheck: runPlatformLiveCheck,
+  } = usePlatformConnectionStatus({
+    data,
+    lang,
+    githubToken,
+    githubConnection,
+    onChangeGithubConnection: setGithubConnection,
+  });
+
+  useEffect(() => {
+    purgeLegacyPlaintextGitHubTokens();
+  }, []);
+
+  const clearInMemoryGithubState = () => {
+    setGithubToken("");
+    setGithubConnection(null);
+    purgeLegacyPlaintextGitHubTokens();
+  };
 
   const recordAudit = (action: string, target: string) => {
     const refreshed = touchAdminSession();
     if (!refreshed) {
+      clearInMemoryGithubState();
       setSession(null);
       return;
     }
@@ -152,6 +182,7 @@ export const AdminPage: React.FC<{
   const navigateSection = (nextSection: AdminWorkspaceSection) => {
     const refreshed = touchAdminSession();
     if (!refreshed) {
+      clearInMemoryGithubState();
       setSession(null);
       return;
     }
@@ -415,11 +446,14 @@ export const AdminPage: React.FC<{
       theme={theme}
       session={session}
       activeSection={tab}
+      platformStatus={platformStatus}
+      platformChecking={platformChecking}
+      onCheckPlatformStatus={runPlatformLiveCheck}
       onSelectSection={navigateSection}
       onToggleTheme={onToggleTheme}
       onToggleLang={onToggleLang}
       onSignOut={() => {
-        setGithubToken("");
+        clearInMemoryGithubState();
         setStatusBanner("");
         setLiveGhResult("");
         resetProjectForm();
@@ -482,7 +516,7 @@ export const AdminPage: React.FC<{
           </section>
         ) : (
           <>
-            {tab !== "overview" && tab !== "visits" && (
+            {tab !== "overview" && tab !== "visits" && tab !== "versions" && (
               <AdminSectionCharts
                 section={tab}
                 data={data}
@@ -498,6 +532,9 @@ export const AdminPage: React.FC<{
                 auditLog={auditLog}
                 session={session}
                 visitStore={visitStore}
+                platformStatus={platformStatus}
+                platformChecking={platformChecking}
+                onCheckPlatformStatus={runPlatformLiveCheck}
                 onNavigateTab={navigateSection}
                 onReloadFromSource={onReloadFromSource}
                 onNotify={setStatusBanner}
@@ -525,6 +562,19 @@ export const AdminPage: React.FC<{
                 lang={lang}
                 visitStore={visitStore}
                 onResetVisits={onResetVisits}
+                onAudit={recordAudit}
+                onNotify={setStatusBanner}
+              />
+            )}
+
+            {tab === "versions" && (
+              <VersionsTimelinePanel
+                data={data}
+                lang={lang}
+                adminUsername={session.username}
+                auditLog={auditLog}
+                onUpdateData={onUpdateData}
+                onApplyWebsiteTheme={onApplyWebsiteTheme}
                 onAudit={recordAudit}
                 onNotify={setStatusBanner}
               />
@@ -951,6 +1001,8 @@ export const AdminPage: React.FC<{
             lang={lang}
             githubToken={githubToken}
             onChangeGithubToken={setGithubToken}
+            githubConnection={githubConnection}
+            onChangeGithubConnection={setGithubConnection}
             onUpdateData={onUpdateData}
             onReloadFromSource={onReloadFromSource}
             onNotify={setStatusBanner}
@@ -1049,6 +1101,9 @@ export const AdminPage: React.FC<{
           data={data}
           lang={lang}
           adminUsername={session.username}
+          githubToken={githubToken}
+          onChangeGithubToken={setGithubToken}
+          onOpenGithubVault={() => navigateSection("github")}
           onUpdateData={onUpdateData}
           onApplyWebsiteTheme={onApplyWebsiteTheme}
           onNotify={setStatusBanner}

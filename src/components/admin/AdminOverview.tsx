@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Activity, BookMarked, BookOpen, CheckCircle2, Download, Eye, FolderGit2, Layers, PenSquare, RotateCcw, Settings2 } from "lucide-react";
+import { Activity, BookMarked, BookOpen, CheckCircle2, Download, Eye, FolderGit2, History, Layers, PenSquare, RotateCcw, Settings2 } from "lucide-react";
 import type { HubDatasets, Lang } from "../../types/hub";
 import { clearLocalDrafts, getLocalDraftCount } from "../../services/dataService";
 import { listAdminAccounts, type AdminAuditEntry, type AdminSessionRecord } from "../../utils/adminAuth";
@@ -7,7 +7,9 @@ import { canAccessAdminModule, type AdminWorkspaceSection } from "../../utils/ad
 import { calculateReadingTimeMinutes, countWords, validateCollectionSchema } from "../../utils/analytics";
 import { formatDateTime, L, loc } from "../../utils/i18n";
 import type { VisitInsightsStore } from "../../utils/visitInsights";
+import type { PlatformConnectionSummary } from "../../utils/platformConnectionStatus";
 import { AdminCharts } from "./AdminCharts";
+import { PlatformConnectionStatusPanel } from "./PlatformConnectionStatusPanel";
 
 export const AdminOverview: React.FC<{
   data: HubDatasets;
@@ -15,11 +17,27 @@ export const AdminOverview: React.FC<{
   auditLog: AdminAuditEntry[];
   session?: AdminSessionRecord;
   visitStore?: VisitInsightsStore;
+  platformStatus?: PlatformConnectionSummary;
+  platformChecking?: boolean;
+  onCheckPlatformStatus?: () => void;
   onNavigateTab: (tab: AdminWorkspaceSection) => void;
   onReloadFromSource: () => Promise<void>;
   onNotify: (msg: string) => void;
   onExportBundle: () => void;
-}> = ({ data, lang, auditLog, session, visitStore, onNavigateTab, onReloadFromSource, onNotify, onExportBundle }) => {
+}> = ({
+  data,
+  lang,
+  auditLog,
+  session,
+  visitStore,
+  platformStatus,
+  platformChecking = false,
+  onCheckPlatformStatus,
+  onNavigateTab,
+  onReloadFromSource,
+  onNotify,
+  onExportBundle,
+}) => {
   const [confirmReset, setConfirmReset] = useState(false);
   const canOpen = (mod: AdminWorkspaceSection) => !session || canAccessAdminModule(session, mod);
 
@@ -124,6 +142,17 @@ export const AdminOverview: React.FC<{
         </div>
       </div>
 
+      {platformStatus && onCheckPlatformStatus && (
+        <PlatformConnectionStatusPanel
+          lang={lang}
+          summary={platformStatus}
+          checking={platformChecking}
+          session={session}
+          onCheckLive={onCheckPlatformStatus}
+          onNavigateTab={onNavigateTab}
+        />
+      )}
+
       {/* Quick Actions Bar */}
       <div className="rounded-2xl border border-[var(--hub-border)] hub-surface p-5 flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-0.5">
@@ -184,6 +213,16 @@ export const AdminOverview: React.FC<{
                 {L("Visit Insights", "تحليلات الزيارات", lang)}
                 {visitStore ? ` (${visitStore.totalVisits})` : ""}
               </span>
+            </button>
+          )}
+          {canOpen("versions") && (
+            <button
+              type="button"
+              onClick={() => onNavigateTab("versions")}
+              className="px-3.5 py-2 rounded-lg border border-[var(--hub-border)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <History className="w-3.5 h-3.5" />
+              <span>{L("Versions Timeline", "الخط الزمني للإصدارات", lang)}</span>
             </button>
           )}
           {canOpen("settings") && (

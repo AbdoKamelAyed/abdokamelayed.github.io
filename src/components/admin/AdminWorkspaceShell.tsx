@@ -1,11 +1,14 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
+  Activity,
+  ArrowUpRight,
   BookMarked,
   ExternalLink,
   Eye,
   FolderGit2,
   GitBranch,
   Globe,
+  History,
   Layers,
   LayoutDashboard,
   Library,
@@ -13,10 +16,12 @@ import {
   Menu,
   Moon,
   PenSquare,
+  RefreshCw,
   Settings2,
   ShieldCheck,
   Sun,
   UserCheck,
+  WifiOff,
   X,
 } from "lucide-react";
 import type { HubDatasets, Lang } from "../../types/hub";
@@ -28,6 +33,10 @@ import {
   type AdminNavGroup,
   type AdminWorkspaceSection,
 } from "../../utils/adminPermissions";
+import {
+  getPlatformHealthToneClasses,
+  type PlatformConnectionSummary,
+} from "../../utils/platformConnectionStatus";
 import { buildAdminRouteHref } from "../../utils/router";
 import { formatDateTime, L } from "../../utils/i18n";
 import { AuthorAvatar } from "../AuthorProfileCard";
@@ -39,6 +48,9 @@ interface AdminWorkspaceShellProps {
   theme: "light" | "dark";
   session: AdminSessionRecord;
   activeSection: AdminWorkspaceSection;
+  platformStatus?: PlatformConnectionSummary;
+  platformChecking?: boolean;
+  onCheckPlatformStatus?: () => void;
   onSelectSection: (section: AdminWorkspaceSection) => void;
   onToggleTheme: () => void;
   onToggleLang: () => void;
@@ -49,6 +61,7 @@ interface AdminWorkspaceShellProps {
 const SECTION_ICON: Record<AdminWorkspaceSection, React.ReactNode> = {
   overview: <LayoutDashboard className="w-4 h-4 shrink-0" />,
   visits: <Eye className="w-4 h-4 shrink-0" />,
+  versions: <History className="w-4 h-4 shrink-0" />,
   editor: <PenSquare className="w-4 h-4 shrink-0" />,
   media: <Layers className="w-4 h-4 shrink-0" />,
   issues: <BookMarked className="w-4 h-4 shrink-0" />,
@@ -74,6 +87,9 @@ export const AdminWorkspaceShell: React.FC<AdminWorkspaceShellProps> = ({
   theme,
   session,
   activeSection,
+  platformStatus,
+  platformChecking = false,
+  onCheckPlatformStatus,
   onSelectSection,
   onToggleTheme,
   onToggleLang,
@@ -81,6 +97,26 @@ export const AdminWorkspaceShell: React.FC<AdminWorkspaceShellProps> = ({
   children,
 }) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [statusPopoverOpen, setStatusPopoverOpen] = useState(false);
+  const statusPopoverRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!statusPopoverOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (statusPopoverRef.current && !statusPopoverRef.current.contains(e.target as Node)) {
+        setStatusPopoverOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setStatusPopoverOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [statusPopoverOpen]);
 
   const groupedModules = useMemo(() => {
     return GROUP_ORDER.map((group) => ({
@@ -269,6 +305,104 @@ export const AdminWorkspaceShell: React.FC<AdminWorkspaceShellProps> = ({
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
+            {platformStatus && (
+              <div ref={statusPopoverRef} className="relative">
+                <button
+                  type="button"
+                  data-testid="platform-status-indicator"
+                  data-platform-health={platformStatus.overallHealth}
+                  aria-expanded={statusPopoverOpen}
+                  aria-label={L("Platform connection status", "حالة اتصال المنصات", lang)}
+                  onClick={() => setStatusPopoverOpen((prev) => !prev)}
+                  className={`h-9 px-2.5 rounded-lg border text-xs font-mono font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
+                    getPlatformHealthToneClasses(platformStatus.overallHealth).badge
+                  }`}
+                >
+                  {platformStatus.overallHealth === "offline" ? (
+                    <WifiOff className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <span
+                      className={`w-2 h-2 rounded-full shrink-0 ${
+                        getPlatformHealthToneClasses(platformStatus.overallHealth).dot
+                      }`}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="hidden sm:inline">{platformStatus.compactHeaderLabel}</span>
+                </button>
+
+                {statusPopoverOpen && (
+                  <div
+                    role="dialog"
+                    aria-label={L("Platform Connection Status", "حالة اتصال المنصات", lang)}
+                    data-testid="platform-status-popover"
+                    className="absolute end-0 top-full mt-2 w-96 max-w-[calc(100vw-2rem)] rounded-2xl border border-[var(--hub-border)] bg-white dark:bg-slate-900 text-[var(--hub-text)] shadow-2xl p-4 space-y-3 z-50"
+                  >
+                    <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[var(--hub-border)]">
+                      <div className="inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap">
+                        <Activity className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+                        <span>{L("Platform Connections", "اتصالات المنصات", lang)}</span>
+                      </div>
+                      <span className="text-[11px] font-mono text-[var(--hub-text-muted)] whitespace-nowrap">
+                        {platformStatus.overallLabel}
+                      </span>
+                    </div>
+
+                    <ul className="space-y-2">
+                      {platformStatus.services.map((svc) => {
+                        const tones = getPlatformHealthToneClasses(svc.health);
+                        return (
+                          <li
+                            key={svc.id}
+                            className="rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)] px-3 py-2 flex items-center justify-between gap-2"
+                          >
+                            <div className="min-w-0">
+                              <div className="text-xs font-semibold truncate">{svc.title}</div>
+                              <div className="text-[11px] font-mono text-[var(--hub-text-muted)] truncate">
+                                {svc.summary}
+                              </div>
+                            </div>
+                            <span
+                              className={`px-2 py-0.5 rounded-md border text-[10px] font-mono font-semibold inline-flex items-center gap-1 shrink-0 ${tones.badge}`}
+                            >
+                              <span className={`w-1.5 h-1.5 rounded-full ${tones.dot}`} aria-hidden="true" />
+                              <span>{svc.statusLabel}</span>
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+
+                    <div className="pt-2 border-t border-[var(--hub-border)] flex items-center justify-between gap-2">
+                      {onCheckPlatformStatus && (
+                        <button
+                          type="button"
+                          data-testid="popover-check-platform-btn"
+                          disabled={platformChecking}
+                          onClick={onCheckPlatformStatus}
+                          className="px-2.5 py-1.5 rounded-lg border border-[var(--hub-border)] text-xs font-semibold inline-flex items-center gap-1.5 hover:border-[var(--hub-secondary)] cursor-pointer disabled:opacity-60"
+                        >
+                          <RefreshCw className={`w-3 h-3 ${platformChecking ? "animate-spin" : ""}`} aria-hidden="true" />
+                          <span>{platformChecking ? L("Checking...", "فحص...", lang) : L("Check Live", "فحص حي", lang)}</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStatusPopoverOpen(false);
+                          handleNavClick("overview");
+                        }}
+                        className="px-2.5 py-1.5 rounded-lg bg-[var(--hub-primary)] text-[var(--hub-bg)] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer ms-auto"
+                      >
+                        <span>{L("Dashboard", "لوحة التحكم", lang)}</span>
+                        <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
             <div
               data-testid="admin-active-role"
               className="hidden md:flex items-center gap-1.5 text-xs font-mono text-emerald-700 dark:text-emerald-400 whitespace-nowrap"

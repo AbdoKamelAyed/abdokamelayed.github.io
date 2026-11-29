@@ -6,6 +6,7 @@ export type AdminRole = "Owner" | "Managing Editor" | "Author";
 export type AdminWorkspaceSection =
   | "overview"
   | "visits"
+  | "versions"
   | "editor"
   | "media"
   | "issues"
@@ -47,6 +48,17 @@ export const ADMIN_WORKSPACE_MODULES: AdminWorkspaceModuleDef[] = [
     description: {
       en: "Detailed route traffic trends, article/project views, device splits, and CSV export.",
       ar: "تفاصيل حركة الزوار والمشاهدات وتوزيع الأجهزة وتصدير CSV.",
+    },
+    defaultRoles: ["Owner", "Managing Editor"],
+  },
+  {
+    id: "versions",
+    group: "workspace",
+    href: "#/admin/versions",
+    label: { en: "Versions Timeline", ar: "الخط الزمني للإصدارات" },
+    description: {
+      en: "Unified release, commit, audit, and checkpoint history with diff compare and 1-click restore.",
+      ar: "سجل زمني موحد للإصدارات والالتزامات والتعديلات ونقاط الحفظ مع المقارنة والاستعادة.",
     },
     defaultRoles: ["Owner", "Managing Editor"],
   },

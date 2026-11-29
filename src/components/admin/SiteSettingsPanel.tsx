@@ -1,8 +1,9 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   Check,
   CheckCircle2,
+  Clock,
   Download,
   ExternalLink,
   FileCode2,
@@ -12,6 +13,7 @@ import {
   Plus,
   SearchCheck,
   SlidersHorizontal,
+  Sparkles,
   Trash2,
   GitCommitHorizontal,
   Upload,
@@ -33,15 +35,27 @@ import {
 } from "../../utils/adminAuth";
 import { safeMediaUrl } from "../../utils/analytics";
 import {
+  BACKGROUND_PATTERN_OPTIONS,
   DEFAULT_DESIGN_THEME_ID,
   DESIGN_THEMES,
   getDesignThemeById,
+  type CanvasPatternKind,
 } from "../../utils/designThemes";
 import { FONT_SCALES, normalizeFontScale, type FontScale } from "../../utils/typography";
 import { L, loc } from "../../utils/i18n";
 import { analyzeSeoAudit, generateRobotsTxt, generateSitemapXml } from "../../utils/seoEngine";
+import {
+  computeSettingsSnapshotFingerprint,
+  DEFAULT_SETTINGS_AUTOSAVE_DELAY_MS,
+  formatAutoSaveStatusCopy,
+  shouldTriggerAutoSave,
+  type SettingsAutoSaveStatus,
+} from "../../utils/settingsAutoSave";
 import { AuthorAvatar, DEFAULT_AUTHOR_AVATAR } from "../AuthorProfileCard";
 import { InternalProfilesEditor } from "./InternalProfilesEditor";
+
+import { maskGitHubToken, purgeLegacyPlaintextGitHubTokens } from "../../utils/tokenVault";
+import { createWorkspaceSnapshot, saveWorkspaceSnapshot } from "../../utils/versionTimeline";
 
 type SettingsSubTab = "theme" | "profiles" | "controls" | "seo" | "security";
 
@@ -58,6 +72,9 @@ export const SiteSettingsPanel: React.FC<{
   data: HubDatasets;
   lang: Lang;
   adminUsername: string;
+  githubToken?: string;
+  onChangeGithubToken?: (token: string) => void;
+  onOpenGithubVault?: () => void;
   onUpdateData: (updater: (prev: HubDatasets) => HubDatasets) => void;
   onApplyWebsiteTheme: (website: HubDatasets["website"]) => void;
   onNotify: (msg: string) => void;
@@ -67,6 +84,9 @@ export const SiteSettingsPanel: React.FC<{
   data,
   lang,
   adminUsername,
+  githubToken,
+  onChangeGithubToken,
+  onOpenGithubVault,
   onUpdateData,
   onApplyWebsiteTheme,
   onNotify,
@@ -86,6 +106,9 @@ export const SiteSettingsPanel: React.FC<{
   const [defaultLanguage, setDefaultLanguage] = useState<Lang>(data.website.defaultLanguage);
   const [designThemeId, setDesignThemeId] = useState<string>(
     data.website.designThemeId || DEFAULT_DESIGN_THEME_ID
+  );
+  const [canvasPattern, setCanvasPattern] = useState<CanvasPatternKind>(
+    data.website.canvasPattern || getDesignThemeById(data.website.designThemeId).canvasPattern || "blueprint-grid"
   );
   const [defaultTheme, setDefaultTheme] = useState<"light" | "dark">(data.website.defaultTheme);
   const [defaultGlassMode, setDefaultGlassMode] = useState(Boolean(data.website.defaultGlassMode));
@@ -230,8 +253,108 @@ export const SiteSettingsPanel: React.FC<{
     e.target.value = "";
   };
 
-  const handleSaveSiteSettings = (e?: React.FormEvent) => {
-    e?.preventDefault();
+  const [autoSaveEnabled, setAutoSaveEnabled] = useState(true);
+  const [autoSaveStatus, setAutoSaveStatus] = useState<SettingsAutoSaveStatus>("idle");
+  const [lastAutoSavedAt, setLastAutoSavedAt] = useState<string | null>(null);
+  const [autoSaveError, setAutoSaveError] = useState<string | null>(null);
+
+  const currentFingerprint = useMemo(
+    () =>
+      computeSettingsSnapshotFingerprint({
+        siteName,
+        shortTitle,
+        domain,
+        version,
+        defaultAuthor,
+        defaultLanguage,
+        designThemeId,
+        canvasPattern,
+        defaultTheme,
+        defaultGlassMode,
+        defaultFontScale,
+        showBreadcrumbs,
+        showReadingProgress,
+        enableGlobalSearch,
+        primaryAccent,
+        secondaryAccent,
+        seoEn,
+        seoAr,
+        ogImage,
+        twitterHandle,
+        seoKeywordsInput,
+        fullNameEn,
+        fullNameAr,
+        githubUsername,
+        avatarUrl,
+        roleTitleEn,
+        roleTitleAr,
+        locationEn,
+        headlineEn,
+        headlineAr,
+        bioEn,
+        bioAr,
+        missionEn,
+        interestsInput,
+        email,
+        linkedin,
+        websiteUrl,
+        otherLinks,
+      }),
+    [
+      siteName,
+      shortTitle,
+      domain,
+      version,
+      defaultAuthor,
+      defaultLanguage,
+      designThemeId,
+      canvasPattern,
+      defaultTheme,
+      defaultGlassMode,
+      defaultFontScale,
+      showBreadcrumbs,
+      showReadingProgress,
+      enableGlobalSearch,
+      primaryAccent,
+      secondaryAccent,
+      seoEn,
+      seoAr,
+      ogImage,
+      twitterHandle,
+      seoKeywordsInput,
+      fullNameEn,
+      fullNameAr,
+      githubUsername,
+      avatarUrl,
+      roleTitleEn,
+      roleTitleAr,
+      locationEn,
+      headlineEn,
+      headlineAr,
+      bioEn,
+      bioAr,
+      missionEn,
+      interestsInput,
+      email,
+      linkedin,
+      websiteUrl,
+      otherLinks,
+    ]
+  );
+
+  const lastSavedFingerprintRef = useRef<string>(currentFingerprint);
+  const currentFingerprintRef = useRef<string>(currentFingerprint);
+  currentFingerprintRef.current = currentFingerprint;
+  const autoSaveEnabledRef = useRef<boolean>(autoSaveEnabled);
+  autoSaveEnabledRef.current = autoSaveEnabled;
+  const debounceTimerRef = useRef<number | null>(null);
+
+  const persistSettingsSnapshot = (options?: { silent?: boolean }) => {
+    if (debounceTimerRef.current !== null) {
+      window.clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = null;
+    }
+
     const ts = new Date().toISOString();
 
     const nextWebsite = {
@@ -246,6 +369,7 @@ export const SiteSettingsPanel: React.FC<{
       seoKeywords: seoKeywordsInput.split(",").map((s) => s.trim()).filter(Boolean),
       defaultLanguage,
       designThemeId,
+      canvasPattern,
       defaultTheme,
       defaultGlassMode,
       defaultFontScale,
@@ -300,18 +424,127 @@ export const SiteSettingsPanel: React.FC<{
       updatedAt: ts,
     };
 
-    saveLocalDraft("./data/settings/website.json", nextWebsite);
-    saveLocalDraft("./data/settings/profile.json", nextProfile);
-    savePublishedDataset("./data/settings/website.json", nextWebsite);
-    savePublishedDataset("./data/settings/profile.json", nextProfile);
-    updateDatasetCache("./data/settings/website.json", nextWebsite);
-    updateDatasetCache("./data/settings/profile.json", nextProfile);
-    onUpdateData((prev) => ({ ...prev, website: nextWebsite, profileSettings: nextProfile }));
-    onApplyWebsiteTheme(nextWebsite);
-    onAudit("Updated Site Settings & SEO", nextWebsite.siteName);
-    onNotify(L("Site, author profile, theme, and SEO settings saved.", "تم حفظ إعدادات الموقع والكاتب والمظهر وSEO.", lang));
-    return { nextWebsite, nextProfile };
+    try {
+      saveLocalDraft("./data/settings/website.json", nextWebsite);
+      saveLocalDraft("./data/settings/profile.json", nextProfile);
+      savePublishedDataset("./data/settings/website.json", nextWebsite);
+      savePublishedDataset("./data/settings/profile.json", nextProfile);
+      updateDatasetCache("./data/settings/website.json", nextWebsite);
+      updateDatasetCache("./data/settings/profile.json", nextProfile);
+      onUpdateData((prev) => ({ ...prev, website: nextWebsite, profileSettings: nextProfile }));
+      onApplyWebsiteTheme(nextWebsite);
+
+      lastSavedFingerprintRef.current = currentFingerprintRef.current;
+      setAutoSaveError(null);
+      setLastAutoSavedAt(ts);
+      setAutoSaveStatus("saved");
+
+      if (!options?.silent) {
+        saveWorkspaceSnapshot(
+          createWorkspaceSnapshot(
+            { ...data, website: nextWebsite, profileSettings: nextProfile },
+            {
+              label: `Saved site & SEO settings (${nextWebsite.designThemeId || "default"})`,
+              actor: data.profileSettings.githubUsername || "Owner",
+              trigger: "settings",
+            }
+          )
+        );
+        onAudit("Updated Site Settings & SEO", nextWebsite.siteName);
+        onNotify(L("Site, author profile, theme, and SEO settings saved.", "تم حفظ إعدادات الموقع والكاتب والمظهر وSEO.", lang));
+      }
+      return { nextWebsite, nextProfile };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Failed to persist settings.";
+      setAutoSaveError(msg);
+      setAutoSaveStatus("error");
+      if (!options?.silent) {
+        onNotify(msg);
+      }
+      return { nextWebsite, nextProfile };
+    }
   };
+
+  const handleSaveSiteSettings = (e?: React.FormEvent) => {
+    e?.preventDefault();
+    return persistSettingsSnapshot({ silent: false });
+  };
+
+  const latestSilentPersistRef = useRef<() => void>(() => {});
+  latestSilentPersistRef.current = () => {
+    persistSettingsSnapshot({ silent: true });
+  };
+
+  useEffect(() => {
+    const hasUnsaved = currentFingerprint !== lastSavedFingerprintRef.current;
+    if (!hasUnsaved) {
+      return;
+    }
+
+    if (!shouldTriggerAutoSave({
+      autoSaveEnabled,
+      currentFingerprint,
+      lastSavedFingerprint: lastSavedFingerprintRef.current,
+    })) {
+      if (debounceTimerRef.current !== null) {
+        window.clearTimeout(debounceTimerRef.current);
+        debounceTimerRef.current = null;
+      }
+      setAutoSaveStatus("pending");
+      return;
+    }
+
+    setAutoSaveError(null);
+    setAutoSaveStatus("pending");
+
+    if (debounceTimerRef.current !== null) {
+      window.clearTimeout(debounceTimerRef.current);
+    }
+
+    debounceTimerRef.current = window.setTimeout(() => {
+      debounceTimerRef.current = null;
+      setAutoSaveStatus("saving");
+      latestSilentPersistRef.current();
+    }, DEFAULT_SETTINGS_AUTOSAVE_DELAY_MS);
+
+    return () => {
+      if (debounceTimerRef.current !== null) {
+        window.clearTimeout(debounceTimerRef.current);
+        debounceTimerRef.current = null;
+      }
+    };
+  }, [currentFingerprint, autoSaveEnabled]);
+
+  useEffect(() => {
+    const flushPendingIfNeeded = () => {
+      if (
+        autoSaveEnabledRef.current &&
+        currentFingerprintRef.current !== lastSavedFingerprintRef.current
+      ) {
+        latestSilentPersistRef.current();
+      }
+    };
+
+    window.addEventListener("beforeunload", flushPendingIfNeeded);
+    return () => {
+      window.removeEventListener("beforeunload", flushPendingIfNeeded);
+      flushPendingIfNeeded();
+    };
+  }, []);
+
+  const hasUnsavedSettingsChanges = currentFingerprint !== lastSavedFingerprintRef.current;
+  const autoSavePresentation = useMemo(
+    () =>
+      formatAutoSaveStatusCopy({
+        status: autoSaveStatus,
+        autoSaveEnabled,
+        hasUnsavedChanges: hasUnsavedSettingsChanges,
+        lastSavedAt: lastAutoSavedAt,
+        errorMessage: autoSaveError,
+        lang,
+      }),
+    [autoSaveStatus, autoSaveEnabled, hasUnsavedSettingsChanges, lastAutoSavedAt, autoSaveError, lang]
+  );
 
   const syncTarget = useMemo(
     () => resolveGitHubSyncTargetFromSettings(data.githubSyncSettings),
@@ -320,17 +553,16 @@ export const SiteSettingsPanel: React.FC<{
 
   const [pushingSettings, setPushingSettings] = useState(false);
   const [showSettingsPat, setShowSettingsPat] = useState(false);
-  const [githubPat, setGithubPat] = useState(() => {
-    try {
-      return (
-        sessionStorage.getItem("abdo_hub_github_pat") ||
-        localStorage.getItem("abdo_hub_github_pat") ||
-        ""
-      );
-    } catch {
-      return "";
+  const [fallbackPat, setFallbackPat] = useState("");
+  const githubPat = githubToken !== undefined ? githubToken : fallbackPat;
+  const setGithubPat = (val: string) => {
+    purgeLegacyPlaintextGitHubTokens();
+    if (onChangeGithubToken) {
+      onChangeGithubToken(val);
+    } else {
+      setFallbackPat(val);
     }
-  });
+  };
   const [settingsPushStatus, setSettingsPushStatus] = useState<{
     ok: boolean;
     message: string;
@@ -345,8 +577,8 @@ export const SiteSettingsPanel: React.FC<{
     if (!githubPat.trim()) {
       setShowSettingsPat(true);
       const msg = L(
-        `Enter your GitHub PAT (contents:write) below to push website and profile settings to ${syncTarget.owner}/${syncTarget.repo}.`,
-        `أدخل رمز وصول GitHub (contents:write) بالأسفل لدفع إعدادات الموقع والملف الشخصي إلى ${syncTarget.owner}/${syncTarget.repo}.`,
+        `Unlock your encrypted GitHub Token Vault or enter a session PAT (contents:write) below to push website and profile settings to ${syncTarget.owner}/${syncTarget.repo}.`,
+        `افتح خزنة رمز GitHub المشفرة أو أدخل رمز الجلسة المؤقت (contents:write) بالأسفل لدفع إعدادات الموقع إلى ${syncTarget.owner}/${syncTarget.repo}.`,
         lang
       );
       setSettingsPushStatus({ ok: false, message: msg });
@@ -383,11 +615,7 @@ export const SiteSettingsPanel: React.FC<{
         savePublishedDataset("./data/settings/profile.json", nextProfile);
         updateDatasetCache("./data/settings/website.json", nextWebsite);
         updateDatasetCache("./data/settings/profile.json", nextProfile);
-        try {
-          sessionStorage.setItem("abdo_hub_github_pat", githubPat.trim());
-        } catch {
-          // Ignore
-        }
+        purgeLegacyPlaintextGitHubTokens();
         onAudit("Pushed Site Settings to GitHub", `${syncTarget.owner}/${syncTarget.repo}`);
         const msg = L(
           `Successfully pushed site settings and author profile to ${syncTarget.owner}/${syncTarget.repo} (${syncTarget.branch}).`,
@@ -430,6 +658,7 @@ export const SiteSettingsPanel: React.FC<{
   const handleSelectAdminDirection = (nextId: string) => {
     const picked = getDesignThemeById(nextId);
     setDesignThemeId(picked.id);
+    setCanvasPattern(picked.canvasPattern);
     setDefaultTheme(picked.polarity);
     setDefaultGlassMode(picked.glassRecommended);
     setPrimaryAccent(picked.tokens.primary);
@@ -437,6 +666,7 @@ export const SiteSettingsPanel: React.FC<{
     onApplyWebsiteTheme({
       ...data.website,
       designThemeId: picked.id,
+      canvasPattern: picked.canvasPattern,
       defaultTheme: picked.polarity,
       defaultGlassMode: picked.glassRecommended,
       primaryAccent: picked.tokens.primary,
@@ -445,40 +675,106 @@ export const SiteSettingsPanel: React.FC<{
     onAudit("Previewed Design Direction", picked.id);
   };
 
+  const handleSelectCanvasPattern = (nextPattern: CanvasPatternKind) => {
+    setCanvasPattern(nextPattern);
+    onUpdateData((prev) => ({
+      ...prev,
+      website: {
+        ...prev.website,
+        canvasPattern: nextPattern,
+      },
+    }));
+    if (typeof document !== "undefined") {
+      document.documentElement.setAttribute("data-theme-pattern", nextPattern);
+    }
+    onAudit("Updated Canvas Background Pattern", nextPattern);
+  };
+
   return (
     <div className="space-y-6">
-      {/* Focused Sub-tab Navigation for Admin Site Settings */}
-      <div
-        role="tablist"
-        aria-label={L("Site settings categories", "أقسام إعدادات الموقع", lang)}
-        className="flex flex-wrap items-center gap-2 border-b border-[var(--hub-border)] pb-3"
-      >
-        {(
-          [
-            ["theme", Palette, L("Theme & Design Studio (15)", "استوديو التصميم (١٥)", lang)],
-            ["profiles", Users, L("Internal Profiles & Bio", "الملفات الداخلية والسيرة", lang)],
-            ["controls", SlidersHorizontal, L("Specific Site Controls", "إعدادات الموقع الدقيقة", lang)],
-            ["seo", SearchCheck, L("SEO & Indexing", "محرك SEO والفهرسة", lang)],
-            ["security", KeyRound, L("Security & Operators", "الأمان وحسابات الإدارة", lang)],
-          ] as [SettingsSubTab, React.ComponentType<{ className?: string }>, string][]
-        ).map(([subId, SubIcon, subLabel]) => (
-          <button
-            key={subId}
-            type="button"
-            role="tab"
-            aria-selected={settingsSubTab === subId}
-            data-testid={`settings-subtab-${subId}`}
-            onClick={() => setSettingsSubTab(subId)}
-            className={`px-3.5 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-              settingsSubTab === subId
-                ? "bg-[var(--hub-primary)] text-[var(--hub-bg)]"
-                : "border border-[var(--hub-border)] text-[var(--hub-text-muted)] hover:text-[var(--hub-text)]"
+      {/* Focused Sub-tab Navigation + Auto-Save Status Indicator */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--hub-border)] pb-3">
+        <div
+          role="tablist"
+          aria-label={L("Site settings categories", "أقسام إعدادات الموقع", lang)}
+          className="flex flex-wrap items-center gap-2"
+        >
+          {(
+            [
+              ["theme", Palette, L("Theme & Design Studio (15)", "استوديو التصميم (١٥)", lang)],
+              ["profiles", Users, L("Internal Profiles & Bio", "الملفات الداخلية والسيرة", lang)],
+              ["controls", SlidersHorizontal, L("Specific Site Controls", "إعدادات الموقع الدقيقة", lang)],
+              ["seo", SearchCheck, L("SEO & Indexing", "محرك SEO والفهرسة", lang)],
+              ["security", KeyRound, L("Security & Operators", "الأمان وحسابات الإدارة", lang)],
+            ] as [SettingsSubTab, React.ComponentType<{ className?: string }>, string][]
+          ).map(([subId, SubIcon, subLabel]) => (
+            <button
+              key={subId}
+              type="button"
+              role="tab"
+              aria-selected={settingsSubTab === subId}
+              data-testid={`settings-subtab-${subId}`}
+              onClick={() => setSettingsSubTab(subId)}
+              className={`px-3.5 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                settingsSubTab === subId
+                  ? "bg-[var(--hub-primary)] text-[var(--hub-bg)]"
+                  : "border border-[var(--hub-border)] text-[var(--hub-text-muted)] hover:text-[var(--hub-text)]"
+              }`}
+            >
+              <SubIcon className="w-3.5 h-3.5" />
+              <span>{subLabel}</span>
+            </button>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            role="status"
+            aria-live={autoSavePresentation.ariaLive}
+            data-testid="settings-autosave-indicator"
+            data-autosave-tone={autoSavePresentation.tone}
+            className={`px-3 py-1.5 rounded-lg border text-xs font-mono inline-flex items-center gap-2 transition-colors ${
+              autoSavePresentation.tone === "saved"
+                ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                : autoSavePresentation.tone === "pending"
+                ? "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                : autoSavePresentation.tone === "saving"
+                ? "border-blue-500/40 bg-blue-500/10 text-blue-700 dark:text-blue-300"
+                : autoSavePresentation.tone === "error"
+                ? "border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300"
+                : "border-[var(--hub-border)] bg-[var(--hub-bg)] text-[var(--hub-text-muted)]"
             }`}
           >
-            <SubIcon className="w-3.5 h-3.5" />
-            <span>{subLabel}</span>
+            {autoSavePresentation.tone === "saving" ? (
+              <LoadingSpinner size="sm" inline />
+            ) : autoSavePresentation.tone === "saved" ? (
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+            ) : autoSavePresentation.tone === "pending" ? (
+              <Clock className="w-3.5 h-3.5 shrink-0" />
+            ) : autoSavePresentation.tone === "error" ? (
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+            ) : (
+              <Check className="w-3.5 h-3.5 shrink-0 opacity-70" />
+            )}
+            <span>{autoSavePresentation.label}</span>
+          </div>
+
+          <button
+            type="button"
+            data-testid="settings-autosave-toggle"
+            aria-pressed={autoSaveEnabled}
+            onClick={() => setAutoSaveEnabled((prev) => !prev)}
+            className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold cursor-pointer transition-colors ${
+              autoSaveEnabled
+                ? "border-[var(--hub-border)] bg-[var(--hub-bg)] text-[var(--hub-text)] hover:border-[var(--hub-secondary)]"
+                : "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+            }`}
+          >
+            {autoSaveEnabled
+              ? L("Auto-save: On", "الحفظ التلقائي: مفعل", lang)
+              : L("Auto-save: Off", "الحفظ التلقائي: متوقف", lang)}
           </button>
-        ))}
+        </div>
       </div>
 
       <div className="space-y-6">
@@ -576,6 +872,57 @@ export const SiteSettingsPanel: React.FC<{
                           {loc(item.idealFor, lang)}
                         </span>
                       </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* Admin-Only Background Pattern Settings */}
+            <section
+              data-testid="admin-background-settings"
+              className="rounded-2xl border border-[var(--hub-border)] hub-surface p-6 space-y-4"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="space-y-1">
+                  <h2 className="font-display text-lg font-semibold inline-flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-[var(--hub-secondary)]" />
+                    <span>{L("Site Canvas Background Pattern (Admin Only)", "نمط خلفية الموقع (للمشرف فقط)", lang)}</span>
+                  </h2>
+                  <p className="text-xs text-[var(--hub-text-muted)] max-w-3xl">
+                    {L(
+                      "Choose the architectural canvas background applied across the public hub. Only administrators can modify and publish this setting.",
+                      "اختر نمط الخلفية المعمارية المطبق على المنصة للزوار. هذا الإعداد متاح للمشرفين فقط ويتم نشره مع إعدادات الموقع.",
+                      lang
+                    )}
+                  </p>
+                </div>
+                <span className="text-xs font-mono px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-[var(--hub-secondary)] border border-[var(--hub-border)]">
+                  {canvasPattern}
+                </span>
+              </div>
+
+              <div
+                data-testid="admin-bg-pattern-selector"
+                className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5"
+              >
+                {BACKGROUND_PATTERN_OPTIONS.map((opt) => {
+                  const isSelected = canvasPattern === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      data-testid={`admin-bg-pattern-btn-${opt.id}`}
+                      aria-pressed={isSelected}
+                      onClick={() => handleSelectCanvasPattern(opt.id)}
+                      className={`px-3 py-2.5 rounded-xl text-xs font-medium border text-center transition-all cursor-pointer flex flex-col items-center justify-center gap-1 ${
+                        isSelected
+                          ? "border-[var(--hub-secondary)] bg-[var(--hub-secondary)]/15 text-[var(--hub-secondary)] ring-2 ring-[var(--hub-secondary)] font-semibold shadow-sm"
+                          : "border-[var(--hub-border)] bg-[var(--hub-bg)] hover:border-[var(--hub-secondary)] text-[var(--hub-text-muted)] hover:text-[var(--hub-text)]"
+                      }`}
+                    >
+                      <span className="font-semibold">{opt.label[lang]}</span>
+                      <span className="text-[10px] opacity-75 font-mono leading-tight">{opt.desc[lang]}</span>
                     </button>
                   );
                 })}
@@ -1374,13 +1721,20 @@ export const SiteSettingsPanel: React.FC<{
                 <Download className="w-4 h-4" />
                 <span>{L("Export profile.json", "تصدير profile.json", lang)}</span>
               </button>
+
+              <span
+                data-testid="settings-autosave-footer-status"
+                className="text-xs font-mono text-[var(--hub-text-muted)] ms-auto"
+              >
+                {autoSavePresentation.label}
+              </span>
             </div>
 
             {showSettingsPat && (
-              <div className="rounded-xl border border-[var(--hub-border)] hub-subtle p-4 space-y-2 max-w-xl">
-                <div className="flex items-center justify-between gap-2">
+              <div className="rounded-xl border border-[var(--hub-border)] hub-subtle p-4 space-y-2.5 max-w-xl">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <label htmlFor="settings-github-pat" className="text-xs font-semibold text-[var(--hub-text)]">
-                    {L("GitHub Personal Access Token (Session)", "رمز الوصول الشخصي المؤقت (PAT)", lang)}
+                    {L("Session GitHub Token (In-Memory Only)", "رمز GitHub المؤقت (في الذاكرة فقط)", lang)}
                   </label>
                   <span className="text-[11px] font-mono text-[var(--hub-text-muted)]">
                     {syncTarget.owner}/{syncTarget.repo} ({syncTarget.branch})
@@ -1390,26 +1744,28 @@ export const SiteSettingsPanel: React.FC<{
                   id="settings-github-pat"
                   type="password"
                   dir="ltr"
+                  autoComplete="off"
                   value={githubPat}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setGithubPat(val);
-                    try {
-                      sessionStorage.setItem("abdo_hub_github_pat", val.trim());
-                    } catch {
-                      // Ignore
-                    }
-                  }}
-                  placeholder="ghp_xxxxxxxxxxxxxxxxxxxx (requires repo or contents:write)"
+                  onChange={(e) => setGithubPat(e.target.value)}
+                  placeholder="github_pat_... (requires repo or contents:write)"
                   className="w-full px-3 py-2 rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)] text-xs font-mono"
                 />
-                <p className="text-[11px] text-[var(--hub-text-muted)]">
-                  {L(
-                    "Pushes website.json and profile.json to your repository so settings become publicly live.",
-                    "يقوم بدفع ملفات الإعدادات إلى مستودعك لتصبح التغييرات معتمدة لجميع زوار الموقع.",
-                    lang
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--hub-text-muted)]">
+                  <span>
+                    {githubPat.trim()
+                      ? `${L("Active in memory:", "نشط في الذاكرة:", lang)} ${maskGitHubToken(githubPat)}`
+                      : L("Never saved as plaintext in browser storage.", "لا يتم حفظ الرمز كنص عادي في المتصفح مطلقاً.", lang)}
+                  </span>
+                  {onOpenGithubVault && (
+                    <button
+                      type="button"
+                      onClick={onOpenGithubVault}
+                      className="font-semibold text-[var(--hub-secondary)] hover:underline cursor-pointer"
+                    >
+                      {L("Manage Encrypted Token Vault →", "إدارة خزنة الرمز المشفرة ←", lang)}
+                    </button>
                   )}
-                </p>
+                </div>
               </div>
             )}
 

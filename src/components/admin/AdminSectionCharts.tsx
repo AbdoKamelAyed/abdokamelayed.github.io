@@ -17,7 +17,7 @@ import { formatBytesCompact } from "../../utils/analytics";
 import { L } from "../../utils/i18n";
 
 interface AdminSectionChartsProps {
-  section: Exclude<AdminWorkspaceSection, "overview" | "visits">;
+  section: Exclude<AdminWorkspaceSection, "overview" | "visits" | "versions">;
   data: HubDatasets;
   lang: Lang;
   auditLog?: AdminAuditEntry[];

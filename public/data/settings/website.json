@@ -8,6 +8,7 @@
   "defaultLanguage": "en",
   "supportedLanguages": ["en", "ar"],
   "designThemeId": "swiss-studio",
+  "canvasPattern": "blueprint-grid",
   "defaultTheme": "light",
   "defaultGlassMode": false,
   "primaryAccent": "#0f172a",

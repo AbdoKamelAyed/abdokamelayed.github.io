@@ -1,9 +1,8 @@
 import React, { useMemo } from "react";
-import { ArrowRight, ArrowUpRight, Compass, Eye, Sparkles } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Compass, Eye } from "lucide-react";
 import type { HubDatasets, Lang } from "../types/hub";
 import { safeUrl } from "../utils/analytics";
 import { formatDate, L, loc, t } from "../utils/i18n";
-import { BACKGROUND_PATTERN_OPTIONS, type CanvasPatternKind } from "../utils/designThemes";
 import { getPublicVisitInsights, type VisitInsightsStore } from "../utils/visitInsights";
 import { buildWorkingNowItems } from "../utils/workingNow";
 import { AuthorAvatar } from "../components/AuthorProfileCard";
@@ -13,9 +12,7 @@ export const HomePage: React.FC<{
   data: HubDatasets;
   lang: Lang;
   visitStore: VisitInsightsStore;
-  bgPattern?: CanvasPatternKind;
-  onSetBgPattern?: (pattern: CanvasPatternKind) => void;
-}> = ({ data, lang, visitStore, bgPattern = "blueprint-grid", onSetBgPattern }) => {
+}> = ({ data, lang, visitStore }) => {
   const p = data.profileSettings;
   const gh = data.github;
   const repoMap = new Map(gh.repositories.map((r) => [r.name.toLowerCase(), r]));
@@ -36,108 +33,46 @@ export const HomePage: React.FC<{
 
   return (
     <div className="space-y-16">
-      {/* Split Editorial Hero */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-        <div className="lg:col-span-7 min-w-0 flex flex-col justify-between gap-6 py-2">
-          <div className="space-y-4 min-w-0">
-            <div className="flex items-center gap-3 min-w-0">
-              <AuthorAvatar src={p.avatarUrl} name={loc(p.fullName, lang)} sizeClass="w-12 h-12" />
-              <p className="text-xs font-mono tracking-wide text-[var(--hub-text-muted)] flex flex-wrap items-center gap-2 min-w-0 break-words">
-                <span dir="ltr">@{p.githubUsername || "AbdoKamelAyed"}</span>
-                <span aria-hidden="true">·</span>
-                <span>{gh.profile.location || loc(p.location, lang) || L("Egypt", "مصر", lang)}</span>
-                <span aria-hidden="true">·</span>
-                <span>{gh.profile.company || "Suefco"}</span>
-              </p>
-            </div>
-            <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight leading-[1.12] break-words [overflow-wrap:anywhere]">
-              {loc(p.fullName, lang)} — {loc(p.headline, lang)}
-            </h1>
-            <p className="text-base sm:text-lg text-[var(--hub-text-muted)] max-w-2xl leading-relaxed break-words">
-              {loc(p.shortBio, lang)}
+      {/* Photo-Free Editorial Hero */}
+      <section className="max-w-4xl min-w-0 flex flex-col justify-between gap-6 py-2">
+        <div className="space-y-4 min-w-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <AuthorAvatar src={p.avatarUrl} name={loc(p.fullName, lang)} sizeClass="w-12 h-12" />
+            <p className="text-xs font-mono tracking-wide text-[var(--hub-text-muted)] flex flex-wrap items-center gap-2 min-w-0 break-words">
+              <span dir="ltr">@{p.githubUsername || "AbdoKamelAyed"}</span>
+              <span aria-hidden="true">·</span>
+              <span>{gh.profile.location || loc(p.location, lang) || L("Egypt", "مصر", lang)}</span>
+              <span aria-hidden="true">·</span>
+              <span>{gh.profile.company || "Suefco"}</span>
             </p>
           </div>
-
-          <div className="flex flex-wrap items-center gap-3 pt-2">
-            <a
-              href="#/projects"
-              className="px-5 py-2.5 rounded-lg text-sm font-semibold bg-[var(--hub-primary)] text-[var(--hub-bg)] hover:opacity-90 transition-opacity whitespace-nowrap"
-            >
-              {L("Explore Projects", "استعراض المشاريع", lang)}
-            </a>
-            <a
-              href="#/journal"
-              className="px-5 py-2.5 rounded-lg text-sm font-semibold border border-[var(--hub-border)] hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
-            >
-              {t("journal.title", lang)}
-            </a>
-            <a
-              href="#/now"
-              className="px-5 py-2.5 rounded-lg text-sm font-semibold border border-[var(--hub-border)] hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
-            >
-              {t("nav.now", lang)}
-            </a>
-          </div>
+          <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight leading-[1.12] break-words [overflow-wrap:anywhere]">
+            {loc(p.fullName, lang)} — {loc(p.headline, lang)}
+          </h1>
+          <p className="text-base sm:text-lg text-[var(--hub-text-muted)] max-w-2xl leading-relaxed break-words">
+            {loc(p.shortBio, lang)}
+          </p>
         </div>
 
-        {/* Interactive Changeable Background Studio Card (No Home Photo) */}
-        <div
-          data-testid="home-changeable-background-card"
-          className="lg:col-span-5 rounded-2xl border border-[var(--hub-border)] hub-surface p-5 sm:p-6 flex flex-col justify-between gap-5 shadow-sm"
-        >
-          <div className="space-y-3">
-            <div className="flex items-center justify-between gap-2 border-b border-[var(--hub-border)] pb-3">
-              <div className="flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-[var(--hub-secondary)]" />
-                <h2 className="font-display text-sm font-bold uppercase tracking-wider text-[var(--hub-text)]">
-                  {L("Changeable Background", "الخلفية التفاعلية", lang)}
-                </h2>
-              </div>
-              <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-[var(--hub-secondary)] border border-[var(--hub-border)]">
-                {bgPattern}
-              </span>
-            </div>
-
-            <p className="text-xs text-[var(--hub-text-muted)] leading-relaxed">
-              {L(
-                "Customize the hub atmosphere. Click any architectural pattern to update the canvas background live.",
-                "خصص بيئة المنصة التفاعلية. انقر على أي نمط معماري لتغيير خلفية الموقع فورياً.",
-                lang
-              )}
-            </p>
-
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1" data-testid="bg-pattern-selector">
-              {BACKGROUND_PATTERN_OPTIONS.map((opt) => {
-                const isSelected = bgPattern === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    data-testid={`bg-pattern-btn-${opt.id}`}
-                    onClick={() => onSetBgPattern?.(opt.id)}
-                    className={`px-2.5 py-2 rounded-xl text-xs font-medium border text-center transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5 ${
-                      isSelected
-                        ? "border-[var(--hub-secondary)] bg-[var(--hub-secondary)]/15 text-[var(--hub-secondary)] ring-2 ring-[var(--hub-secondary)] font-semibold shadow-sm"
-                        : "border-[var(--hub-border)] hover:border-[var(--hub-secondary)] text-[var(--hub-text-muted)] hover:text-[var(--hub-text)] hover:bg-slate-100/60 dark:hover:bg-slate-800/60"
-                    }`}
-                  >
-                    <span>{opt.label[lang]}</span>
-                    <span className="text-[10px] opacity-70 font-mono truncate">{opt.desc[lang]}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="pt-3 border-t border-[var(--hub-border)] flex items-center justify-between text-xs text-[var(--hub-text-muted)]">
-            <span className="inline-flex items-center gap-1.5 font-mono text-[11px]">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span>{L("Active Architecture: Zero-Backend", "المعمارية: دون خادم خلفي", lang)}</span>
-            </span>
-            <span className="font-mono text-[11px] text-[var(--hub-secondary)]">
-              {gh.statistics.totalPublicRepositories ?? 0} {L("repos", "مستودع", lang)}
-            </span>
-          </div>
+        <div className="flex flex-wrap items-center gap-3 pt-2">
+          <a
+            href="#/projects"
+            className="px-5 py-2.5 rounded-lg text-sm font-semibold bg-[var(--hub-primary)] text-[var(--hub-bg)] hover:opacity-90 transition-opacity whitespace-nowrap"
+          >
+            {L("Explore Projects", "استعراض المشاريع", lang)}
+          </a>
+          <a
+            href="#/journal"
+            className="px-5 py-2.5 rounded-lg text-sm font-semibold border border-[var(--hub-border)] hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+          >
+            {t("journal.title", lang)}
+          </a>
+          <a
+            href="#/now"
+            className="px-5 py-2.5 rounded-lg text-sm font-semibold border border-[var(--hub-border)] hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+          >
+            {t("nav.now", lang)}
+          </a>
         </div>
       </section>
 

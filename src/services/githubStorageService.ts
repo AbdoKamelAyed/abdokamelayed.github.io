@@ -434,13 +434,203 @@ export function resolveGitHubSyncTargetFromSettings(params: {
   return { owner, repo, branch };
 }
 
-export async function fetchJsonFromGitHubRepo<T = unknown>(params: {
+export interface GitHubConnectionVerification {
+  ok: boolean;
+  username: string;
+  avatarUrl?: string;
+  repoFullName: string;
+  defaultBranch: string;
+  canRead: boolean;
+  canWrite: boolean;
+  isAdmin: boolean;
+  scopes: string[];
+  rateLimitRemaining?: number;
+  verifiedAt: string;
+  error?: string;
+}
+
+export interface GitHubRepoFileContent {
+  path: string;
+  name: string;
+  sha: string;
+  size: number;
+  htmlUrl: string;
+  downloadUrl: string;
+  isBinary: boolean;
+  textContent: string;
+  contentBase64: string;
+}
+
+export async function verifyGitHubTokenConnection(params: {
+  token: string;
+  owner: string;
+  repo: string;
+  branch?: string;
+  fetchImpl?: typeof fetch;
+}): Promise<GitHubConnectionVerification> {
+  const fetchFn = params.fetchImpl || fetch;
+  const cleanToken = params.token.trim();
+  const owner = params.owner.trim();
+  const repo = params.repo.trim();
+
+  if (!cleanToken) {
+    return {
+      ok: false,
+      username: "",
+      repoFullName: `${owner}/${repo}`,
+      defaultBranch: params.branch?.trim() || "main",
+      canRead: false,
+      canWrite: false,
+      isAdmin: false,
+      scopes: [],
+      verifiedAt: new Date().toISOString(),
+      error: "GitHub Personal Access Token is required.",
+    };
+  }
+
+  const targetCheck = validateGitHubRepoTarget({
+    owner,
+    repo,
+    branch: params.branch || "main",
+  });
+  if (!targetCheck.valid) {
+    return {
+      ok: false,
+      username: "",
+      repoFullName: `${owner}/${repo}`,
+      defaultBranch: params.branch?.trim() || "main",
+      canRead: false,
+      canWrite: false,
+      isAdmin: false,
+      scopes: [],
+      verifiedAt: new Date().toISOString(),
+      error: targetCheck.error || "Invalid repository target.",
+    };
+  }
+
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${cleanToken}`,
+    Accept: "application/vnd.github+json",
+    "X-GitHub-Api-Version": "2022-11-28",
+  };
+
+  const userRes = await fetchFn("https://api.github.com/user", { cache: "no-store", headers });
+  if (!userRes.ok) {
+    const errBody = await userRes.json().catch(() => ({}));
+    const msg = (errBody as { message?: string }).message || `HTTP ${userRes.status}`;
+    return {
+      ok: false,
+      username: "",
+      repoFullName: `${owner}/${repo}`,
+      defaultBranch: params.branch?.trim() || "main",
+      canRead: false,
+      canWrite: false,
+      isAdmin: false,
+      scopes: [],
+      verifiedAt: new Date().toISOString(),
+      error:
+        userRes.status === 401
+          ? "Invalid or expired GitHub Personal Access Token (401)."
+          : `GitHub authentication failed (${userRes.status}): ${msg}`,
+    };
+  }
+
+  const userJson = (await userRes.json()) as { login?: string; avatar_url?: string };
+  const scopesHeader = userRes.headers.get("x-oauth-scopes") || "";
+  const scopes = scopesHeader
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const rateHeader = userRes.headers.get("x-ratelimit-remaining");
+  const rateLimitRemaining = rateHeader !== null ? Number(rateHeader) : undefined;
+
+  const repoRes = await fetchFn(
+    `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`,
+    { cache: "no-store", headers }
+  );
+
+  if (!repoRes.ok) {
+    return {
+      ok: false,
+      username: userJson.login || "",
+      avatarUrl: userJson.avatar_url,
+      repoFullName: `${owner}/${repo}`,
+      defaultBranch: params.branch?.trim() || "main",
+      canRead: false,
+      canWrite: false,
+      isAdmin: false,
+      scopes,
+      rateLimitRemaining: Number.isFinite(rateLimitRemaining) ? rateLimitRemaining : undefined,
+      verifiedAt: new Date().toISOString(),
+      error:
+        repoRes.status === 404
+          ? `Authenticated as @${userJson.login || "user"}, but repository ${owner}/${repo} was not found or token lacks access.`
+          : `Failed to verify access to ${owner}/${repo} (${repoRes.status}).`,
+    };
+  }
+
+  const repoJson = (await repoRes.json()) as {
+    full_name?: string;
+    default_branch?: string;
+    permissions?: { pull?: boolean; push?: boolean; admin?: boolean };
+  };
+
+  const canRead = repoJson.permissions?.pull ?? true;
+  const canWrite = Boolean(repoJson.permissions?.push || repoJson.permissions?.admin);
+  const isAdmin = Boolean(repoJson.permissions?.admin);
+
+  return {
+    ok: true,
+    username: userJson.login || "",
+    avatarUrl: userJson.avatar_url,
+    repoFullName: repoJson.full_name || `${owner}/${repo}`,
+    defaultBranch: repoJson.default_branch || params.branch?.trim() || "main",
+    canRead,
+    canWrite,
+    isAdmin,
+    scopes,
+    rateLimitRemaining: Number.isFinite(rateLimitRemaining) ? rateLimitRemaining : undefined,
+    verifiedAt: new Date().toISOString(),
+  };
+}
+
+function isLikelyTextFile(filePath: string): boolean {
+  const ext = filePath.toLowerCase().split(".").pop() || "";
+  return [
+    "json",
+    "md",
+    "mdx",
+    "txt",
+    "ts",
+    "tsx",
+    "js",
+    "jsx",
+    "mjs",
+    "cjs",
+    "css",
+    "scss",
+    "html",
+    "xml",
+    "svg",
+    "yml",
+    "yaml",
+    "csv",
+    "env",
+    "sh",
+    "py",
+    "gitignore",
+  ].includes(ext);
+}
+
+export async function readGitHubRepoFile(params: {
   token?: string;
   owner: string;
   repo: string;
   branch: string;
-  repoPath: string;
-}): Promise<{ data: T; sha: string }> {
+  path: string;
+  fetchImpl?: typeof fetch;
+}): Promise<GitHubRepoFileContent> {
+  const fetchFn = params.fetchImpl || fetch;
   const targetCheck = validateGitHubRepoTarget({
     owner: params.owner,
     repo: params.repo,
@@ -450,7 +640,7 @@ export async function fetchJsonFromGitHubRepo<T = unknown>(params: {
     throw new Error(targetCheck.error || "Invalid repository target.");
   }
 
-  const cleanPath = sanitizeRepoStoragePath("", params.repoPath);
+  const cleanPath = sanitizeRepoStoragePath("", params.path);
   if (!cleanPath) {
     throw new Error("Invalid repository file path.");
   }
@@ -464,23 +654,125 @@ export async function fetchJsonFromGitHubRepo<T = unknown>(params: {
 
   const headers: Record<string, string> = {
     Accept: "application/vnd.github+json",
+    "X-GitHub-Api-Version": "2022-11-28",
   };
   if (params.token?.trim()) {
     headers.Authorization = `Bearer ${params.token.trim()}`;
   }
 
-  const res = await fetch(endpoint, { cache: "no-store", headers });
+  const res = await fetchFn(endpoint, { cache: "no-store", headers });
   if (!res.ok) {
-    throw new Error(`Failed to fetch ${cleanPath} from GitHub (${res.status})`);
+    throw new Error(`Failed to read ${cleanPath} from GitHub (${res.status})`);
   }
-  const body = (await res.json()) as { content?: string; sha?: string };
-  if (!body.content) {
-    throw new Error(`Repository file ${cleanPath} has no inline content payload.`);
+
+  const body = (await res.json()) as {
+    name?: string;
+    path?: string;
+    sha?: string;
+    size?: number;
+    content?: string;
+    encoding?: string;
+    html_url?: string;
+    download_url?: string;
+    type?: string;
+  };
+
+  if (body.type && body.type !== "file") {
+    throw new Error(`"${cleanPath}" is a ${body.type}, not a file.`);
   }
-  const jsonText = base64ToUtf8(body.content);
+
+  const cleanB64 = (body.content || "").replace(/\s+/g, "");
+  let isBinary = !isLikelyTextFile(cleanPath);
+  let textContent = "";
+
+  if (cleanB64) {
+    try {
+      const decoded = base64ToUtf8(cleanB64);
+      if (!isBinary || !/\x00/.test(decoded.slice(0, 512))) {
+        textContent = decoded;
+        if (!/\x00/.test(decoded.slice(0, 512)) && isLikelyTextFile(cleanPath)) {
+          isBinary = false;
+        }
+      }
+    } catch {
+      isBinary = true;
+    }
+  } else if (body.download_url && !isBinary) {
+    // Large text files (> 1MB) don't include inline base64 content in Contents API
+    const rawRes = await fetchFn(body.download_url, { cache: "no-store" });
+    if (rawRes.ok) {
+      textContent = await rawRes.text();
+    }
+  }
+
   return {
-    data: JSON.parse(jsonText) as T,
+    path: body.path || cleanPath,
+    name: body.name || cleanPath.split("/").pop() || cleanPath,
     sha: body.sha || "",
+    size: Number(body.size || 0),
+    htmlUrl:
+      body.html_url ||
+      `https://github.com/${encodeURIComponent(params.owner.trim())}/${encodeURIComponent(
+        params.repo.trim()
+      )}/blob/${encodeURIComponent(branch)}/${cleanPath}`,
+    downloadUrl:
+      body.download_url ||
+      buildGitHubRawUrl(params.owner, params.repo, branch, cleanPath),
+    isBinary,
+    textContent,
+    contentBase64: cleanB64,
+  };
+}
+
+export async function writeTextFileToGitHubRepo(params: {
+  token: string;
+  owner: string;
+  repo: string;
+  branch: string;
+  path: string;
+  content: string;
+  commitMessage?: string;
+  allowOverwrite?: boolean;
+  fetchImpl?: typeof fetch;
+}): Promise<GitHubUploadResult> {
+  const split = splitRepoPath(params.path);
+  if (!split) {
+    throw new Error("Invalid repository file path.");
+  }
+  return uploadFileToGitHubRepo({
+    token: params.token,
+    owner: params.owner,
+    repo: params.repo,
+    branch: params.branch,
+    folder: split.folder,
+    fileName: split.fileName,
+    contentBase64: utf8ToBase64(params.content),
+    commitMessage: params.commitMessage || `Update ${split.fileName} via Hub Studio`,
+    allowOverwrite: params.allowOverwrite ?? true,
+    fetchImpl: params.fetchImpl,
+  });
+}
+
+export async function fetchJsonFromGitHubRepo<T = unknown>(params: {
+  token?: string;
+  owner: string;
+  repo: string;
+  branch: string;
+  repoPath: string;
+}): Promise<{ data: T; sha: string }> {
+  const file = await readGitHubRepoFile({
+    token: params.token,
+    owner: params.owner,
+    repo: params.repo,
+    branch: params.branch,
+    path: params.repoPath,
+  });
+  if (!file.textContent) {
+    throw new Error(`Repository file ${file.path} has no readable JSON content.`);
+  }
+  return {
+    data: JSON.parse(file.textContent) as T,
+    sha: file.sha,
   };
 }
 

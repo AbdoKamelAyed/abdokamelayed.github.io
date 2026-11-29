@@ -385,6 +385,7 @@ export interface WebsiteSettings {
   defaultLanguage: Lang;
   supportedLanguages: Lang[];
   designThemeId?: string;
+  canvasPattern?: "none" | "blueprint-grid" | "dot-matrix" | "warm-rule" | "radial-glow" | "mesh-gradient" | "cyber-circuit";
   defaultTheme: "light" | "dark";
   defaultGlassMode: boolean;
   defaultFontScale?: "small" | "medium" | "large";

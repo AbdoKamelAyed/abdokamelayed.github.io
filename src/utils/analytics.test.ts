@@ -41,6 +41,8 @@ import { generatePdfBytes } from "./pdfMaker";
 import { analyzeSeoAudit, applyPageSeoMetadata, generateRobotsTxt, generateSitemapXml } from "./seoEngine";
 import { extractTableOfContents, parseMarkdownBlocks, tokenizeInlineMarkdown } from "./markdown";
 import {
+  applyDesignThemeToDocument,
+  BACKGROUND_PATTERN_OPTIONS,
   DEFAULT_DESIGN_THEME_ID,
   DESIGN_THEMES,
   getDesignThemeById,
@@ -68,13 +70,50 @@ import {
 import {
   base64ToUtf8,
   buildGitHubRawUrl,
+  readGitHubRepoFile,
   resolveGitHubSyncTargetFromSettings,
   sanitizeRepoStoragePath,
   splitRepoPath,
   uploadFileToGitHubRepo,
   utf8ToBase64,
   validateGitHubRepoTarget,
+  verifyGitHubTokenConnection,
+  writeTextFileToGitHubRepo,
 } from "../services/githubStorageService";
+import {
+  clearEncryptedTokenVault,
+  encryptAndSaveTokenVault,
+  encryptGitHubToken,
+  getEncryptedTokenVaultEnvelope,
+  maskGitHubToken,
+  purgeLegacyPlaintextGitHubTokens,
+  TOKEN_VAULT_PBKDF2_ITERATIONS,
+  unlockTokenVault,
+  validateGitHubTokenFormat,
+} from "./tokenVault";
+import {
+  computeSettingsSnapshotFingerprint,
+  formatAutoSaveStatusCopy,
+  shouldTriggerAutoSave,
+  type SettingsAutoSaveSnapshotInput,
+} from "./settingsAutoSave";
+import {
+  buildPlatformConnectionSummary,
+  getPlatformHealthToneClasses,
+  type PlatformConnectionInput,
+} from "./platformConnectionStatus";
+import {
+  applySnapshotToDatasets,
+  buildVersionsTimeline,
+  clearWorkspaceSnapshots,
+  createWorkspaceSnapshot,
+  deleteWorkspaceSnapshot,
+  filterVersionsTimeline,
+  listWorkspaceSnapshots,
+  saveWorkspaceSnapshot,
+  suggestNextVersionTag,
+  summarizeSnapshotDiff,
+} from "./versionTimeline";
 import { mapDatasetPathToRepoPath } from "../services/dataService";
 import {
   buildDriveMultipartBody,
@@ -1848,6 +1887,672 @@ test("uploadFileToGitHubRepo retries once on 409 Conflict with fresh SHA and sur
     /Contents: Read & write/
   );
 });
+
+test("BACKGROUND_PATTERN_OPTIONS and applyDesignThemeToDocument apply custom admin canvasPattern overrides", () => {
+  assert.equal(BACKGROUND_PATTERN_OPTIONS.length, 7);
+  const patternIds = BACKGROUND_PATTERN_OPTIONS.map((p) => p.id);
+  assert.ok(patternIds.includes("blueprint-grid"));
+  assert.ok(patternIds.includes("mesh-gradient"));
+  assert.ok(patternIds.includes("cyber-circuit"));
+  assert.ok(patternIds.includes("none"));
+
+  const origDoc = (globalThis as Record<string, unknown>).document;
+  const attrs = new Map<string, string>();
+  const props = new Map<string, string>();
+  (globalThis as Record<string, unknown>).document = {
+    documentElement: {
+      setAttribute: (k: string, v: string) => attrs.set(k, v),
+      style: { setProperty: (k: string, v: string) => props.set(k, v) },
+      classList: { toggle: () => false },
+    },
+  };
+  try {
+    applyDesignThemeToDocument("swiss-studio", { customPattern: "cyber-circuit" });
+    assert.equal(attrs.get("data-theme-pattern"), "cyber-circuit");
+    applyDesignThemeToDocument("swiss-studio", { customPattern: "none" });
+    assert.equal(attrs.get("data-theme-pattern"), "none");
+  } finally {
+    (globalThis as Record<string, unknown>).document = origDoc;
+  }
+});
+
+test("tokenVault encrypts GitHub PAT with AES-GCM-256 + PBKDF2, purges plaintext, and unlocks only with matching passphrase", async () => {
+  const origLocal = (globalThis as Record<string, unknown>).localStorage;
+  const origSession = (globalThis as Record<string, unknown>).sessionStorage;
+
+  const makeMockStorage = () => {
+    const map = new Map<string, string>();
+    return {
+      getItem: (k: string) => (map.has(k) ? map.get(k)! : null),
+      setItem: (k: string, v: string) => {
+        map.set(k, String(v));
+      },
+      removeItem: (k: string) => {
+        map.delete(k);
+      },
+      clear: () => map.clear(),
+    };
+  };
+
+  const mockLocal = makeMockStorage();
+  const mockSession = makeMockStorage();
+  mockLocal.setItem("abdo_hub_github_pat", "ghp_legacy_plaintext_secret_0001");
+  mockSession.setItem("abdo_hub_github_pat", "ghp_legacy_plaintext_secret_0001");
+
+  (globalThis as Record<string, unknown>).localStorage = mockLocal;
+  (globalThis as Record<string, unknown>).sessionStorage = mockSession;
+
+  try {
+    const samplePat = "github_pat_11ABCDefGhIjKlMnOpQrStUvWxYz_0987654321";
+    assert.equal(validateGitHubTokenFormat(samplePat).valid, true);
+    assert.equal(validateGitHubTokenFormat(samplePat).tokenType, "fine-grained");
+    assert.equal(validateGitHubTokenFormat("short").valid, false);
+    assert.equal(maskGitHubToken(samplePat), "github_pat_••••4321");
+
+    const envPreview = await encryptGitHubToken({
+      token: samplePat,
+      passphrase: "VaultStrongPassphrase!99",
+      owner: "AbdoKamelAyed",
+      repo: "abdokamelayed.github.io",
+      branch: "main",
+    });
+    assert.equal(envPreview.algorithm, "AES-GCM-256");
+    assert.equal(envPreview.kdf, "PBKDF2-SHA-256");
+    assert.equal(envPreview.iterations, TOKEN_VAULT_PBKDF2_ITERATIONS);
+    assert.ok(!envPreview.ciphertext.includes(samplePat));
+
+    const meta = await encryptAndSaveTokenVault({
+      token: samplePat,
+      passphrase: "VaultStrongPassphrase!99",
+      owner: "AbdoKamelAyed",
+      repo: "abdokamelayed.github.io",
+      branch: "main",
+    });
+    assert.equal(meta.fingerprint, "github_pat_••••4321");
+
+    // Legacy plaintext keys must have been purged
+    assert.equal(mockLocal.getItem("abdo_hub_github_pat"), null);
+    assert.equal(mockSession.getItem("abdo_hub_github_pat"), null);
+
+    // Stored envelope must never leak the plaintext PAT
+    const storedRaw = mockLocal.getItem("abdo_hub_encrypted_pat_v1") || "";
+    assert.ok(storedRaw.length > 40);
+    assert.equal(storedRaw.includes(samplePat), false);
+    assert.ok(getEncryptedTokenVaultEnvelope());
+
+    // Wrong passphrase fails cleanly
+    const wrongUnlock = await unlockTokenVault("WrongPassphrase123");
+    assert.equal(wrongUnlock.ok, false);
+    assert.equal(wrongUnlock.token, undefined);
+
+    // Correct passphrase decrypts back to the exact PAT
+    const okUnlock = await unlockTokenVault("VaultStrongPassphrase!99");
+    assert.equal(okUnlock.ok, true);
+    assert.equal(okUnlock.token, samplePat);
+
+    // Clearing vault removes ciphertext & legacy plaintext
+    mockSession.setItem("abdo_hub_github_pat", "ghp_stale");
+    purgeLegacyPlaintextGitHubTokens();
+    assert.equal(mockSession.getItem("abdo_hub_github_pat"), null);
+    clearEncryptedTokenVault();
+    assert.equal(getEncryptedTokenVaultEnvelope(), null);
+  } finally {
+    (globalThis as Record<string, unknown>).localStorage = origLocal;
+    (globalThis as Record<string, unknown>).sessionStorage = origSession;
+  }
+});
+
+test("verifyGitHubTokenConnection, readGitHubRepoFile, and writeTextFileToGitHubRepo handle GitHub API responses and path checks", async () => {
+  const verifiedFetch: typeof fetch = async (input) => {
+    const url = String(input);
+    if (url.endsWith("/user")) {
+      return new Response(JSON.stringify({ login: "AbdoKamelAyed", avatar_url: "https://example.com/a.png" }), {
+        status: 200,
+        headers: {
+          "Content-Type": "application/json",
+          "x-oauth-scopes": "repo, workflow",
+          "x-ratelimit-remaining": "4990",
+        },
+      });
+    }
+    return new Response(
+      JSON.stringify({
+        full_name: "AbdoKamelAyed/abdokamelayed.github.io",
+        default_branch: "main",
+        permissions: { pull: true, push: true, admin: true },
+      }),
+      { status: 200, headers: { "Content-Type": "application/json" } }
+    );
+  };
+
+  const conn = await verifyGitHubTokenConnection({
+    token: "github_pat_valid_example_1234567890",
+    owner: "AbdoKamelAyed",
+    repo: "abdokamelayed.github.io",
+    fetchImpl: verifiedFetch,
+  });
+  assert.equal(conn.ok, true);
+  assert.equal(conn.username, "AbdoKamelAyed");
+  assert.equal(conn.canRead, true);
+  assert.equal(conn.canWrite, true);
+  assert.deepEqual(conn.scopes, ["repo", "workflow"]);
+
+  const unauthorizedFetch: typeof fetch = async () =>
+    new Response(JSON.stringify({ message: "Bad credentials" }), { status: 401 });
+  const badConn = await verifyGitHubTokenConnection({
+    token: "github_pat_expired_example_1234567890",
+    owner: "AbdoKamelAyed",
+    repo: "abdokamelayed.github.io",
+    fetchImpl: unauthorizedFetch,
+  });
+  assert.equal(badConn.ok, false);
+  assert.match(badConn.error || "", /401/);
+
+  // Reject path traversal when reading files
+  await assert.rejects(
+    () =>
+      readGitHubRepoFile({
+        token: "ghp_valid_test_token_1234567890",
+        owner: "AbdoKamelAyed",
+        repo: "abdokamelayed.github.io",
+        branch: "main",
+        path: "../../etc/passwd",
+        fetchImpl: verifiedFetch,
+      }),
+    /Invalid repository file path/
+  );
+
+  // Read & write UTF-8 text file
+  let committedPayload: Record<string, unknown> | null = null;
+  const rwFetch: typeof fetch = async (input, init) => {
+    const url = String(input);
+    const method = (init?.method || "GET").toUpperCase();
+    if (method === "GET" && url.includes("/contents/docs/hello.md")) {
+      return new Response(
+        JSON.stringify({
+          type: "file",
+          name: "hello.md",
+          path: "docs/hello.md",
+          sha: "sha-hello-1",
+          size: 14,
+          content: utf8ToBase64("# Hello Hub\n"),
+          html_url: "https://github.com/AbdoKamelAyed/abdokamelayed.github.io/blob/main/docs/hello.md",
+          download_url: "https://raw.githubusercontent.com/AbdoKamelAyed/abdokamelayed.github.io/main/docs/hello.md",
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      );
+    }
+    if (method === "PUT" && url.includes("/contents/docs/hello.md")) {
+      committedPayload = JSON.parse(String(init?.body || "{}")) as Record<string, unknown>;
+      return new Response(
+        JSON.stringify({
+          content: {
+            path: "docs/hello.md",
+            sha: "sha-hello-2",
+            html_url: "https://github.com/AbdoKamelAyed/abdokamelayed.github.io/blob/main/docs/hello.md",
+            download_url: "https://raw.githubusercontent.com/AbdoKamelAyed/abdokamelayed.github.io/main/docs/hello.md",
+          },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      );
+    }
+    return new Response("Not found", { status: 404 });
+  };
+
+  const readFile = await readGitHubRepoFile({
+    token: "ghp_valid_test_token_1234567890",
+    owner: "AbdoKamelAyed",
+    repo: "abdokamelayed.github.io",
+    branch: "main",
+    path: "docs/hello.md",
+    fetchImpl: rwFetch,
+  });
+  assert.equal(readFile.isBinary, false);
+  assert.equal(readFile.textContent, "# Hello Hub\n");
+  assert.equal(readFile.sha, "sha-hello-1");
+
+  const writeRes = await writeTextFileToGitHubRepo({
+    token: "ghp_valid_test_token_1234567890",
+    owner: "AbdoKamelAyed",
+    repo: "abdokamelayed.github.io",
+    branch: "main",
+    path: "docs/hello.md",
+    content: "# Updated Hub\n",
+    commitMessage: "Update hello.md",
+    fetchImpl: rwFetch,
+  });
+  assert.equal(writeRes.path, "docs/hello.md");
+  assert.equal(writeRes.sha, "sha-hello-2");
+  assert.equal(committedPayload?.["sha"], "sha-hello-1");
+  assert.equal(base64ToUtf8(String(committedPayload?.["content"] || "")), "# Updated Hub\n");
+});
+
+test("settingsAutoSave detects configuration changes and formats idle, pending, saving, saved, paused, and error status", () => {
+  const baseInput: SettingsAutoSaveSnapshotInput = {
+    siteName: "ABDO Hub",
+    shortTitle: "ABDO",
+    domain: "https://abdokamelayed.github.io",
+    version: "1.0.0",
+    defaultAuthor: "Abdo Kamel",
+    defaultLanguage: "en",
+    designThemeId: "swiss-studio",
+    canvasPattern: "blueprint-grid",
+    defaultTheme: "light",
+    defaultGlassMode: false,
+    defaultFontScale: "medium",
+    showBreadcrumbs: true,
+    showReadingProgress: true,
+    enableGlobalSearch: true,
+    primaryAccent: "#0f172a",
+    secondaryAccent: "#2563eb",
+    seoEn: "Engineering portfolio",
+    seoAr: "معرض أعمال",
+    ogImage: "/assets/og.jpg",
+    twitterHandle: "@abdo",
+    seoKeywordsInput: "systems, react",
+    fullNameEn: "Abdo Kamel",
+    fullNameAr: "عبدو كامل",
+    githubUsername: "AbdoKamelAyed",
+    avatarUrl: "/assets/avatar.jpg",
+    roleTitleEn: "Software Engineer",
+    roleTitleAr: "مهندس برمجيات",
+    locationEn: "Egypt",
+    headlineEn: "Building Systems",
+    headlineAr: "بناء الأنظمة",
+    bioEn: "Short bio",
+    bioAr: "نبذة",
+    missionEn: "Mission",
+    interestsInput: "Systems, Web",
+    email: "abdo@example.com",
+    linkedin: "https://linkedin.com/in/abdo",
+    websiteUrl: "https://abdokamelayed.github.io",
+    otherLinks: [{ label: "Docs", url: "https://docs.example.com" }],
+  };
+
+  const fp1 = computeSettingsSnapshotFingerprint(baseInput);
+  const fp2 = computeSettingsSnapshotFingerprint({ ...baseInput });
+  const fpChanged = computeSettingsSnapshotFingerprint({ ...baseInput, siteName: "ABDO Studio" });
+
+  assert.equal(fp1, fp2);
+  assert.notEqual(fp1, fpChanged);
+
+  assert.equal(
+    shouldTriggerAutoSave({ autoSaveEnabled: true, currentFingerprint: fp1, lastSavedFingerprint: fp1 }),
+    false
+  );
+  assert.equal(
+    shouldTriggerAutoSave({ autoSaveEnabled: true, currentFingerprint: fpChanged, lastSavedFingerprint: fp1 }),
+    true
+  );
+  assert.equal(
+    shouldTriggerAutoSave({ autoSaveEnabled: false, currentFingerprint: fpChanged, lastSavedFingerprint: fp1 }),
+    false
+  );
+
+  const idleCopy = formatAutoSaveStatusCopy({
+    status: "idle",
+    autoSaveEnabled: true,
+    hasUnsavedChanges: false,
+    lastSavedAt: null,
+    lang: "en",
+  });
+  assert.equal(idleCopy.tone, "neutral");
+  assert.match(idleCopy.label, /Auto-save ready/i);
+
+  const pendingCopy = formatAutoSaveStatusCopy({
+    status: "pending",
+    autoSaveEnabled: true,
+    hasUnsavedChanges: true,
+    lastSavedAt: null,
+    lang: "en",
+  });
+  assert.equal(pendingCopy.tone, "pending");
+  assert.match(pendingCopy.label, /Unsaved changes/i);
+
+  const savingCopy = formatAutoSaveStatusCopy({
+    status: "saving",
+    autoSaveEnabled: true,
+    hasUnsavedChanges: true,
+    lastSavedAt: null,
+    lang: "en",
+  });
+  assert.equal(savingCopy.tone, "saving");
+  assert.match(savingCopy.label, /Saving changes/i);
+
+  const savedCopy = formatAutoSaveStatusCopy({
+    status: "saved",
+    autoSaveEnabled: true,
+    hasUnsavedChanges: false,
+    lastSavedAt: "2026-11-29T09:20:00.000Z",
+    lang: "en",
+  });
+  assert.equal(savedCopy.tone, "saved");
+  assert.match(savedCopy.label, /All changes auto-saved/i);
+
+  const pausedCopy = formatAutoSaveStatusCopy({
+    status: "pending",
+    autoSaveEnabled: false,
+    hasUnsavedChanges: true,
+    lastSavedAt: null,
+    lang: "en",
+  });
+  assert.equal(pausedCopy.tone, "pending");
+  assert.match(pausedCopy.label, /paused/i);
+
+  const errCopy = formatAutoSaveStatusCopy({
+    status: "error",
+    autoSaveEnabled: true,
+    hasUnsavedChanges: true,
+    lastSavedAt: null,
+    errorMessage: "Quota exceeded",
+    lang: "en",
+  });
+  assert.equal(errCopy.tone, "error");
+  assert.equal(errCopy.ariaLive, "assertive");
+  assert.match(errCopy.label, /Quota exceeded/);
+});
+
+test("buildPlatformConnectionSummary accurately reflects online/offline, encrypted vault, GitHub verification, and Drive status", () => {
+  const baseInput: PlatformConnectionInput = {
+    isOnline: true,
+    swState: "active",
+    localDraftCount: 0,
+    githubToken: "",
+    githubConnection: null,
+    githubVaultMeta: null,
+    githubSyncMeta: {
+      id: "sync-meta-1",
+      username: "AbdoKamelAyed",
+      lastSuccessfulSync: "2026-11-28T12:00:00Z",
+      syncStatus: "success",
+      errorCount: 0,
+      errors: [],
+    },
+    githubUsername: "AbdoKamelAyed",
+    storageOwner: "AbdoKamelAyed",
+    storageRepo: "abdokamelayed.github.io",
+    liveCheck: null,
+    googleDriveConnected: false,
+    googleDriveEmail: null,
+  };
+
+  // 1. Online baseline: Network + Public Sync connected, Repo Not Configured, Drive Signed Out
+  const baseline = buildPlatformConnectionSummary(baseInput, "en");
+  assert.equal(baseline.connectedCount, 2);
+  assert.equal(baseline.totalCount, 4);
+  assert.equal(baseline.overallHealth, "partial");
+  assert.equal(baseline.services.find((s) => s.id === "network_cache")?.health, "connected");
+  assert.equal(baseline.services.find((s) => s.id === "github_repo")?.health, "disconnected");
+  assert.equal(baseline.services.find((s) => s.id === "google_drive")?.health, "disconnected");
+
+  // 2. Offline mode overrides overall health and preserves offline cache status
+  const offlineSummary = buildPlatformConnectionSummary(
+    { ...baseInput, isOnline: false, localDraftCount: 3 },
+    "en"
+  );
+  assert.equal(offlineSummary.overallHealth, "offline");
+  assert.equal(offlineSummary.services.every((s) => s.health === "offline"), true);
+  assert.match(offlineSummary.services[0].detail, /3 local draft/);
+
+  // 3. Encrypted PAT vault locked state
+  const lockedSummary = buildPlatformConnectionSummary(
+    {
+      ...baseInput,
+      githubVaultMeta: {
+        algorithm: "AES-GCM-256",
+        kdf: "PBKDF2-SHA-256",
+        iterations: 150000,
+        fingerprint: "fp-abc123",
+        owner: "AbdoKamelAyed",
+        repo: "abdokamelayed.github.io",
+        branch: "main",
+        savedAt: "2026-11-28T10:00:00Z",
+      },
+    },
+    "en"
+  );
+  assert.equal(lockedSummary.services.find((s) => s.id === "github_repo")?.health, "locked");
+  assert.match(lockedSummary.overallLabel, /Vault Locked/i);
+
+  // 4. All 4 platforms connected cleanly
+  const allConnected = buildPlatformConnectionSummary(
+    {
+      ...baseInput,
+      githubToken: "ghp_valid_token_1234567890",
+      githubConnection: {
+        ok: true,
+        username: "AbdoKamelAyed",
+        repoFullName: "AbdoKamelAyed/abdokamelayed.github.io",
+        defaultBranch: "main",
+        canRead: true,
+        canWrite: true,
+        isAdmin: true,
+        scopes: ["repo"],
+        rateLimitRemaining: 4990,
+        verifiedAt: "2026-11-29T09:00:00Z",
+      },
+      liveCheck: {
+        checkedAt: "2026-11-29T09:00:00Z",
+        githubApiOk: true,
+        githubApiMessage: "GitHub API reachable",
+        swState: "active",
+      },
+      googleDriveConnected: true,
+      googleDriveEmail: "abdokamel200514@gmail.com",
+    },
+    "en"
+  );
+  assert.equal(allConnected.overallHealth, "connected");
+  assert.equal(allConnected.connectedCount, 4);
+  assert.equal(allConnected.overallLabel, "All Platforms Connected");
+  assert.equal(getPlatformHealthToneClasses("connected").dot, "bg-emerald-500");
+
+  // 5. GitHub auth error state & Arabic localization
+  const errorAr = buildPlatformConnectionSummary(
+    {
+      ...baseInput,
+      githubToken: "ghp_bad_token_1234567890",
+      githubConnection: {
+        ok: false,
+        username: "",
+        repoFullName: "AbdoKamelAyed/abdokamelayed.github.io",
+        defaultBranch: "main",
+        canRead: false,
+        canWrite: false,
+        isAdmin: false,
+        scopes: [],
+        verifiedAt: "2026-11-29T09:00:00Z",
+        error: "Bad credentials",
+      },
+    },
+    "ar"
+  );
+  assert.equal(errorAr.overallHealth, "error");
+  assert.equal(errorAr.services.find((s) => s.id === "github_repo")?.health, "error");
+  assert.equal(errorAr.overallLabel, "يتطلب مراجعة");
+});
+
+test("versionTimeline creates checkpoints, deduplicates identical saves, diffs changes, merges timeline sources, and restores datasets", () => {
+  const mem = new Map<string, string>();
+  const origLocal = (globalThis as Record<string, unknown>).localStorage;
+  (globalThis as Record<string, unknown>).localStorage = {
+    getItem: (k: string) => (mem.has(k) ? mem.get(k)! : null),
+    setItem: (k: string, v: string) => {
+      mem.set(k, v);
+    },
+    removeItem: (k: string) => {
+      mem.delete(k);
+    },
+  };
+
+  try {
+    clearWorkspaceSnapshots();
+    assert.equal(suggestNextVersionTag("1.0.0"), "v1.0.1");
+    assert.equal(suggestNextVersionTag("v2.3.9"), "v2.3.10");
+
+    const baseData = {
+      website: {
+        id: "w",
+        siteName: "ABDO Hub",
+        shortTitle: "ABDO",
+        domain: "https://abdokamelayed.github.io",
+        defaultLanguage: "en" as const,
+        supportedLanguages: ["en", "ar"] as ("en" | "ar")[],
+        designThemeId: "swiss-studio",
+        canvasPattern: "blueprint-grid" as const,
+        defaultTheme: "light" as const,
+        defaultGlassMode: false,
+        primaryAccent: "#0f172a",
+        secondaryAccent: "#2563eb",
+        seoDescription: { en: "Desc", ar: "وصف" },
+        createdAt: "2026-11-25",
+        updatedAt: "2026-11-28",
+        status: "active",
+        source: "test",
+        version: "1.0.0",
+      },
+      profileSettings: {
+        id: "p",
+        fullName: { en: "Abdo Kamel", ar: "عبدو" },
+        githubUsername: "AbdoKamelAyed",
+        headline: { en: "Engineer", ar: "مهندس" },
+        shortBio: { en: "Bio", ar: "نبذة" },
+        mission: { en: "", ar: "" },
+        careerDirection: { en: "", ar: "" },
+        technicalInterests: [],
+        selectedAchievements: [],
+        contact: { email: "", github: "", linkedin: "", website: "", otherLinks: [] },
+        createdAt: "",
+        updatedAt: "2026-11-28",
+        status: "active",
+        source: "test",
+      },
+      githubSyncSettings: {
+        id: "gs",
+        username: "AbdoKamelAyed",
+        schedule: "daily",
+        excludedRepos: [],
+        featuredRepos: [],
+        includeForksInLanguageStats: false,
+        createdAt: "",
+        updatedAt: "2026-11-28",
+        status: "active",
+        source: "test",
+      },
+      github: {
+        profile: {} as HubDatasets["github"]["profile"],
+        repositories: [],
+        contributions: { streaks: { currentStreak: null, longestStreak: null, mostActiveDay: null, weeklyTotals: [] }, calendar: null, id: "c", createdAt: "", updatedAt: "", status: "active", source: "gh" },
+        activity: [],
+        commits: [
+          {
+            id: "c1",
+            sha: "abcdef1234567",
+            shortSha: "abcdef1",
+            repo: "abdokamelayed.github.io",
+            repoUrl: "https://github.com/AbdoKamelAyed/abdokamelayed.github.io",
+            message: "feat: add versions timeline",
+            authorName: "Abdo Kamel",
+            authorLogin: "AbdoKamelAyed",
+            url: "https://github.com/AbdoKamelAyed/abdokamelayed.github.io/commit/abcdef1",
+            createdAt: "2026-11-28T18:00:00Z",
+            updatedAt: "2026-11-28T18:00:00Z",
+            status: "active",
+            source: "github",
+          },
+        ],
+        languages: { disclaimer: "", totalBytes: 0, languages: [] },
+        statistics: {} as HubDatasets["github"]["statistics"],
+        releases: [
+          {
+            id: "r1",
+            repo: "abdokamelayed.github.io",
+            tagName: "v1.0.0",
+            name: "Initial Hub Release",
+            prerelease: false,
+            url: "https://github.com/AbdoKamelAyed/abdokamelayed.github.io/releases/tag/v1.0.0",
+            createdAt: "2026-11-27T12:00:00Z",
+            updatedAt: "2026-11-27T12:00:00Z",
+            status: "active",
+            source: "github",
+          },
+        ],
+        syncMeta: { id: "sm", username: "AbdoKamelAyed", syncStatus: "success", lastSuccessfulSync: "2026-11-28T18:00:00Z", errorCount: 0, errors: [] },
+      },
+      projects: [],
+      projectCategories: [],
+      experience: { id: "e", items: [], skills: [], knowledgeAreas: [], researchInterests: [], caseStudies: [], professionalDevelopment: [], createdAt: "", updatedAt: "", status: "active", source: "test" },
+      articles: [],
+      allArticlesRaw: [],
+      journalCategories: [],
+      issues: [],
+      allIssuesRaw: [],
+      mediaAssets: [],
+      knowledge: [],
+      allKnowledgeRaw: [],
+      knowledgeCategories: [],
+    } as unknown as HubDatasets;
+
+    const snap1 = createWorkspaceSnapshot(baseData, {
+      versionTag: "v1.0.0",
+      label: "Baseline Release",
+      actor: "AbdoKamelAyed",
+      trigger: "manual",
+      createdAt: "2026-11-29T08:00:00Z",
+    });
+    saveWorkspaceSnapshot(snap1);
+    // Duplicate identical fingerprint & trigger should be deduplicated
+    saveWorkspaceSnapshot({ ...snap1, id: "ver-dup" });
+    assert.equal(listWorkspaceSnapshots().length, 1);
+
+    // Mutate data, compute diff, then restore snap1
+    const modifiedData: HubDatasets = {
+      ...baseData,
+      website: { ...baseData.website, siteName: "ABDO Studio v2", designThemeId: "obsidian-terminal" },
+    };
+    const diffs = summarizeSnapshotDiff(snap1, modifiedData, "en");
+    assert.equal(diffs.some((d) => d.includes("ABDO Studio v2")), true);
+    assert.equal(diffs.some((d) => d.includes("obsidian-terminal")), true);
+
+    const restored = applySnapshotToDatasets(modifiedData, snap1);
+    assert.equal(restored.website.siteName, "ABDO Hub");
+    assert.equal(restored.website.designThemeId, "swiss-studio");
+
+    // Merge snapshots, GitHub commits, releases, and audit events chronologically
+    const timeline = buildVersionsTimeline({
+      data: modifiedData,
+      snapshots: listWorkspaceSnapshots(),
+      auditLog: [
+        {
+          id: "aud-1",
+          action: "Updated Site Settings",
+          target: "ABDO Studio v2",
+          actor: "AbdoKamelAyed",
+          timestamp: "2026-11-29T09:00:00Z",
+        },
+      ],
+      lang: "en",
+    });
+
+    assert.equal(timeline.length, 4);
+    assert.equal(timeline[0].source, "audit");
+    assert.equal(timeline[1].source, "snapshot");
+    assert.equal(timeline[2].source, "github_commit");
+    assert.equal(timeline[3].source, "release");
+
+    assert.equal(filterVersionsTimeline(timeline, { sourceFilter: "github_commit" }).length, 1);
+    assert.equal(filterVersionsTimeline(timeline, { sourceFilter: "all", query: "Baseline" }).length, 1);
+
+    const afterDelete = deleteWorkspaceSnapshot(snap1.id);
+    assert.equal(afterDelete.length, 0);
+  } finally {
+    (globalThis as Record<string, unknown>).localStorage = origLocal;
+  }
+});
+
+
+
+
 
 
 

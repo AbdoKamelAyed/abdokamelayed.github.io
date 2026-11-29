@@ -11,14 +11,12 @@ import {
   Menu,
   Moon,
   Search,
-  Sparkles,
   Sun,
   User,
   X,
 } from "lucide-react";
 import type { HubDatasets, Lang } from "../types/hub";
 import type { HubRouteSection } from "../utils/breadcrumbs";
-import { BACKGROUND_PATTERN_OPTIONS, type CanvasPatternKind } from "../utils/designThemes";
 import { PUBLIC_ROUTE_DEFS } from "../utils/router";
 import { L, t } from "../utils/i18n";
 import { BreadcrumbNav } from "./BreadcrumbNav";
@@ -34,8 +32,6 @@ interface LayoutProps {
   lang: Lang;
   theme: "light" | "dark";
   data: HubDatasets;
-  bgPattern?: CanvasPatternKind;
-  onSetBgPattern?: (pattern: CanvasPatternKind) => void;
   onToggleLang: () => void;
   onSetTheme: (nextTheme: "light" | "dark") => void;
   children: React.ReactNode;
@@ -65,8 +61,6 @@ export const Layout: React.FC<LayoutProps> = ({
   lang,
   theme,
   data,
-  bgPattern,
-  onSetBgPattern,
   onToggleLang,
   onSetTheme,
   children,
@@ -211,25 +205,6 @@ export const Layout: React.FC<LayoutProps> = ({
               <span className="hidden sm:inline">{lang === "ar" ? "English" : "العربية"}</span>
             </button>
 
-            {onSetBgPattern && (
-              <button
-                type="button"
-                data-testid="header-bg-pattern-btn"
-                onClick={() => {
-                  const patterns = BACKGROUND_PATTERN_OPTIONS.map((p) => p.id);
-                  const currIdx = patterns.indexOf(bgPattern || "blueprint-grid");
-                  const nextPattern = patterns[(currIdx + 1) % patterns.length];
-                  onSetBgPattern(nextPattern);
-                }}
-                aria-label={L("Switch background pattern", "تبديل نمط الخلفية", lang)}
-                title={L("Switch background pattern", "تبديل نمط الخلفية", lang)}
-                className="h-9 px-2.5 inline-flex items-center gap-1.5 rounded-lg border border-[var(--hub-border)] text-xs font-medium text-[var(--hub-text)] hover:border-[var(--hub-secondary)] transition-colors cursor-pointer whitespace-nowrap shrink-0"
-              >
-                <Sparkles className="w-4 h-4 text-[var(--hub-secondary)]" aria-hidden="true" />
-                <span className="hidden xl:inline text-xs font-mono">{bgPattern || "grid"}</span>
-              </button>
-            )}
-
             <button
               type="button"
               data-testid="mobile-menu-toggle-btn"
@@ -296,34 +271,6 @@ export const Layout: React.FC<LayoutProps> = ({
                 <span>{t("nav.now", lang)}</span>
               </a>
             </div>
-
-            {onSetBgPattern && (
-              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
-                <div className="flex items-center justify-between text-xs font-semibold text-slate-600 dark:text-slate-300">
-                  <span className="inline-flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
-                    <span>{L("Change Background", "تغيير نمط الخلفية", lang)}</span>
-                  </span>
-                  <span className="font-mono text-[10px] text-slate-400">{bgPattern}</span>
-                </div>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {BACKGROUND_PATTERN_OPTIONS.slice(0, 6).map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => onSetBgPattern(opt.id)}
-                      className={`px-2 py-1.5 rounded-lg text-xs font-mono text-center border transition-all cursor-pointer ${
-                        bgPattern === opt.id
-                          ? "border-blue-600 bg-blue-600/15 text-blue-600 dark:text-blue-400 font-semibold"
-                          : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:border-blue-500"
-                      }`}
-                    >
-                      {opt.label[lang]}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
           </nav>
         </div>
       )}
