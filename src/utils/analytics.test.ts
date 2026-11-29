@@ -2762,7 +2762,7 @@ test("codeRunner detects runnable languages, strips basic TypeScript types, vali
   assert.equal(Boolean(invalidJson.error), true);
 
   const jsDoc = buildSandboxedJsRunnerDoc('console.log("hi"); return 42;', "run-test-1");
-  assert.equal(jsDoc.includes("default-src 'none'; script-src 'unsafe-inline';"), true);
+  assert.equal(jsDoc.includes("default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval';"), true);
   assert.equal(jsDoc.includes("hub-code-run-result"), true);
   assert.equal(jsDoc.includes("run-test-1"), true);
 

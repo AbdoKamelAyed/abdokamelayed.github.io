@@ -15,6 +15,7 @@ export const CodeRunConsole: React.FC<{
   return (
     <div
       data-testid="code-run-output"
+      data-run-state={running ? "running" : result?.ok ? "ok" : "error"}
       dir="ltr"
       className="border-t border-slate-800 bg-slate-900/95 text-slate-100 text-xs font-mono print:hidden"
     >
