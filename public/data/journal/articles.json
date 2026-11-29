@@ -2,6 +2,42 @@
   "id": "journal-articles-collection",
   "items": [
     {
+      "id": "art-test-1795701582007",
+      "slug": "test",
+      "type": "articles",
+      "title": {
+        "en": "Test last",
+        "ar": "Test"
+      },
+      "subtitle": {
+        "en": "Test",
+        "ar": "Test"
+      },
+      "content": {
+        "en": "[[embed:asset-video-s-s-s-interiordesign-kiche-bjf6|ᴛʜᴇ ᴍᴀɢɪᴄ ɪs ɪɴ ʜᴏᴡ ᴛʜᴇ ᴄᴏʟᴏʀs ᴀɴᴅ ᴍᴀᴛᴇʀɪᴀʟs ᴄᴏᴍᴇ ᴛᴏɢᴇᴛʜᴇʀ.___interiordesign _kiche(.mp4]]",
+        "ar": "[[embed:asset-video-s-s-s-interiordesign-kiche-bjf6|ᴛʜᴇ ᴍᴀɢɪᴄ ɪs ɪɴ ʜᴏᴡ ᴛʜᴇ ᴄᴏʟᴏʀs ᴀɴᴅ ᴍᴀᴛᴇʀɪᴀʟs ᴄᴏᴍᴇ ᴛᴏɢᴇᴛʜᴇʀ.___interiordesign _kiche(.mp4]]"
+      },
+      "coverImage": "/src/assets/images/journal_editorial_cover_1795599465037.jpg",
+      "author": "Abdo Kamel",
+      "authorHandle": "@AbdoKamelAyed",
+      "authorAvatar": "/src/assets/images/author_abdo_portrait_1795606693025.jpg",
+      "authorBio": {
+        "en": "Founder of Suefco, based in Egypt. Building modular web applications, automation workflows, industrial tools, and structured technical documentation.",
+        "ar": "Founder of Suefco, based in Egypt. Building modular web applications, automation workflows, industrial tools, and structured technical documentation."
+      },
+      "publishedAt": "2026-11-26T13:59:00.000Z",
+      "categories": [
+        "articles"
+      ],
+      "tags": [],
+      "readingTimeMinutes": 1,
+      "featured": false,
+      "createdAt": "2026-11-26T13:59:42.005Z",
+      "updatedAt": "2026-11-29T10:04:10.364Z",
+      "status": "published",
+      "source": "manual-editorial"
+    },
+    {
       "id": "art-architecture-digital-hub",
       "slug": "designing-a-zero-backend-github-intelligence-hub",
       "type": "development-logs",
@@ -30,8 +66,14 @@
         "ar": "مؤسس Suefco ومطور أنظمة يركز على المنصات المعيارية وخطوط الأتمتة والأدوات البرمجية ثنائية اللغة."
       },
       "publishedAt": "2026-11-25",
-      "categories": ["development-logs"],
-      "tags": ["architecture", "github-actions", "github-pages"],
+      "categories": [
+        "development-logs"
+      ],
+      "tags": [
+        "architecture",
+        "github-actions",
+        "github-pages"
+      ],
       "readingTimeMinutes": 3,
       "featured": true,
       "seo": {
@@ -63,8 +105,15 @@
       "authorHandle": "@AbdoKamelAyed",
       "authorAvatar": "/src/assets/images/author_abdo_portrait_1795606693025.jpg",
       "publishedAt": "2026-11-22",
-      "categories": ["technical-notes", "development-logs"],
-      "tags": ["github-actions", "architecture", "automation"],
+      "categories": [
+        "technical-notes",
+        "development-logs"
+      ],
+      "tags": [
+        "github-actions",
+        "architecture",
+        "automation"
+      ],
       "readingTimeMinutes": 2,
       "featured": false,
       "seo": {
@@ -93,8 +142,15 @@
       },
       "coverImage": "/src/assets/images/abdo_editorial_workspace_1795599463678.jpg",
       "publishedAt": "2026-11-18",
-      "categories": ["development-logs", "articles"],
-      "tags": ["github-pages", "github-actions", "architecture"],
+      "categories": [
+        "development-logs",
+        "articles"
+      ],
+      "tags": [
+        "github-pages",
+        "github-actions",
+        "architecture"
+      ],
       "readingTimeMinutes": 2,
       "featured": false,
       "seo": {
@@ -123,8 +179,15 @@
       },
       "coverImage": "/src/assets/images/journal_editorial_cover_1795599465037.jpg",
       "publishedAt": "2026-11-14",
-      "categories": ["articles", "technical-notes"],
-      "tags": ["architecture", "github-pages", "typescript"],
+      "categories": [
+        "articles",
+        "technical-notes"
+      ],
+      "tags": [
+        "architecture",
+        "github-pages",
+        "typescript"
+      ],
       "readingTimeMinutes": 2,
       "featured": false,
       "seo": {
@@ -137,7 +200,7 @@
     }
   ],
   "createdAt": "2026-11-25T00:00:00Z",
-  "updatedAt": "2026-11-25T00:00:00Z",
+  "updatedAt": "2026-11-29T10:04:10.364Z",
   "status": "active",
   "source": "manual-editorial"
 }
