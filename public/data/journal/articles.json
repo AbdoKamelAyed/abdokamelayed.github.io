@@ -14,7 +14,7 @@
         "ar": "Test"
       },
       "content": {
-        "en": "[[embed:asset-video-s-s-s-interiordesign-kiche-bjf6|ᴛʜᴇ ᴍᴀɢɪᴄ ɪs ɪɴ ʜᴏᴡ ᴛʜᴇ ᴄᴏʟᴏʀs ᴀɴᴅ ᴍᴀᴛᴇʀɪᴀʟs ᴄᴏᴍᴇ ᴛᴏɢᴇᴛʜᴇʀ.___interiordesign _kiche(.mp4]]",
+        "en": "[[embed:asset-video-s-s-s-interiordesign-kiche-bjf6|ᴛʜᴇ ᴍᴀɢɪᴄ ɪs ɪɴ ʜᴏᴡ ᴛʜᴇ ᴄᴏʟᴏʀs ᴀɴᴅ ᴍᴀᴛᴇʀɪᴀʟs ᴄᴏᴍᴇ ᴛᴏɢᴇᴛʜᴇʀ.___interiordesign _kiche(.mp4]]\n[[embed:asset-video-s-s-s-interiordesign-kiche-bjf6|ᴛʜᴇ ᴍᴀɢɪᴄ ɪs ɪɴ ʜᴏᴡ ᴛʜᴇ ᴄᴏʟᴏʀs ᴀɴᴅ ᴍᴀᴛᴇʀɪᴀʟs ᴄᴏᴍᴇ ᴛᴏɢᴇᴛʜᴇʀ.___interiordesign _kiche(.mp4]]",
         "ar": "[[embed:asset-video-s-s-s-interiordesign-kiche-bjf6|ᴛʜᴇ ᴍᴀɢɪᴄ ɪs ɪɴ ʜᴏᴡ ᴛʜᴇ ᴄᴏʟᴏʀs ᴀɴᴅ ᴍᴀᴛᴇʀɪᴀʟs ᴄᴏᴍᴇ ᴛᴏɢᴇᴛʜᴇʀ.___interiordesign _kiche(.mp4]]"
       },
       "coverImage": "/src/assets/images/journal_editorial_cover_1795599465037.jpg",
@@ -33,7 +33,7 @@
       "readingTimeMinutes": 1,
       "featured": false,
       "createdAt": "2026-11-26T13:59:42.005Z",
-      "updatedAt": "2026-11-29T10:04:10.364Z",
+      "updatedAt": "2026-11-29T10:07:10.500Z",
       "status": "published",
       "source": "manual-editorial"
     },
@@ -200,7 +200,7 @@
     }
   ],
   "createdAt": "2026-11-25T00:00:00Z",
-  "updatedAt": "2026-11-29T10:04:10.364Z",
+  "updatedAt": "2026-11-29T10:07:10.500Z",
   "status": "active",
   "source": "manual-editorial"
 }
