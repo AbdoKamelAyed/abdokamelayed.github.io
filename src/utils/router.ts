@@ -49,8 +49,13 @@ export type AppRoute =
   | { kind: "knowledge"; path: string }
   | { kind: "about"; path: string }
   | { kind: "contact"; path: string }
+  | { kind: "survey"; formId: string; path: string }
+  | { kind: "custom-page"; pageId: string; path: string }
   | { kind: "admin"; adminSection: AdminWorkspaceSection; invalidSubSection?: string; path: string }
   | { kind: "not-found"; rawHash: string; path: string };
+
+import { getSurveyFormByIdOrSlug } from "./surveyForms";
+import { getCustomPageByIdOrSlug } from "./pageBuilder";
 
 function safeDecodeSegment(seg: string): string {
   try {
@@ -76,12 +81,64 @@ export function buildIssueRouteHref(slugOrId: string): string {
   return `#/journal/issues/${encodeURIComponent(slugOrId)}`;
 }
 
+export function buildSurveyRouteHref(formId: string): string {
+  return `#(id?${encodeURIComponent(formId)})`;
+}
+
+export function buildCustomPageRouteHref(pageId: string): string {
+  return `#(id?${encodeURIComponent(pageId)})`;
+}
+
 export function parseAppRoute(hash: string): AppRoute {
-  const withoutHash = (hash || "").replace(/^#/, "");
-  const [rawPath] = withoutHash.split("?");
+  const rawHash = (hash || "").trim();
+
+  // 1. Direct pattern matching for (id?1234), (survey?1234), (page?1234), id?1234
+  const parenMatch = rawHash.match(/\((?:id|survey|form|page)\?([^)]+)\)/i);
+  if (parenMatch) {
+    const matchedId = safeDecodeSegment(parenMatch[1].trim());
+    if (rawHash.toLowerCase().includes("survey") || rawHash.toLowerCase().includes("form")) {
+      return { kind: "survey", formId: matchedId, path: `#(id?${encodeURIComponent(matchedId)})` };
+    }
+    if (rawHash.toLowerCase().includes("page")) {
+      return { kind: "custom-page", pageId: matchedId, path: `#(id?${encodeURIComponent(matchedId)})` };
+    }
+    const pageExists = getCustomPageByIdOrSlug(matchedId);
+    if (pageExists) {
+      return { kind: "custom-page", pageId: matchedId, path: `#(id?${encodeURIComponent(matchedId)})` };
+    }
+    return { kind: "survey", formId: matchedId, path: `#(id?${encodeURIComponent(matchedId)})` };
+  }
+
+  const bareIdMatch = rawHash.match(/#(?:id|survey|form|page)\?([A-Za-z0-9_-]+)/i);
+  if (bareIdMatch) {
+    const matchedId = safeDecodeSegment(bareIdMatch[1].trim());
+    if (rawHash.toLowerCase().includes("survey") || rawHash.toLowerCase().includes("form")) {
+      return { kind: "survey", formId: matchedId, path: `#(id?${encodeURIComponent(matchedId)})` };
+    }
+    if (rawHash.toLowerCase().includes("page")) {
+      return { kind: "custom-page", pageId: matchedId, path: `#(id?${encodeURIComponent(matchedId)})` };
+    }
+    const pageExists = getCustomPageByIdOrSlug(matchedId);
+    if (pageExists) {
+      return { kind: "custom-page", pageId: matchedId, path: `#(id?${encodeURIComponent(matchedId)})` };
+    }
+    return { kind: "survey", formId: matchedId, path: `#(id?${encodeURIComponent(matchedId)})` };
+  }
+
+  const withoutHash = rawHash.replace(/^#/, "");
+  const [rawPath, rawQuery] = withoutHash.split("?");
   const cleaned = rawPath.replace(/^\/+|\/+$/g, "");
+  const queryParams = new URLSearchParams(rawQuery || "");
+  const queryId = queryParams.get("id");
 
   if (!cleaned || cleaned === "home") {
+    if (queryId) {
+      const pageExists = getCustomPageByIdOrSlug(queryId);
+      if (pageExists) {
+        return { kind: "custom-page", pageId: queryId, path: `#(id?${encodeURIComponent(queryId)})` };
+      }
+      return { kind: "survey", formId: queryId, path: `#(id?${encodeURIComponent(queryId)})` };
+    }
     return { kind: "home", path: "#/" };
   }
 
@@ -91,6 +148,27 @@ export function parseAppRoute(hash: string): AppRoute {
   const third = parts[2] ? safeDecodeSegment(parts[2]) : null;
 
   switch (head) {
+    case "survey":
+    case "forms":
+    case "form": {
+      const formId = second || queryId || "1234";
+      return {
+        kind: "survey",
+        formId,
+        path: `#(id?${encodeURIComponent(formId)})`,
+      };
+    }
+
+    case "page":
+    case "pages": {
+      const pageId = second || queryId || "1234";
+      return {
+        kind: "custom-page",
+        pageId,
+        path: `#(id?${encodeURIComponent(pageId)})`,
+      };
+    }
+
     case "now":
       if (parts.length > 1) {
         return { kind: "not-found", rawHash: hash, path: `#/${cleaned}` };
@@ -206,6 +284,10 @@ export function getPublicSectionForRoute(route: AppRoute): HubRouteSection {
       return "about";
     case "contact":
       return "contact";
+    case "survey":
+      return "survey";
+    case "custom-page":
+      return "custom-page";
     case "admin":
       return "admin";
     case "not-found":
@@ -223,6 +305,10 @@ export function toLegacyRoute(route: AppRoute): HubRoute {
       return { section: "journal", param: "issues", subParam: route.slugOrId };
     case "article-detail":
       return { section: "journal", param: route.slugOrId, subParam: null };
+    case "survey":
+      return { section: "survey", param: route.formId, subParam: null };
+    case "custom-page":
+      return { section: "custom-page", param: route.pageId, subParam: null };
     case "admin":
       return { section: "admin", param: route.adminSection, subParam: null };
     case "not-found":

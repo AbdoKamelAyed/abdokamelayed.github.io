@@ -13,6 +13,8 @@ export type AdminWorkspaceSection =
   | "projects"
   | "knowledge"
   | "github"
+  | "builder"
+  | "forms"
   | "settings"
   | "access";
 
@@ -125,6 +127,28 @@ export const ADMIN_WORKSPACE_MODULES: AdminWorkspaceModuleDef[] = [
     description: {
       en: "Commit local edits directly to a target GitHub repository and pull latest datasets.",
       ar: "دفع التعديلات المحلية مباشرة إلى مستودع GitHub وسحب أحدث البيانات.",
+    },
+    defaultRoles: ["Owner", "Managing Editor"],
+  },
+  {
+    id: "builder",
+    group: "editorial",
+    href: "#/admin/builder",
+    label: { en: "Page Builder", ar: "منشئ ومحرر الصفحات" },
+    description: {
+      en: "Edit existing pages (like Home Page) and construct modular custom pages with unique IDs.",
+      ar: "تعديل الصفحات الحالية (مثل الرئيسية) وبناء صفحات معيارية مخصصة بروابط فريدة.",
+    },
+    defaultRoles: ["Owner", "Managing Editor"],
+  },
+  {
+    id: "forms",
+    group: "editorial",
+    href: "#/admin/forms",
+    label: { en: "Survey & Forms", ar: "الاستبيانات والنماذج" },
+    description: {
+      en: "Create minimal survey forms with diverse fields, unique page IDs (id?1234), and inspect responses.",
+      ar: "إنشاء استبيانات ونماذج سريعة بحقول متنوعة وروابط فريدة واستعراض الردود.",
     },
     defaultRoles: ["Owner", "Managing Editor"],
   },

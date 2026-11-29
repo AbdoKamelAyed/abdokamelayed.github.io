@@ -49,8 +49,10 @@ import { ArticleRichEditor } from "../components/admin/ArticleRichEditor";
 import { GitHubRepoStoragePanel } from "../components/admin/GitHubRepoStoragePanel";
 import { IssueBuilderPanel } from "../components/admin/IssueBuilderPanel";
 import { MediaLibraryPanel } from "../components/admin/MediaLibraryPanel";
+import { PageBuilderPanel } from "../components/admin/PageBuilderPanel";
 import { PostLoginCredentialSetupModal } from "../components/admin/PostLoginCredentialSetupModal";
 import { SiteSettingsPanel } from "../components/admin/SiteSettingsPanel";
+import { SurveyFormsCreatorPanel } from "../components/admin/SurveyFormsCreatorPanel";
 import { VersionsTimelinePanel } from "../components/admin/VersionsTimelinePanel";
 import { NetworkStatusToast } from "../components/NetworkStatusToast";
 import { usePlatformConnectionStatus } from "../hooks/usePlatformConnectionStatus";
@@ -178,7 +180,7 @@ export const AdminPage: React.FC<{
     purgeLegacyPlaintextGitHubTokens();
   };
 
-  const recordAudit = (action: string, target: string) => {
+  const recordAudit = (action: string, target: string = "") => {
     const refreshed = touchAdminSession();
     if (!refreshed) {
       clearInMemoryGithubState();
@@ -664,6 +666,20 @@ export const AdminPage: React.FC<{
                 onNotify={setStatusBanner}
               />
             )}
+
+      {tab === "builder" && (
+        <PageBuilderPanel
+          lang={lang}
+          onAudit={recordAudit}
+        />
+      )}
+
+      {tab === "forms" && (
+        <SurveyFormsCreatorPanel
+          lang={lang}
+          onAudit={recordAudit}
+        />
+      )}
 
       {tab === "editor" && (
         <ArticleRichEditor

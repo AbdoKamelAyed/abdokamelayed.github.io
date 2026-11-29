@@ -50,6 +50,12 @@ const IssueDetailPage = lazy(() =>
 const KnowledgePage = lazy(() => import("./pages/KnowledgePage").then((m) => ({ default: m.KnowledgePage })));
 const AboutPage = lazy(() => import("./pages/AboutPage").then((m) => ({ default: m.AboutPage })));
 const ContactPage = lazy(() => import("./pages/ContactPage").then((m) => ({ default: m.ContactPage })));
+const PublicSurveyPage = lazy(() =>
+  import("./pages/PublicSurveyPage").then((m) => ({ default: m.PublicSurveyPage }))
+);
+const PublicCustomPageView = lazy(() =>
+  import("./pages/PublicCustomPageView").then((m) => ({ default: m.PublicCustomPageView }))
+);
 const AdminPage = lazy(() => import("./pages/AdminPage").then((m) => ({ default: m.AdminPage })));
 
 const LANG_KEY = "abdo_hub_lang";
@@ -389,6 +395,12 @@ function AppContent() {
               {route.kind === "knowledge" && <KnowledgePage data={data} lang={lang} />}
               {route.kind === "about" && <AboutPage data={data} lang={lang} />}
               {route.kind === "contact" && <ContactPage data={data} lang={lang} />}
+              {route.kind === "survey" && (
+                <PublicSurveyPage formId={route.formId} lang={lang} />
+              )}
+              {route.kind === "custom-page" && (
+                <PublicCustomPageView pageId={route.pageId} lang={lang} />
+              )}
               {route.kind === "not-found" && (
                 <section
                   data-testid="route-not-found"

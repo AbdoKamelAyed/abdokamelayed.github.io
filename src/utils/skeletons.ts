@@ -41,7 +41,10 @@ export function resolveSkeletonVariant(route: HubRoute): SkeletonVariant {
       return "contact";
     case "admin":
       return "admin";
+    case "survey":
+    case "custom-page":
     case "not-found":
+    default:
       return "home";
   }
 }

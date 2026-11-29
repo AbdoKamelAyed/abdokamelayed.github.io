@@ -651,8 +651,6 @@ export const SiteSettingsPanel: React.FC<{
     setVaultStatus(L("PBKDF2 admin credential updated cleanly.", "تم تحديث كلمة مرور الإدارة (PBKDF2) بنجاح.", lang));
   };
 
-  const safePreviewOg = safeMediaUrl(ogImage) || DEFAULT_AUTHOR_AVATAR;
-
   const selectedDirection = useMemo(() => getDesignThemeById(designThemeId), [designThemeId]);
 
   const handleSelectAdminDirection = (nextId: string) => {
@@ -1597,25 +1595,18 @@ export const SiteSettingsPanel: React.FC<{
               </div>
             </div>
 
-            {/* Live SERP & Social Card Preview */}
-            <div className="grid grid-cols-1 sm:grid-cols-[1fr_140px] gap-3 rounded-xl border border-[var(--hub-border)] hub-subtle p-4 items-center">
-              <div className="min-w-0 space-y-1">
-                <div className="text-[11px] font-mono text-[var(--hub-text-muted)] truncate" dir="ltr">
+            {/* Live Search Engine SERP Snippet Preview */}
+            <div className="rounded-xl border border-[var(--hub-border)] hub-subtle p-4 space-y-1.5">
+              <div className="flex items-center gap-2">
+                <span className="w-4 h-4 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 text-[10px] flex items-center justify-center font-bold">G</span>
+                <span className="text-[11px] font-mono text-[var(--hub-text-muted)] truncate" dir="ltr">
                   {domain}
-                </div>
-                <div className="text-sm sm:text-base font-semibold text-blue-600 dark:text-blue-400 truncate">
-                  {siteName}
-                </div>
-                <p className="text-xs text-[var(--hub-text-muted)] line-clamp-2">{seoEn}</p>
+                </span>
               </div>
-              <div className="aspect-[16/10] w-full overflow-hidden rounded-lg border border-[var(--hub-border)] bg-slate-100 dark:bg-slate-900">
-                <img
-                  src={safePreviewOg}
-                  alt="Social card preview"
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover"
-                />
+              <div className="text-base font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer truncate">
+                {siteName}
               </div>
+              <p className="text-xs text-[var(--hub-text-muted)] line-clamp-2 leading-relaxed">{seoEn}</p>
             </div>
 
             {/* Rule-based Diagnostics */}

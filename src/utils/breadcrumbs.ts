@@ -13,6 +13,8 @@ export type HubRouteSection =
   | "knowledge"
   | "about"
   | "contact"
+  | "survey"
+  | "custom-page"
   | "admin"
   | "not-found";
 
@@ -168,6 +170,24 @@ export function buildBreadcrumbs(
         id: "contact",
         label: t("nav.contact", lang),
         href: "#/contact",
+        current: true,
+      });
+      break;
+
+    case "survey":
+      items.push({
+        id: "survey",
+        label: L("Survey Form", "استبيان", lang),
+        href: param ? `#(id?${encodeURIComponent(param)})` : "#/",
+        current: true,
+      });
+      break;
+
+    case "custom-page":
+      items.push({
+        id: "custom-page",
+        label: L("Modular Page", "صفحة معيارية", lang),
+        href: param ? `#(id?${encodeURIComponent(param)})` : "#/",
         current: true,
       });
       break;

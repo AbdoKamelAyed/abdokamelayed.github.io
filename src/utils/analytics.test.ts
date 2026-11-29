@@ -36,7 +36,28 @@ import {
   getDefaultModulesForRole,
   resolveEffectiveModules,
 } from "./adminPermissions";
-import { buildAdminRouteHref, parseAppRoute, toLegacyRoute } from "./router";
+import {
+  buildAdminRouteHref,
+  buildCustomPageRouteHref,
+  buildSurveyRouteHref,
+  parseAppRoute,
+  toLegacyRoute,
+} from "./router";
+import {
+  exportSurveySubmissionsCsv,
+  getSurveyFormByIdOrSlug,
+  listSurveyForms,
+  listSurveySubmissions,
+  saveSurveyForm,
+  submitSurveyResponse,
+} from "./surveyForms";
+import {
+  getCustomPageByIdOrSlug,
+  getHomePageLayoutSettings,
+  listCustomPages,
+  saveCustomPage,
+  saveHomePageLayoutSettings,
+} from "./pageBuilder";
 import {
   calculateIssueStats,
   getIsoWeekKey,
@@ -2903,6 +2924,104 @@ test("mediaUploadStatus summarizes service readiness, asset counts, and active u
   assert.equal(degradedSnap.services.find((s) => s.id === "drive")?.health, "error");
   assert.equal(Boolean(getMediaServiceToneClasses("uploading").badge.includes("blue")), true);
 });
+
+test("survey forms: lists seed forms and finds by unique id or (id?1234) structure", () => {
+  const forms = listSurveyForms();
+  assert.ok(forms.length > 0, "should have default seed forms");
+
+  const byId = getSurveyFormByIdOrSlug("1234");
+  assert.ok(byId, "should resolve seed survey by id 1234");
+  assert.equal(byId?.id, "1234");
+
+  const byFormatted = getSurveyFormByIdOrSlug("(id?1234)");
+  assert.ok(byFormatted, "should resolve survey by (id?1234)");
+
+  const byBare = getSurveyFormByIdOrSlug("id?1234");
+  assert.ok(byBare, "should resolve survey by id?1234");
+});
+
+test("survey forms: submission recording and CSV export", () => {
+  const res = submitSurveyResponse({
+    formId: "1234",
+    answers: {
+      f_email: "test@example.com",
+      f_rating: 5,
+      f_feedback: "Great zero-backend architecture",
+    },
+  });
+  assert.equal(res.ok, true);
+  assert.ok(res.submission?.id);
+
+  const subs = listSurveySubmissions("1234");
+  assert.ok(subs.length > 0);
+
+  const form = getSurveyFormByIdOrSlug("1234");
+  assert.ok(form);
+  const csv = exportSurveySubmissionsCsv(form!, subs);
+  assert.ok(csv.includes("Submission ID"));
+  assert.ok(csv.includes("test@example.com"));
+});
+
+test("page builder: home page settings and section ordering", () => {
+  const settings = getHomePageLayoutSettings();
+  assert.ok(Array.isArray(settings.sectionOrder));
+  assert.ok(settings.sectionOrder.includes("articles"));
+
+  const updated = saveHomePageLayoutSettings({
+    ...settings,
+    customLocationBadge: "Egypt · Industrial Hub",
+    sectionOrder: ["github", "articles", "projects", "working_now"],
+  });
+  assert.equal(updated.customLocationBadge, "Egypt · Industrial Hub");
+  assert.equal(updated.sectionOrder[0], "github");
+});
+
+test("page builder: custom pages list and lookup by unique id", () => {
+  const pages = listCustomPages();
+  assert.ok(pages.length > 0);
+
+  const p1 = getCustomPageByIdOrSlug("1234");
+  assert.ok(p1, "seed custom page 1234 should exist");
+
+  const byParen = getCustomPageByIdOrSlug("(id?1234)");
+  assert.ok(byParen, "should match (id?1234)");
+
+  const newP = saveCustomPage({
+    id: "portal-test",
+    slug: "portal-test",
+    title: { en: "Test Portal", ar: "بوابة اختبار" },
+    description: { en: "Testing custom pages", ar: "اختبار" },
+    status: "published",
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    blocks: [],
+  });
+  assert.ok(newP.find((x) => x.id === "portal-test"));
+});
+
+test("router: parses (id?1234) and unique id queries correctly", () => {
+  assert.equal(buildSurveyRouteHref("1234"), "#(id?1234)");
+  assert.equal(buildCustomPageRouteHref("9999"), "#(id?9999)");
+
+  const routeParen = parseAppRoute("#(id?1234)");
+  assert.ok(routeParen.kind === "survey" || routeParen.kind === "custom-page");
+
+  const routeBare = parseAppRoute("#id?1234");
+  assert.ok(routeBare.kind === "survey" || routeBare.kind === "custom-page");
+
+  const routeForms = parseAppRoute("#/forms?id=1234");
+  assert.equal(routeForms.kind, "survey");
+  if (routeForms.kind === "survey") {
+    assert.equal(routeForms.formId, "1234");
+  }
+
+  const routeCustom = parseAppRoute("#/page?id=1234");
+  assert.equal(routeCustom.kind, "custom-page");
+  if (routeCustom.kind === "custom-page") {
+    assert.equal(routeCustom.pageId, "1234");
+  }
+});
+
 
 
 
