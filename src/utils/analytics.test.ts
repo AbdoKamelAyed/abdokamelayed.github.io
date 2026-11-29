@@ -157,7 +157,20 @@ import {
   resolveLinkPreviewImage,
 } from "./socialShare";
 import { buildWorkingNowItems } from "./workingNow";
-import type { ArticleRecord, GitHubActivity, GitHubCommit, GitHubContributions, GitHubRepo, HubDatasets, KnowledgeEntry, ProjectRecord } from "../types/hub";
+import {
+  buildSandboxedJsRunnerDoc,
+  buildSandboxedPreviewDoc,
+  evaluateJsonSnippet,
+  getCodeRunnerMode,
+  isRunnableCodeLanguage,
+  stripBasicTypeScriptTypes,
+} from "./codeRunner";
+import {
+  buildMediaUploadStatusSnapshot,
+  countMediaAssetsByService,
+  getMediaServiceToneClasses,
+} from "./mediaUploadStatus";
+import type { ArticleRecord, GitHubActivity, GitHubCommit, GitHubContributions, GitHubRepo, HubDatasets, KnowledgeEntry, MediaAssetRecord, ProjectRecord } from "../types/hub";
 
 test("safeUrl allows safe schemes and blocks javascript/data URIs", () => {
   assert.equal(safeUrl("https://github.com/AbdoKamelAyed"), "https://github.com/AbdoKamelAyed");
@@ -2714,6 +2727,181 @@ test("GitHub token login enforces unique username and strong PBKDF2 password cre
     (globalThis as Record<string, unknown>).localStorage = origLocal;
     (globalThis as Record<string, unknown>).sessionStorage = origSession;
   }
+});
+
+test("codeRunner detects runnable languages, strips basic TypeScript types, validates JSON, and builds strict CSP sandbox docs", () => {
+  assert.equal(getCodeRunnerMode("tsx"), "ts");
+  assert.equal(getCodeRunnerMode("javascript"), "js");
+  assert.equal(getCodeRunnerMode("svg"), "svg");
+  assert.equal(getCodeRunnerMode("html"), "html");
+  assert.equal(getCodeRunnerMode("css"), "css");
+  assert.equal(getCodeRunnerMode("json"), "json");
+  assert.equal(getCodeRunnerMode("bash"), null);
+  assert.equal(isRunnableCodeLanguage("ts"), true);
+  assert.equal(isRunnableCodeLanguage("python"), false);
+
+  const tsSnippet = `
+    interface User { name: string; score: number; }
+    export const greet = (name: string, score: number): string => {
+      const label: string = name as string;
+      return label + ":" + score;
+    };
+  `;
+  const stripped = stripBasicTypeScriptTypes(tsSnippet);
+  assert.equal(stripped.includes("interface User"), false);
+  assert.equal(stripped.includes("export const"), false);
+  assert.equal(stripped.includes("as string"), false);
+  assert.equal(stripped.includes("return label + \":\" + score"), true);
+
+  const validJson = evaluateJsonSnippet('{"service":"github","ok":true}');
+  assert.equal(validJson.ok, true);
+  assert.equal(validJson.jsonSummary, "Valid JSON Object (2 keys)");
+
+  const invalidJson = evaluateJsonSnippet("{bad json}");
+  assert.equal(invalidJson.ok, false);
+  assert.equal(Boolean(invalidJson.error), true);
+
+  const jsDoc = buildSandboxedJsRunnerDoc('console.log("hi"); return 42;', "run-test-1");
+  assert.equal(jsDoc.includes("default-src 'none'; script-src 'unsafe-inline';"), true);
+  assert.equal(jsDoc.includes("hub-code-run-result"), true);
+  assert.equal(jsDoc.includes("run-test-1"), true);
+
+  const cssDoc = buildSandboxedPreviewDoc(".card { border: 2px solid #2563eb; }", "css");
+  assert.equal(cssDoc.includes("default-src 'none'; style-src 'unsafe-inline';"), true);
+  assert.equal(cssDoc.includes(".card { border: 2px solid #2563eb; }"), true);
+});
+
+test("mediaUploadStatus summarizes service readiness, asset counts, and active upload jobs per service", () => {
+  const sampleAssets = [
+    { id: "m1", source: "manual" },
+    { id: "m2", source: "github-storage" },
+    { id: "m3", source: "github-storage" },
+    { id: "m4", source: "google-drive" },
+  ] as unknown as MediaAssetRecord[];
+
+  assert.deepEqual(countMediaAssetsByService(sampleAssets), {
+    local: 1,
+    github: 2,
+    drive: 1,
+  });
+
+  // All connected & one active GitHub upload job
+  const activeSnap = buildMediaUploadStatusSnapshot(
+    {
+      isOnline: true,
+      indexedDbAvailable: true,
+      mediaAssets: sampleAssets,
+      githubToken: "github_pat_valid_token_1234",
+      githubConnection: {
+        ok: true,
+        username: "AbdoKamelAyed",
+        repoFullName: "AbdoKamelAyed/abdokamelayed.github.io",
+        defaultBranch: "main",
+        canRead: true,
+        canWrite: true,
+        isAdmin: true,
+        scopes: ["repo"],
+        verifiedAt: "2026-11-29T00:00:00Z",
+      },
+      githubVaultMeta: null,
+      githubTarget: {
+        owner: "AbdoKamelAyed",
+        repo: "abdokamelayed.github.io",
+        branch: "main",
+        folder: "media",
+      },
+      driveConnected: true,
+      driveEmail: "abdo@example.com",
+      driveProbeOk: true,
+      checking: false,
+      autoCheckEnabled: true,
+      intervalSeconds: 15,
+      nextCheckInSeconds: 12,
+      lastCheckedAt: "2026-11-29T00:00:00Z",
+      jobs: {
+        github: { active: true, fileName: "architecture.png", completedCount: 0, totalCount: 1 },
+      },
+    },
+    "en"
+  );
+
+  assert.equal(activeSnap.readyServicesCount, 3);
+  assert.equal(activeSnap.activeUploadCount, 1);
+  assert.equal(activeSnap.services.find((s) => s.id === "local")?.health, "ready");
+  assert.equal(activeSnap.services.find((s) => s.id === "github")?.health, "uploading");
+  assert.equal(activeSnap.services.find((s) => s.id === "github")?.uploadCount, 2);
+  assert.equal(activeSnap.services.find((s) => s.id === "drive")?.health, "ready");
+  assert.equal(activeSnap.services.find((s) => s.id === "drive")?.uploadCount, 1);
+
+  // Offline state keeps Local ready while pausing GitHub & Google Drive
+  const offlineSnap = buildMediaUploadStatusSnapshot(
+    {
+      isOnline: false,
+      indexedDbAvailable: true,
+      mediaAssets: sampleAssets,
+      githubToken: "",
+      githubConnection: null,
+      githubVaultMeta: null,
+      githubTarget: {
+        owner: "AbdoKamelAyed",
+        repo: "abdokamelayed.github.io",
+        branch: "main",
+        folder: "media",
+      },
+      driveConnected: false,
+      checking: false,
+      autoCheckEnabled: true,
+      intervalSeconds: 15,
+      nextCheckInSeconds: 15,
+      jobs: {},
+    },
+    "en"
+  );
+  assert.equal(offlineSnap.services.find((s) => s.id === "local")?.health, "ready");
+  assert.equal(offlineSnap.services.find((s) => s.id === "github")?.health, "offline");
+  assert.equal(offlineSnap.services.find((s) => s.id === "drive")?.health, "offline");
+  assert.equal(offlineSnap.readyServicesCount, 1);
+
+  // Read-only GitHub token & expired Google Drive session surface actionable error states
+  const degradedSnap = buildMediaUploadStatusSnapshot(
+    {
+      isOnline: true,
+      indexedDbAvailable: true,
+      mediaAssets: sampleAssets,
+      githubToken: "github_pat_readonly_token_123",
+      githubConnection: {
+        ok: true,
+        username: "reader",
+        repoFullName: "AbdoKamelAyed/abdokamelayed.github.io",
+        defaultBranch: "main",
+        canRead: true,
+        canWrite: false,
+        isAdmin: false,
+        scopes: [],
+        verifiedAt: "2026-11-29T00:00:00Z",
+      },
+      githubVaultMeta: null,
+      githubTarget: {
+        owner: "AbdoKamelAyed",
+        repo: "abdokamelayed.github.io",
+        branch: "main",
+        folder: "media",
+      },
+      driveConnected: true,
+      driveProbeOk: false,
+      driveProbeError: "Session expired",
+      checking: false,
+      autoCheckEnabled: false,
+      intervalSeconds: 15,
+      nextCheckInSeconds: 0,
+      jobs: {},
+    },
+    "en"
+  );
+  assert.equal(degradedSnap.services.find((s) => s.id === "github")?.health, "error");
+  assert.equal(degradedSnap.services.find((s) => s.id === "github")?.canUpload, false);
+  assert.equal(degradedSnap.services.find((s) => s.id === "drive")?.health, "error");
+  assert.equal(Boolean(getMediaServiceToneClasses("uploading").badge.includes("blue")), true);
 });
 
 

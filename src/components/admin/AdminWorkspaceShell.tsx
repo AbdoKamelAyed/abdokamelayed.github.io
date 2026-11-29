@@ -41,6 +41,7 @@ import { buildAdminRouteHref } from "../../utils/router";
 import { formatDateTime, L } from "../../utils/i18n";
 import { AuthorAvatar } from "../AuthorProfileCard";
 import { NetworkStatusToast } from "../NetworkStatusToast";
+import { ActionButton } from "../ActionButton";
 
 interface AdminWorkspaceShellProps {
   data: HubDatasets;
@@ -375,16 +376,18 @@ export const AdminWorkspaceShell: React.FC<AdminWorkspaceShellProps> = ({
 
                     <div className="pt-2 border-t border-[var(--hub-border)] flex items-center justify-between gap-2">
                       {onCheckPlatformStatus && (
-                        <button
+                        <ActionButton
                           type="button"
+                          variant="secondary"
+                          size="xs"
                           data-testid="popover-check-platform-btn"
-                          disabled={platformChecking}
+                          loading={platformChecking}
+                          loadingText={L("Checking...", "فحص...", lang)}
+                          icon={<RefreshCw className="w-3 h-3" aria-hidden="true" />}
                           onClick={onCheckPlatformStatus}
-                          className="px-2.5 py-1.5 rounded-lg border border-[var(--hub-border)] text-xs font-semibold inline-flex items-center gap-1.5 hover:border-[var(--hub-secondary)] cursor-pointer disabled:opacity-60"
                         >
-                          <RefreshCw className={`w-3 h-3 ${platformChecking ? "animate-spin" : ""}`} aria-hidden="true" />
-                          <span>{platformChecking ? L("Checking...", "فحص...", lang) : L("Check Live", "فحص حي", lang)}</span>
-                        </button>
+                          {L("Check Live", "فحص حي", lang)}
+                        </ActionButton>
                       )}
                       <button
                         type="button"

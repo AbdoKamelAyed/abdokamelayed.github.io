@@ -17,6 +17,7 @@ import {
 } from "../../services/githubStorageService";
 import { L } from "../../utils/i18n";
 import { DEFAULT_AUTHOR_AVATAR } from "../AuthorProfileCard";
+import { ActionButton } from "../ActionButton";
 
 export const AdminLoginGate: React.FC<{
   lang: Lang;
@@ -386,19 +387,18 @@ export const AdminLoginGate: React.FC<{
               </select>
             </div>
 
-            <button
+            <ActionButton
               type="submit"
+              variant="primary"
+              size="md"
+              fullWidth
               data-testid="github-token-login-submit"
-              disabled={submitting}
-              className="w-full h-10 inline-flex items-center justify-center gap-2 rounded-lg bg-[var(--hub-primary)] text-[var(--hub-bg)] text-sm font-semibold hover:opacity-90 disabled:opacity-55 cursor-pointer"
+              loading={submitting}
+              loadingText={L("Verifying GitHub Token...", "جارٍ التحقق عبر GitHub...", lang)}
+              icon={<Github className="w-4 h-4" />}
             >
-              <Github className="w-4 h-4" />
-              <span>
-                {submitting
-                  ? L("Verifying GitHub Token...", "جارٍ التحقق عبر GitHub...", lang)
-                  : L("Verify Token & Sign In", "التحقق من الرمز وتسجيل الدخول", lang)}
-              </span>
-            </button>
+              {L("Verify Token & Sign In", "التحقق من الرمز وتسجيل الدخول", lang)}
+            </ActionButton>
           </form>
         ) : (
           <form onSubmit={handleCredentialsSubmit} className="space-y-4">
@@ -546,20 +546,20 @@ export const AdminLoginGate: React.FC<{
               </select>
             </div>
 
-            <button
+            <ActionButton
               type="submit"
-              disabled={submitting || (!isInitialSetup && lockSeconds > 0)}
-              className="w-full h-10 inline-flex items-center justify-center gap-2 rounded-lg bg-[var(--hub-primary)] text-[var(--hub-bg)] text-sm font-semibold hover:opacity-90 disabled:opacity-55 cursor-pointer"
+              variant="primary"
+              size="md"
+              fullWidth
+              loading={submitting}
+              disabled={!isInitialSetup && lockSeconds > 0}
+              loadingText={L("Deriving PBKDF2 key...", "جارٍ التحقق المشفر...", lang)}
+              icon={isInitialSetup ? <KeyRound className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
             >
-              {isInitialSetup ? <KeyRound className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
-              <span>
-                {submitting
-                  ? L("Deriving PBKDF2 key...", "جارٍ التحقق المشفر...", lang)
-                  : isInitialSetup
-                  ? L("Initialize Owner & Enter Workspace", "تهيئة المالك ودخول الإدارة", lang)
-                  : L("Unlock Private Workspace", "فتح مساحة الإدارة الخاصة", lang)}
-              </span>
-            </button>
+              {isInitialSetup
+                ? L("Initialize Owner & Enter Workspace", "تهيئة المالك ودخول الإدارة", lang)
+                : L("Unlock Private Workspace", "فتح مساحة الإدارة الخاصة", lang)}
+            </ActionButton>
           </form>
         )}
       </div>

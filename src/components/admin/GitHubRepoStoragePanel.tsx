@@ -56,6 +56,7 @@ import {
   type TokenVaultMetadata,
 } from "../../utils/tokenVault";
 import { TOKEN_VAULT_UPDATED_EVENT } from "../../hooks/usePlatformConnectionStatus";
+import { ActionButton } from "../ActionButton";
 import { LoadingSpinner } from "../LoadingSpinner";
 
 type DatasetPushTarget = {
@@ -1134,16 +1135,18 @@ export const GitHubRepoStoragePanel: React.FC<{
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <button
+                <ActionButton
                   type="button"
+                  variant="secondary"
+                  size="xs"
                   data-testid="verify-github-connection-btn"
-                  disabled={vaultBusy}
+                  loading={vaultBusy}
+                  loadingText={L("Verifying...", "جارٍ التحقق...", lang)}
+                  icon={<RefreshCw className="w-3.5 h-3.5" />}
                   onClick={handleVerifyActiveToken}
-                  className="px-3 py-1.5 rounded-lg border border-[var(--hub-border)] text-xs font-semibold inline-flex items-center gap-1.5 hover:border-[var(--hub-secondary)] cursor-pointer disabled:opacity-50"
                 >
-                  <RefreshCw className={`w-3.5 h-3.5 ${vaultBusy ? "animate-spin" : ""}`} />
-                  <span>{L("Verify Connection", "التحقق من الاتصال", lang)}</span>
-                </button>
+                  {L("Verify Connection", "التحقق من الاتصال", lang)}
+                </ActionButton>
                 <button
                   type="button"
                   data-testid="lock-github-token-btn"
@@ -1216,15 +1219,18 @@ export const GitHubRepoStoragePanel: React.FC<{
                   {showUnlockPassphrase ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                 </button>
               </div>
-              <button
+              <ActionButton
                 type="submit"
+                variant="secondary"
+                size="sm"
                 data-testid="unlock-github-vault-btn"
-                disabled={vaultBusy}
-                className="px-4 py-2 rounded-lg bg-[var(--hub-secondary)] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                loading={vaultBusy}
+                loadingText={L("Unlocking...", "جارٍ الفتح...", lang)}
+                icon={<Unlock className="w-3.5 h-3.5" />}
+                className="!bg-[var(--hub-secondary)] !text-white !border-transparent hover:opacity-92"
               >
-                <Unlock className="w-3.5 h-3.5" />
-                <span>{L("Unlock & Connect GitHub", "فك التشفير والاتصال", lang)}</span>
-              </button>
+                {L("Unlock & Connect GitHub", "فك التشفير والاتصال", lang)}
+              </ActionButton>
               <button
                 type="button"
                 data-testid="delete-github-vault-btn"
@@ -1320,25 +1326,29 @@ export const GitHubRepoStoragePanel: React.FC<{
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
-              <button
+              <ActionButton
                 type="submit"
+                variant="primary"
+                size="sm"
                 data-testid="encrypt-save-pat-btn"
-                disabled={vaultBusy}
-                className="px-4 py-2 rounded-lg bg-[var(--hub-primary)] text-[var(--hub-bg)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                loading={vaultBusy}
+                loadingText={L("Encrypting...", "جارٍ التشفير...", lang)}
+                icon={<ShieldCheck className="w-3.5 h-3.5" />}
               >
-                <ShieldCheck className="w-3.5 h-3.5" />
-                <span>{L("Encrypt, Save & Connect", "تشفير وحفظ واتصال", lang)}</span>
-              </button>
-              <button
+                {L("Encrypt, Save & Connect", "تشفير وحفظ واتصال", lang)}
+              </ActionButton>
+              <ActionButton
                 type="button"
+                variant="secondary"
+                size="sm"
                 data-testid="connect-session-only-pat-btn"
-                disabled={vaultBusy}
+                loading={vaultBusy}
+                loadingText={L("Connecting...", "جارٍ الاتصال...", lang)}
+                icon={<KeyRound className="w-3.5 h-3.5" />}
                 onClick={handleConnectSessionOnly}
-                className="px-3.5 py-2 rounded-lg border border-[var(--hub-border)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
-                <KeyRound className="w-3.5 h-3.5" />
-                <span>{L("Connect Session Only (In-Memory)", "اتصال للجلسة الحالية فقط", lang)}</span>
-              </button>
+                {L("Connect Session Only (In-Memory)", "اتصال للجلسة الحالية فقط", lang)}
+              </ActionButton>
               {replaceVaultMode && (
                 <button
                   type="button"
@@ -1396,16 +1406,18 @@ export const GitHubRepoStoragePanel: React.FC<{
             aria-label={L("Repository file path", "مسار الملف في المستودع", lang)}
             className="w-full px-3 py-2 rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)] text-xs font-mono"
           />
-          <button
+          <ActionButton
             type="button"
+            variant="secondary"
+            size="sm"
             data-testid="github-rw-read-btn"
-            disabled={rwBusy}
+            loading={rwBusy}
+            loadingText={L("Reading...", "جارٍ القراءة...", lang)}
+            icon={<FilePenLine className="w-3.5 h-3.5" />}
             onClick={() => handleReadRepoFile()}
-            className="px-4 py-2 rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)] text-xs font-semibold inline-flex items-center justify-center gap-1.5 hover:border-[var(--hub-secondary)] cursor-pointer disabled:opacity-50"
           >
-            <FilePenLine className="w-3.5 h-3.5" />
-            <span>{L("Read File", "قراءة الملف", lang)}</span>
-          </button>
+            {L("Read File", "قراءة الملف", lang)}
+          </ActionButton>
         </div>
 
         <form onSubmit={handleWriteRepoFile} className="space-y-2.5">
@@ -1473,15 +1485,18 @@ export const GitHubRepoStoragePanel: React.FC<{
               />
               <span>{L("Overwrite if exists", "استبدال إذا كان موجوداً", lang)}</span>
             </label>
-            <button
+            <ActionButton
               type="submit"
+              variant="secondary"
+              size="sm"
               data-testid="github-rw-write-btn"
-              disabled={rwBusy}
-              className="px-4 py-2 rounded-lg bg-[var(--hub-secondary)] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+              loading={rwBusy}
+              loadingText={L("Committing...", "جارٍ الحفظ...", lang)}
+              icon={<GitCommitHorizontal className="w-3.5 h-3.5" />}
+              className="!bg-[var(--hub-secondary)] !text-white !border-transparent hover:opacity-92"
             >
-              <GitCommitHorizontal className="w-3.5 h-3.5" />
-              <span>{L("Write / Commit File", "كتابة وحفظ الملف", lang)}</span>
-            </button>
+              {L("Write / Commit File", "كتابة وحفظ الملف", lang)}
+            </ActionButton>
           </div>
         </form>
 
@@ -1535,16 +1550,18 @@ export const GitHubRepoStoragePanel: React.FC<{
               )}
             </p>
           </div>
-          <button
+          <ActionButton
             type="button"
+            variant="secondary"
+            size="xs"
             data-testid="pull-github-datasets-btn"
-            disabled={busy}
+            loading={busy}
+            loadingText={L("Pulling...", "جارٍ السحب...", lang)}
+            icon={<CloudDownload className="w-3.5 h-3.5" />}
             onClick={handlePullFromGitHub}
-            className="px-3 py-1.5 rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)] text-xs font-semibold inline-flex items-center gap-1.5 hover:border-[var(--hub-secondary)] cursor-pointer disabled:opacity-50"
           >
-            <CloudDownload className="w-3.5 h-3.5" />
-            <span>{L("Pull Latest from Repo", "سحب أحدث البيانات من المستودع", lang)}</span>
-          </button>
+            {L("Pull Latest from Repo", "سحب أحدث البيانات من المستودع", lang)}
+          </ActionButton>
         </div>
 
         {pendingDrafts.length === 0 ? (
@@ -1603,10 +1620,15 @@ export const GitHubRepoStoragePanel: React.FC<{
             </div>
 
             {!confirmSyncPending ? (
-              <button
+              <ActionButton
                 type="button"
+                variant="secondary"
+                size="sm"
                 data-testid="sync-local-changes-btn"
-                disabled={busy || selectedDrafts.length === 0}
+                loading={busy}
+                disabled={selectedDrafts.length === 0}
+                loadingText={L("Syncing...", "جارٍ المزامنة...", lang)}
+                icon={<GitCommitHorizontal className="w-4 h-4" />}
                 onClick={() => {
                   if (!githubToken.trim()) {
                     handleSyncSelectedDrafts();
@@ -1614,17 +1636,14 @@ export const GitHubRepoStoragePanel: React.FC<{
                   }
                   setConfirmSyncPending(true);
                 }}
-                className="px-4 py-2 rounded-lg bg-[var(--hub-secondary)] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="!bg-[var(--hub-secondary)] !text-white !border-transparent hover:opacity-92"
               >
-                <GitCommitHorizontal className="w-4 h-4" />
-                <span>
-                  {L(
-                    `Sync ${selectedDrafts.length} Change(s) to ${storageOwner}/${storageRepo}`,
-                    `مزامنة ${selectedDrafts.length} تعديل(ات) إلى ${storageOwner}/${storageRepo}`,
-                    lang
-                  )}
-                </span>
-              </button>
+                {L(
+                  `Sync ${selectedDrafts.length} Change(s) to ${storageOwner}/${storageRepo}`,
+                  `مزامنة ${selectedDrafts.length} تعديل(ات) إلى ${storageOwner}/${storageRepo}`,
+                  lang
+                )}
+              </ActionButton>
             ) : (
               <div
                 role="dialog"
@@ -1705,24 +1724,28 @@ export const GitHubRepoStoragePanel: React.FC<{
               aria-label={L("Select files to push to GitHub", "اختر ملفات للرفع إلى GitHub", lang)}
               className="sr-only"
             />
-            <button
+            <ActionButton
               type="button"
-              disabled={busy}
+              variant="primary"
+              size="sm"
+              loading={busy}
+              loadingText={L("Uploading...", "جارٍ الرفع...", lang)}
+              icon={<UploadCloud className="w-3.5 h-3.5" />}
               onClick={() => uploadInputRef.current?.click()}
-              className="px-3.5 py-2 rounded-lg bg-[var(--hub-primary)] text-[var(--hub-bg)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
-              <UploadCloud className="w-3.5 h-3.5" />
-              <span>{L("Upload Files to Repo", "رفع ملفات للمستودع", lang)}</span>
-            </button>
-            <button
+              {L("Upload Files to Repo", "رفع ملفات للمستودع", lang)}
+            </ActionButton>
+            <ActionButton
               type="button"
-              disabled={busy}
+              variant="secondary"
+              size="sm"
+              loading={busy}
+              loadingText={L("Loading...", "جارٍ الاستعراض...", lang)}
+              icon={<FolderSearch className="w-3.5 h-3.5" />}
               onClick={handleBrowseFolder}
-              className="px-3.5 py-2 rounded-lg border border-[var(--hub-border)] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer disabled:opacity-50"
             >
-              <FolderSearch className="w-3.5 h-3.5" />
-              <span>{L("Browse Repo Folder", "استعراض المجلد", lang)}</span>
-            </button>
+              {L("Browse Repo Folder", "استعراض المجلد", lang)}
+            </ActionButton>
           </div>
         </div>
 
@@ -1741,15 +1764,18 @@ export const GitHubRepoStoragePanel: React.FC<{
                 </option>
               ))}
             </select>
-            <button
+            <ActionButton
               type="button"
-              disabled={busy}
+              variant="secondary"
+              size="sm"
+              loading={busy}
+              loadingText={L("Pushing...", "جارٍ الدفع...", lang)}
+              icon={<RefreshCw className="w-3.5 h-3.5" />}
               onClick={handlePushDataset}
-              className="px-3.5 py-2 rounded-lg bg-[var(--hub-secondary)] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="!bg-[var(--hub-secondary)] !text-white !border-transparent hover:opacity-92"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${busy ? "animate-spin" : ""}`} />
-              <span>{L("Push JSON Update", "دفع التحديث", lang)}</span>
-            </button>
+              {L("Push JSON Update", "دفع التحديث", lang)}
+            </ActionButton>
           </div>
         </div>
       </div>

@@ -1,8 +1,15 @@
 import React, { useMemo, useState } from "react";
-import { Check, Copy, WrapText } from "lucide-react";
+import { Check, Copy, Play, WrapText } from "lucide-react";
 import type { Lang } from "../types/hub";
 import { tokenizeCode, type CodeTokenType } from "../utils/codeHighlight";
+import {
+  executeCodeSnippet,
+  isRunnableCodeLanguage,
+  type CodeRunResult,
+} from "../utils/codeRunner";
 import { L } from "../utils/i18n";
+import { ActionButton } from "./ActionButton";
+import { CodeRunConsole } from "./CodeRunConsole";
 
 const TOKEN_CLASSES: Record<CodeTokenType, string> = {
   comment: "text-slate-400 italic",
@@ -65,10 +72,14 @@ export const HighlightedCodeBlock: React.FC<{
 }> = ({ code, language, lang = "en" }) => {
   const [copied, setCopied] = useState(false);
   const [wrapLines, setWrapLines] = useState(false);
+  const [running, setRunning] = useState(false);
+  const [runResult, setRunResult] = useState<CodeRunResult | null>(null);
   const { normalizedLanguage } = useMemo(
     () => tokenizeCode(code, language),
     [code, language]
   );
+
+  const canRun = isRunnableCodeLanguage(normalizedLanguage);
 
   const handleCopy = async () => {
     try {
@@ -77,6 +88,19 @@ export const HighlightedCodeBlock: React.FC<{
       window.setTimeout(() => setCopied(false), 1600);
     } catch {
       // Ignore clipboard restriction
+    }
+  };
+
+  const handleRun = async () => {
+    setRunning(true);
+    try {
+      const [res] = await Promise.all([
+        executeCodeSnippet({ code, language: normalizedLanguage }),
+        new Promise((r) => window.setTimeout(r, 220)),
+      ]);
+      setRunResult(res);
+    } finally {
+      setRunning(false);
     }
   };
 
@@ -90,23 +114,39 @@ export const HighlightedCodeBlock: React.FC<{
       <div className="px-4 py-2 bg-slate-900 border-b border-slate-800 flex items-center justify-between gap-3 text-xs print:hidden">
         <span className="font-mono text-slate-300 lowercase">{normalizedLanguage}</span>
         <div className="flex items-center gap-1.5">
-          <button
+          {canRun && (
+            <ActionButton
+              type="button"
+              data-testid="code-run-btn"
+              variant="terminal-primary"
+              size="xs"
+              loading={running}
+              loadingText={L("Running...", "جارٍ التشغيل...", lang)}
+              icon={<Play className="w-3 h-3 fill-current" />}
+              onClick={handleRun}
+            >
+              {L("Run", "تشغيل", lang)}
+            </ActionButton>
+          )}
+          <ActionButton
             type="button"
+            variant="terminal"
+            size="xs"
             onClick={() => setWrapLines((prev) => !prev)}
             aria-pressed={wrapLines}
-            className="px-2 py-1 rounded border border-slate-700 text-slate-300 hover:text-white hover:bg-slate-800 inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+            icon={<WrapText className="w-3.5 h-3.5" />}
           >
-            <WrapText className="w-3.5 h-3.5" />
-            <span>{L("Wrap", "التفاف", lang)}</span>
-          </button>
-          <button
+            {L("Wrap", "التفاف", lang)}
+          </ActionButton>
+          <ActionButton
             type="button"
+            variant="terminal"
+            size="xs"
             onClick={handleCopy}
-            className="px-2 py-1 rounded border border-slate-700 text-slate-300 hover:text-white hover:bg-slate-800 inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+            icon={copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
           >
-            {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-            <span>{copied ? L("Copied", "تم النسخ", lang) : L("Copy", "نسخ", lang)}</span>
-          </button>
+            {copied ? L("Copied", "تم النسخ", lang) : L("Copy", "نسخ", lang)}
+          </ActionButton>
         </div>
       </div>
 
@@ -118,6 +158,14 @@ export const HighlightedCodeBlock: React.FC<{
           showLineNumbers
         />
       </div>
+
+      <CodeRunConsole
+        result={runResult}
+        running={running}
+        lang={lang}
+        onClear={() => setRunResult(null)}
+      />
     </div>
   );
 };
+

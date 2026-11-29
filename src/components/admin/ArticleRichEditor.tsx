@@ -28,7 +28,7 @@ import { resolveGitHubSyncTargetFromSettings, syncLocalDraftsToGitHubRepo } from
 import { calculateReadingTimeMinutes, countWords, slugify, validateCollectionSchema } from "../../utils/analytics";
 import { formatDateTime, L, loc } from "../../utils/i18n";
 import { AuthorAvatar, DEFAULT_AUTHOR_AVATAR } from "../AuthorProfileCard";
-import { LoadingSpinner } from "../LoadingSpinner";
+import { ActionButton } from "../ActionButton";
 import { RichContentView } from "../RichContentView";
 
 function toDatetimeLocalValue(iso: string | null | undefined): string {
@@ -584,16 +584,20 @@ export const ArticleRichEditor: React.FC<{
         </ul>
 
         <div className="space-y-2 pt-1">
-          <button
+          <ActionButton
             type="button"
+            variant="secondary"
+            size="sm"
+            fullWidth
             data-testid="article-push-only-github-btn"
-            disabled={pushingGithub}
+            loading={pushingGithub}
+            loadingText={L("Pushing to GitHub...", "جارٍ الدفع إلى GitHub...", lang)}
+            icon={<GitCommitHorizontal className="w-3.5 h-3.5" />}
             onClick={() => handlePushArticlesToGitHub(false)}
-            className="w-full py-2 rounded-lg bg-[var(--hub-secondary)] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+            className="!bg-[var(--hub-secondary)] !text-white !border-transparent hover:opacity-92"
           >
-            {pushingGithub ? <LoadingSpinner size="sm" inline /> : <GitCommitHorizontal className="w-3.5 h-3.5" />}
-            <span>{L("Push All Articles to GitHub", "دفع جميع المقالات إلى GitHub", lang)}</span>
-          </button>
+            {L("Push All Articles to GitHub", "دفع جميع المقالات إلى GitHub", lang)}
+          </ActionButton>
           <button
             type="button"
             onClick={() =>
@@ -1124,16 +1128,19 @@ export const ArticleRichEditor: React.FC<{
                 <Check className="w-4 h-4" />
                 <span>{editingId ? L("Save Local Draft", "حفظ التعديلات محلياً", lang) : L("Save New Draft", "حفظ المسودة الجديدة", lang)}</span>
               </button>
-              <button
+              <ActionButton
                 type="button"
+                variant="secondary"
+                size="md"
                 data-testid="article-save-push-github-btn"
-                disabled={pushingGithub}
+                loading={pushingGithub}
+                loadingText={L("Saving & Pushing...", "جارٍ الحفظ والدفع...", lang)}
+                icon={<GitCommitHorizontal className="w-4 h-4" />}
                 onClick={() => handlePushArticlesToGitHub(true)}
-                className="px-5 py-2.5 rounded-lg bg-[var(--hub-secondary)] text-white text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="!bg-[var(--hub-secondary)] !text-white !border-transparent hover:opacity-92"
               >
-                {pushingGithub ? <LoadingSpinner size="sm" inline /> : <GitCommitHorizontal className="w-4 h-4" />}
-                <span>{L("Save & Push to GitHub", "حفظ ودفع إلى GitHub", lang)}</span>
-              </button>
+                {L("Save & Push to GitHub", "حفظ ودفع إلى GitHub", lang)}
+              </ActionButton>
               {editingId && (
                 <button
                   type="button"

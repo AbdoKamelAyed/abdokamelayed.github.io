@@ -10,6 +10,7 @@ import {
 } from "../../utils/adminAuth";
 import { encryptAndSaveTokenVault } from "../../utils/tokenVault";
 import { L } from "../../utils/i18n";
+import { ActionButton } from "../ActionButton";
 
 export const PostLoginCredentialSetupModal: React.FC<{
   lang: Lang;
@@ -341,19 +342,18 @@ export const PostLoginCredentialSetupModal: React.FC<{
             >
               {L("Remind me later", "لاحقاً", lang)}
             </button>
-            <button
+            <ActionButton
               type="submit"
+              variant="primary"
+              size="md"
               data-testid="post-login-create-credentials-btn"
-              disabled={submitting || (usernameCheck !== null && !usernameCheck.valid)}
-              className="h-10 px-5 inline-flex items-center justify-center gap-2 rounded-lg bg-[var(--hub-primary)] text-[var(--hub-bg)] text-sm font-semibold hover:opacity-90 disabled:opacity-55 cursor-pointer"
+              loading={submitting}
+              disabled={usernameCheck !== null && !usernameCheck.valid}
+              loadingText={L("Hashing & Creating...", "جارٍ التشفير والإنشاء...", lang)}
+              icon={<KeyRound className="w-4 h-4" />}
             >
-              <KeyRound className="w-4 h-4" />
-              <span>
-                {submitting
-                  ? L("Hashing & Creating...", "جارٍ التشفير والإنشاء...", lang)
-                  : L("Save Username & Password", "حفظ اسم المستخدم وكلمة المرور", lang)}
-              </span>
-            </button>
+              {L("Save Username & Password", "حفظ اسم المستخدم وكلمة المرور", lang)}
+            </ActionButton>
           </div>
         </form>
 

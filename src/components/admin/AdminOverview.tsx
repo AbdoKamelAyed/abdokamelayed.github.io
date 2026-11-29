@@ -10,6 +10,7 @@ import type { VisitInsightsStore } from "../../utils/visitInsights";
 import type { PlatformConnectionSummary } from "../../utils/platformConnectionStatus";
 import { AdminCharts } from "./AdminCharts";
 import { PlatformConnectionStatusPanel } from "./PlatformConnectionStatusPanel";
+import { ActionButton } from "../ActionButton";
 
 export const AdminOverview: React.FC<{
   data: HubDatasets;
@@ -39,6 +40,7 @@ export const AdminOverview: React.FC<{
   onExportBundle,
 }) => {
   const [confirmReset, setConfirmReset] = useState(false);
+  const [reloadingReset, setReloadingReset] = useState(false);
   const canOpen = (mod: AdminWorkspaceSection) => !session || canAccessAdminModule(session, mod);
 
   const metrics = useMemo(() => {
@@ -311,18 +313,26 @@ export const AdminOverview: React.FC<{
             ) : (
               <div className="flex items-center gap-2 text-xs">
                 <span className="text-red-600 dark:text-red-400">{L("Revert all local edits?", "تأكيد المسح؟", lang)}</span>
-                <button
+                <ActionButton
                   type="button"
+                  variant="danger"
+                  size="xs"
+                  loading={reloadingReset}
+                  loadingText={L("Reloading...", "جارٍ التحديث...", lang)}
                   onClick={async () => {
-                    clearLocalDrafts();
-                    await onReloadFromSource();
-                    setConfirmReset(false);
-                    onNotify(L("Cleared local drafts and reloaded published JSON.", "تم مسح المسودات المحلية وإعادة تحميل البيانات.", lang));
+                    setReloadingReset(true);
+                    try {
+                      clearLocalDrafts();
+                      await onReloadFromSource();
+                      setConfirmReset(false);
+                      onNotify(L("Cleared local drafts and reloaded published JSON.", "تم مسح المسودات المحلية وإعادة تحميل البيانات.", lang));
+                    } finally {
+                      setReloadingReset(false);
+                    }
                   }}
-                  className="px-2.5 py-1 rounded bg-red-600 text-white font-semibold cursor-pointer"
                 >
                   {L("Confirm", "تأكيد", lang)}
-                </button>
+                </ActionButton>
                 <button
                   type="button"
                   onClick={() => setConfirmReset(false)}

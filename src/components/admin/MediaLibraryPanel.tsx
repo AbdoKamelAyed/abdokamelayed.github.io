@@ -45,8 +45,11 @@ import {
   type GoogleDriveFileItem,
 } from "../../utils/googleDriveHelpers";
 import { L, loc } from "../../utils/i18n";
+import { useMediaUploadMonitor } from "../../hooks/useMediaUploadMonitor";
+import { ActionButton } from "../ActionButton";
 import { CustomMediaViewer } from "../media/CustomMediaViewer";
 import { GoogleSignInButton } from "./GoogleSignInButton";
+import { MediaUploadStatusMonitor } from "./MediaUploadStatusMonitor";
 
 export const MediaLibraryPanel: React.FC<{
   data: HubDatasets;
@@ -111,6 +114,7 @@ export const MediaLibraryPanel: React.FC<{
     existing: GoogleDriveFileItem;
   } | null>(null);
   const driveFileInputRef = useRef<HTMLInputElement | null>(null);
+  const [localUploading, setLocalUploading] = useState(false);
 
   useEffect(() => {
     const unsubscribe = initGoogleDriveAuth(
@@ -132,6 +136,28 @@ export const MediaLibraryPanel: React.FC<{
     onChangeGithubToken?.(next);
   };
 
+  const {
+    snapshot: uploadMonitorSnapshot,
+    setAutoCheckEnabled: setUploadAutoCheck,
+    runServiceChecks: checkMediaServicesNow,
+    startServiceJob,
+    updateServiceJob,
+    completeServiceJob,
+    failServiceJob,
+  } = useMediaUploadMonitor({
+    lang,
+    mediaAssets: data.mediaAssets,
+    githubToken: effectiveToken,
+    githubTarget: {
+      owner: ghOwner,
+      repo: ghRepo,
+      branch: ghBranch,
+      folder: ghFolder,
+    },
+    driveConnected: !driveNeedsAuth,
+    driveEmail: driveUser?.email || null,
+  });
+
   const persistAssets = (nextAssets: MediaAssetRecord[], action: string, target: string) => {
     const ts = new Date().toISOString();
     const payload = {
@@ -149,70 +175,92 @@ export const MediaLibraryPanel: React.FC<{
 
   const handleFilesSelected = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
+    const fileList = Array.from(files);
+    setLocalUploading(true);
+    startServiceJob("local", {
+      fileName: fileList[0].name,
+      stage: L(`Saving ${fileList[0].name} locally...`, `جارٍ حفظ ${fileList[0].name} محلياً...`, lang),
+      totalCount: fileList.length,
+    });
+
     const added: MediaAssetRecord[] = [];
     const ts = new Date().toISOString();
 
-    for (const file of Array.from(files)) {
-      const detected = detectMediaTypeFromFile(file);
-      const baseSlug = slugify(file.name.replace(/\.[^.]+$/, "")) || "asset";
-      const id = `asset-${detected.mediaType}-${baseSlug}-${Date.now().toString(36).slice(-4)}`;
+    try {
+      for (let i = 0; i < fileList.length; i += 1) {
+        const file = fileList[i];
+        updateServiceJob("local", {
+          fileName: file.name,
+          stage: L(`Indexing ${file.name}...`, `جارٍ فهرسة ${file.name}...`, lang),
+          completedCount: i,
+          totalCount: fileList.length,
+        });
+        const detected = detectMediaTypeFromFile(file);
+        const baseSlug = slugify(file.name.replace(/\.[^.]+$/, "")) || "asset";
+        const id = `asset-${detected.mediaType}-${baseSlug}-${Date.now().toString(36).slice(-4)}`;
 
-      let record: MediaAssetRecord;
-      if (detected.mediaType === "code" && file.size <= 512_000) {
-        const text = await file.text();
-        record = {
-          id,
-          title: { en: file.name, ar: file.name },
-          mediaType: "code",
-          mimeType: file.type || "text/plain",
-          url: "",
-          storageMode: "inline-code",
-          codeContent: text,
-          codeLanguage: detected.codeLanguage || "plaintext",
-          fileName: file.name,
-          sizeBytes: file.size,
-          caption: { en: captionEn.trim() || `Uploaded source file (${file.name})`, ar: file.name },
-          tags: [detected.mediaType, detected.codeLanguage || "code"],
-          createdAt: ts,
-          updatedAt: ts,
-          status: "published",
-          source: "media-library",
-        };
-      } else {
-        await saveMediaBlob(id, file);
-        record = {
-          id,
-          title: { en: titleEn.trim() || file.name, ar: titleEn.trim() || file.name },
-          mediaType: detected.mediaType,
-          mimeType: file.type || "application/octet-stream",
-          url: `idb://${id}`,
-          storageMode: "indexeddb",
-          fileName: file.name,
-          sizeBytes: file.size,
-          caption: { en: captionEn.trim() || file.name, ar: file.name },
-          tags: [detected.mediaType],
-          createdAt: ts,
-          updatedAt: ts,
-          status: "published",
-          source: "media-library",
-        };
+        let record: MediaAssetRecord;
+        if (detected.mediaType === "code" && file.size <= 512_000) {
+          const text = await file.text();
+          record = {
+            id,
+            title: { en: file.name, ar: file.name },
+            mediaType: "code",
+            mimeType: file.type || "text/plain",
+            url: "",
+            storageMode: "inline-code",
+            codeContent: text,
+            codeLanguage: detected.codeLanguage || "plaintext",
+            fileName: file.name,
+            sizeBytes: file.size,
+            caption: { en: captionEn.trim() || `Uploaded source file (${file.name})`, ar: file.name },
+            tags: [detected.mediaType, detected.codeLanguage || "code"],
+            createdAt: ts,
+            updatedAt: ts,
+            status: "published",
+            source: "media-library",
+          };
+        } else {
+          await saveMediaBlob(id, file);
+          record = {
+            id,
+            title: { en: titleEn.trim() || file.name, ar: titleEn.trim() || file.name },
+            mediaType: detected.mediaType,
+            mimeType: file.type || "application/octet-stream",
+            url: `idb://${id}`,
+            storageMode: "indexeddb",
+            fileName: file.name,
+            sizeBytes: file.size,
+            caption: { en: captionEn.trim() || file.name, ar: file.name },
+            tags: [detected.mediaType],
+            createdAt: ts,
+            updatedAt: ts,
+            status: "published",
+            source: "media-library",
+          };
+        }
+        added.push(record);
       }
-      added.push(record);
-    }
 
-    if (added.length > 0) {
-      const next = [...added, ...data.mediaAssets];
-      persistAssets(next, "Uploaded Media", added.map((a) => a.fileName || a.id).join(", "));
-      setSelectedId(added[0].id);
-      setTitleEn("");
-      setCaptionEn("");
-      onNotify(
-        L(
-          `Added ${added.length} asset(s) to Media Library. Copy [[embed:...]] to embed anywhere.`,
-          `تمت إضافة ${added.length} ملف(ات) إلى المكتبة. انسخ كود التضمين لاستخدامه في المقالات.`,
-          lang
-        )
-      );
+      if (added.length > 0) {
+        const next = [...added, ...data.mediaAssets];
+        persistAssets(next, "Uploaded Media", added.map((a) => a.fileName || a.id).join(", "));
+        setSelectedId(added[0].id);
+        setTitleEn("");
+        setCaptionEn("");
+        completeServiceJob("local", added[added.length - 1].fileName || added[0].id);
+        onNotify(
+          L(
+            `Added ${added.length} asset(s) to Media Library. Copy [[embed:...]] to embed anywhere.`,
+            `تمت إضافة ${added.length} ملف(ات) إلى المكتبة. انسخ كود التضمين لاستخدامه في المقالات.`,
+            lang
+          )
+        );
+      }
+    } catch (err) {
+      failServiceJob("local", err instanceof Error ? err.message : "Local upload failed.");
+    } finally {
+      setLocalUploading(false);
     }
   };
 
@@ -258,23 +306,36 @@ export const MediaLibraryPanel: React.FC<{
   const handleGitHubRepoFilesUpload = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
     if (!effectiveToken.trim()) {
-      setGhStatus(
-        L(
-          "Enter a session GitHub Personal Access Token (contents:write) first. It stays strictly in memory.",
-          "أدخل رمز GitHub المؤقت (contents:write) أولاً. يبقى الرمز في الذاكرة المؤقتة فقط.",
-          lang
-        )
+      const msg = L(
+        "Enter a session GitHub Personal Access Token (contents:write) first. It stays strictly in memory.",
+        "أدخل رمز GitHub المؤقت (contents:write) أولاً. يبقى الرمز في الذاكرة المؤقتة فقط.",
+        lang
       );
+      setGhStatus(msg);
+      failServiceJob("github", msg);
       return;
     }
 
+    const fileList = Array.from(files);
     setGhUploading(true);
     setGhStatus(L("Uploading to GitHub repository...", "جارٍ الرفع إلى مستودع GitHub...", lang));
+    startServiceJob("github", {
+      fileName: fileList[0].name,
+      stage: L(`Pushing ${fileList[0].name} to ${ghOwner}/${ghRepo}...`, `جارٍ رفع ${fileList[0].name}...`, lang),
+      totalCount: fileList.length,
+    });
     const uploadedAssets: MediaAssetRecord[] = [];
     const ts = new Date().toISOString();
 
     try {
-      for (const file of Array.from(files)) {
+      for (let i = 0; i < fileList.length; i += 1) {
+        const file = fileList[i];
+        updateServiceJob("github", {
+          fileName: file.name,
+          stage: L(`Committing ${file.name} via Contents API...`, `جارٍ حفظ ${file.name} في المستودع...`, lang),
+          completedCount: i,
+          totalCount: fileList.length,
+        });
         const buffer = await file.arrayBuffer();
         const contentBase64 = arrayBufferToBase64(buffer);
         const res = await uploadFileToGitHubRepo({
@@ -320,6 +381,7 @@ export const MediaLibraryPanel: React.FC<{
         setSelectedId(uploadedAssets[0].id);
         setTitleEn("");
         setCaptionEn("");
+        completeServiceJob("github", uploadedAssets[uploadedAssets.length - 1].fileName || uploadedAssets[0].id);
         const msg = L(
           `Uploaded ${uploadedAssets.length} file(s) to ${ghOwner}/${ghRepo}/${ghFolder} and registered in Media Library.`,
           `تم رفع ${uploadedAssets.length} ملف(ات) إلى مستودع GitHub وتسجيلها في مكتبة الوسائط.`,
@@ -331,6 +393,7 @@ export const MediaLibraryPanel: React.FC<{
     } catch (err) {
       const msg = err instanceof Error ? err.message : "GitHub upload failed.";
       setGhStatus(msg);
+      failServiceJob("github", msg);
       onNotify(msg);
     } finally {
       setGhUploading(false);
@@ -396,11 +459,22 @@ export const MediaLibraryPanel: React.FC<{
     }
     setDriveBusy(true);
     setDriveStatus(L(`Uploading "${file.name}" to Google Drive...`, `جارٍ رفع "${file.name}" إلى Google Drive...`, lang));
+    startServiceJob("drive", {
+      fileName: file.name,
+      stage: L(`Uploading "${file.name}" to Google Drive...`, `جارٍ رفع "${file.name}" إلى Google Drive...`, lang),
+      totalCount: 1,
+    });
     try {
       const uploaded = await uploadFileToGoogleDrive({
         accessToken: token,
         file,
         existingFileId,
+      });
+      updateServiceJob("drive", {
+        fileName: uploaded.name,
+        stage: L("Registering file metadata...", "جارٍ تسجيل بيانات الملف...", lang),
+        completedCount: 1,
+        totalCount: 1,
       });
       const detected = detectMediaTypeFromFile(file);
       const codeText =
@@ -421,6 +495,7 @@ export const MediaLibraryPanel: React.FC<{
       setSelectedId(asset.id);
       setTitleEn("");
       setCaptionEn("");
+      completeServiceJob("drive", uploaded.name);
       const msg = L(
         `Saved "${uploaded.name}" to Google Drive and registered in Media Library.`,
         `تم حفظ "${uploaded.name}" في Google Drive وتسجيله في مكتبة الوسائط.`,
@@ -432,6 +507,7 @@ export const MediaLibraryPanel: React.FC<{
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Google Drive upload failed.";
       setDriveStatus(msg);
+      failServiceJob("drive", msg);
       onNotify(msg);
     } finally {
       setDriveBusy(false);
@@ -503,6 +579,15 @@ export const MediaLibraryPanel: React.FC<{
 
   return (
     <div className="space-y-6">
+      <MediaUploadStatusMonitor
+        lang={lang}
+        snapshot={uploadMonitorSnapshot}
+        activeUploadMode={createMode}
+        onSelectServiceMode={(mode) => setCreateMode(mode)}
+        onToggleAutoCheck={() => setUploadAutoCheck((prev) => !prev)}
+        onCheckNow={checkMediaServicesNow}
+      />
+
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         {/* Left: Upload / Create + Library List */}
         <div className="xl:col-span-5 space-y-5">
@@ -575,15 +660,17 @@ export const MediaLibraryPanel: React.FC<{
                         {driveUser?.email || driveUser?.displayName || L("Google Drive connected", "تم الربط مع Google Drive", lang)}
                       </span>
                       <div className="flex items-center gap-1.5 shrink-0">
-                        <button
+                        <ActionButton
                           type="button"
-                          disabled={driveBusy}
+                          variant="secondary"
+                          size="xs"
+                          loading={driveBusy}
+                          loadingText={L("Syncing...", "جارٍ التحديث...", lang)}
+                          icon={<RefreshCw className="w-3 h-3" />}
                           onClick={() => refreshDriveList()}
-                          className="px-2 py-1 rounded border border-[var(--hub-border)] inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                         >
-                          <RefreshCw className={`w-3 h-3 ${driveBusy ? "animate-spin" : ""}`} />
-                          <span>{L("Refresh", "تحديث", lang)}</span>
-                        </button>
+                          {L("Refresh", "تحديث", lang)}
+                        </ActionButton>
                         <button
                           type="button"
                           onClick={handleDriveSignOut}
@@ -605,19 +692,18 @@ export const MediaLibraryPanel: React.FC<{
                       aria-label={L("Upload file to Google Drive", "رفع ملف إلى Google Drive", lang)}
                       className="sr-only"
                     />
-                    <button
+                    <ActionButton
                       type="button"
-                      disabled={driveBusy}
+                      variant="primary"
+                      size="sm"
+                      fullWidth
+                      loading={driveBusy}
+                      loadingText={L("Uploading to Google Drive...", "جارٍ الرفع إلى Google Drive...", lang)}
+                      icon={<UploadCloud className="w-4 h-4" />}
                       onClick={() => driveFileInputRef.current?.click()}
-                      className="w-full px-4 py-2.5 rounded-lg bg-[var(--hub-primary)] text-[var(--hub-bg)] text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                     >
-                      <UploadCloud className="w-4 h-4" />
-                      <span>
-                        {driveBusy
-                          ? L("Working with Google Drive...", "جارٍ المعالجة في Google Drive...", lang)
-                          : L("Choose File & Upload to Google Drive", "اختر ملفاً للرفع إلى Google Drive", lang)}
-                      </span>
-                    </button>
+                      {L("Choose File & Upload to Google Drive", "اختر ملفاً للرفع إلى Google Drive", lang)}
+                    </ActionButton>
 
                     {driveConfirmOverwrite && (
                       <div
@@ -813,19 +899,19 @@ export const MediaLibraryPanel: React.FC<{
                   aria-label={L("Upload files to GitHub repository", "رفع ملفات إلى GitHub", lang)}
                   className="sr-only"
                 />
-                <button
+                <ActionButton
                   type="button"
-                  disabled={ghUploading}
+                  data-testid="media-github-upload-btn"
+                  variant="primary"
+                  size="sm"
+                  fullWidth
+                  loading={ghUploading}
+                  loadingText={L("Pushing to GitHub Repo...", "جارٍ الرفع إلى GitHub...", lang)}
+                  icon={<UploadCloud className="w-4 h-4" />}
                   onClick={() => ghFileInputRef.current?.click()}
-                  className="w-full px-4 py-2.5 rounded-lg bg-[var(--hub-primary)] text-[var(--hub-bg)] text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
-                  <UploadCloud className="w-4 h-4" />
-                  <span>
-                    {ghUploading
-                      ? L("Uploading to GitHub...", "جارٍ الرفع إلى GitHub...", lang)
-                      : L("Choose Files & Push to GitHub Repo", "اختر ملفات وارفعها لمستودع GitHub", lang)}
-                  </span>
-                </button>
+                  {L("Choose Files & Push to GitHub Repo", "اختر ملفات وارفعها لمستودع GitHub", lang)}
+                </ActionButton>
 
                 {ghStatus && (
                   <p className="text-xs text-[var(--hub-secondary)] leading-relaxed">{ghStatus}</p>
@@ -868,14 +954,18 @@ export const MediaLibraryPanel: React.FC<{
                     aria-label={L("Upload media files", "اختيار ملفات للرفع", lang)}
                     className="sr-only"
                   />
-                  <button
+                  <ActionButton
                     type="button"
+                    data-testid="media-local-upload-btn"
+                    variant="primary"
+                    size="sm"
+                    loading={localUploading}
+                    loadingText={L("Saving Locally...", "جارٍ الحفظ محلياً...", lang)}
+                    icon={<Plus className="w-3.5 h-3.5" />}
                     onClick={() => fileInputRef.current?.click()}
-                    className="px-4 py-2 rounded-lg bg-[var(--hub-primary)] text-[var(--hub-bg)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                   >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>{L("Select Files to Upload", "اختر ملفات للرفع", lang)}</span>
-                  </button>
+                    {L("Select Files to Upload", "اختر ملفات للرفع", lang)}
+                  </ActionButton>
                 </div>
               </div>
             ) : (

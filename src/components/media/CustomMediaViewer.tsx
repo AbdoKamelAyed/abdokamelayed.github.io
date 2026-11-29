@@ -25,7 +25,14 @@ import {
 import type { Lang, MediaAssetRecord } from "../../types/hub";
 import { resolveMediaObjectUrl } from "../../services/mediaLibraryService";
 import { formatBytesCompact, safeMediaUrl } from "../../utils/analytics";
+import {
+  executeCodeSnippet,
+  isRunnableCodeLanguage,
+  type CodeRunResult,
+} from "../../utils/codeRunner";
 import { L, loc } from "../../utils/i18n";
+import { ActionButton } from "../ActionButton";
+import { CodeRunConsole } from "../CodeRunConsole";
 import { HighlightedCodeLines } from "../HighlightedCodeBlock";
 
 function formatMediaTime(sec: number): string {
@@ -58,6 +65,8 @@ export const CustomMediaViewer: React.FC<{
   // Code controls
   const [wrapLines, setWrapLines] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
+  const [runningCode, setRunningCode] = useState(false);
+  const [codeRunResult, setCodeRunResult] = useState<CodeRunResult | null>(null);
 
   // Audio / Video controls
   const avRef = useRef<HTMLVideoElement | HTMLAudioElement | null>(null);
@@ -66,6 +75,11 @@ export const CustomMediaViewer: React.FC<{
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [rate, setRate] = useState(1);
+
+  useEffect(() => {
+    setCodeRunResult(null);
+    setRunningCode(false);
+  }, [asset.id, asset.codeContent]);
 
   useEffect(() => {
     let active = true;
@@ -283,6 +297,34 @@ export const CustomMediaViewer: React.FC<{
 
           {asset.mediaType === "code" && (
             <>
+              {isRunnableCodeLanguage(asset.codeLanguage) && (
+                <ActionButton
+                  type="button"
+                  data-testid="media-code-run-btn"
+                  variant="terminal-primary"
+                  size="xs"
+                  loading={runningCode}
+                  loadingText={L("Running...", "جارٍ التشغيل...", lang)}
+                  icon={<Play className="w-3 h-3 fill-current" />}
+                  onClick={async () => {
+                    setRunningCode(true);
+                    try {
+                      const [res] = await Promise.all([
+                        executeCodeSnippet({
+                          code: asset.codeContent || "",
+                          language: asset.codeLanguage,
+                        }),
+                        new Promise((r) => window.setTimeout(r, 220)),
+                      ]);
+                      setCodeRunResult(res);
+                    } finally {
+                      setRunningCode(false);
+                    }
+                  }}
+                >
+                  {L("Run Code", "تشغيل الكود", lang)}
+                </ActionButton>
+              )}
               <button
                 type="button"
                 onClick={() => setWrapLines((w) => !w)}
@@ -330,12 +372,20 @@ export const CustomMediaViewer: React.FC<{
           {L("Loading media asset from local library...", "جارٍ تحميل الوسائط من المكتبة المحلية...", lang)}
         </div>
       ) : asset.mediaType === "code" ? (
-        <div dir="ltr" className="bg-slate-950 text-slate-100 overflow-x-auto text-xs sm:text-sm font-mono">
-          <HighlightedCodeLines
-            code={asset.codeContent || ""}
-            language={asset.codeLanguage}
-            wrapLines={wrapLines}
-            showLineNumbers
+        <div dir="ltr" className="bg-slate-950 text-slate-100">
+          <div className="overflow-x-auto text-xs sm:text-sm font-mono">
+            <HighlightedCodeLines
+              code={asset.codeContent || ""}
+              language={asset.codeLanguage}
+              wrapLines={wrapLines}
+              showLineNumbers
+            />
+          </div>
+          <CodeRunConsole
+            result={codeRunResult}
+            running={runningCode}
+            lang={lang}
+            onClear={() => setCodeRunResult(null)}
           />
         </div>
       ) : asset.mediaType === "image" ? (

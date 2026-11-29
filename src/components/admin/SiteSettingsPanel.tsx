@@ -25,7 +25,7 @@ import type { HubDatasets, Lang } from "../../types/hub";
 import { saveLocalDraft, savePublishedDataset, updateDatasetCache } from "../../services/dataService";
 import { resolveGitHubSyncTargetFromSettings, syncLocalDraftsToGitHubRepo } from "../../services/githubStorageService";
 import { readFileAsDataUrl } from "../../services/mediaLibraryService";
-import { LoadingSpinner } from "../LoadingSpinner";
+import { ActionButton, OrbitalSpinner } from "../ActionButton";
 import {
   evaluatePassphraseStrength,
   listAdminAccounts,
@@ -746,7 +746,7 @@ export const SiteSettingsPanel: React.FC<{
             }`}
           >
             {autoSavePresentation.tone === "saving" ? (
-              <LoadingSpinner size="sm" inline />
+              <OrbitalSpinner className="w-3.5 h-3.5" />
             ) : autoSavePresentation.tone === "saved" ? (
               <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
             ) : autoSavePresentation.tone === "pending" ? (
@@ -1681,20 +1681,19 @@ export const SiteSettingsPanel: React.FC<{
                 <span>{L("Save All Site Settings", "حفظ جميع إعدادات الموقع", lang)}</span>
               </button>
 
-              <button
+              <ActionButton
                 type="button"
+                variant="terminal-primary"
+                size="md"
+                loading={pushingSettings}
+                loadingText={L("Pushing Settings...", "جارٍ دفع الإعدادات...", lang)}
+                icon={<GitCommitHorizontal className="w-4 h-4" />}
                 onClick={handlePushSettingsToGitHub}
-                disabled={pushingSettings}
                 data-testid="push-settings-github-btn"
-                className="px-5 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors shadow-sm"
+                className="!bg-emerald-600 hover:!bg-emerald-700 !border-emerald-600 shadow-sm"
               >
-                {pushingSettings ? <LoadingSpinner size="sm" inline /> : <GitCommitHorizontal className="w-4 h-4" />}
-                <span>
-                  {pushingSettings
-                    ? L("Pushing Settings...", "جارٍ دفع الإعدادات...", lang)
-                    : L("Save & Push to GitHub", "حفظ ودفع الإعدادات إلى GitHub", lang)}
-                </span>
-              </button>
+                {L("Save & Push to GitHub", "حفظ ودفع الإعدادات إلى GitHub", lang)}
+              </ActionButton>
 
               <button
                 type="button"

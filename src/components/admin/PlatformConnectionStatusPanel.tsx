@@ -20,6 +20,7 @@ import {
   type PlatformServiceId,
   type PlatformServiceStatusItem,
 } from "../../utils/platformConnectionStatus";
+import { ActionButton } from "../ActionButton";
 
 function renderServiceIcon(item: PlatformServiceStatusItem) {
   const id: PlatformServiceId = item.id;
@@ -104,20 +105,18 @@ export const PlatformConnectionStatusPanel: React.FC<{
               {L("Checked", "آخر فحص", lang)}: {formatDateTime(summary.lastCheckedAt, lang)}
             </span>
           )}
-          <button
+          <ActionButton
             type="button"
+            variant="secondary"
+            size="xs"
             data-testid="check-platform-connections-btn"
-            disabled={checking}
+            loading={checking}
+            loadingText={L("Checking...", "جارٍ الفحص...", lang)}
+            icon={<RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />}
             onClick={onCheckLive}
-            className="px-3 py-1.5 rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)] text-xs font-semibold inline-flex items-center gap-1.5 hover:border-[var(--hub-secondary)] cursor-pointer disabled:opacity-60 transition-colors"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${checking ? "animate-spin" : ""}`} aria-hidden="true" />
-            <span>
-              {checking
-                ? L("Checking...", "جارٍ الفحص...", lang)
-                : L("Check Live Connections", "فحص الاتصال الحي", lang)}
-            </span>
-          </button>
+            {L("Check Live Connections", "فحص الاتصال الحي", lang)}
+          </ActionButton>
         </div>
       </div>
 
