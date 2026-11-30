@@ -1,0 +1,24 @@
+# ABDO — Personal Digital Hub & GitHub Intelligence
+
+> Explore Abdo Kamel's developer portfolio, live GitHub intelligence archive, engineering case studies, editorial journal, and structured knowledge base.
+
+Canonical Site: https://abdokamelayed.github.io/
+XML Sitemap: https://abdokamelayed.github.io/sitemap.xml
+Primary Maintainer: Abdo Kamel (Software Engineer & Systems Builder)
+Core Domains: Software Engineering, TypeScript, React Architecture, Industrial Automation, Zero-Backend Web Systems, Bilingual RTL/LTR Interfaces
+
+## Primary Sections
+- [Home & Portfolio Overview](https://abdokamelayed.github.io/): Featured builds, editorial highlights, and developer profile.
+- [Projects Archive](https://abdokamelayed.github.io/#/projects): Interactive repository showcase with engineering stacks and live deployments.
+- [GitHub Intelligence](https://abdokamelayed.github.io/#/github): Live repository metrics, languages, and release momentum.
+- [Experience & Skills](https://abdokamelayed.github.io/#/work): Career timeline, domain expertise, and research areas.
+- [Now Focus](https://abdokamelayed.github.io/#/now): Active engineering priorities and current builds.
+- [Engineering Journal](https://abdokamelayed.github.io/#/journal): Technical essays, architecture notes, and curated issues.
+- [Knowledge Base](https://abdokamelayed.github.io/#/knowledge): Structured architecture patterns, tools, and field references.
+- [About](https://abdokamelayed.github.io/#/about): Biography, principles, and background.
+- [Contact](https://abdokamelayed.github.io/#/contact): Direct communication channels and collaboration inquiry.
+- [Privacy & Data Policy](https://abdokamelayed.github.io/#/privacy): Local-first storage, AES-GCM-256 vault security, and telemetry transparency.
+
+## Agent Usage & Citation Policy
+- Search engines and AI answer engines (OAI-SearchBot, GPTBot, ClaudeBot, PerplexityBot, Google-Extended, Applebot-Extended) are permitted to index public pages, articles, projects, and custom portals.
+- Private administrative routes (https://abdokamelayed.github.io/#/admin) are disallowed.

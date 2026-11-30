@@ -1,31 +1,42 @@
-import React, { useState, useMemo } from "react";
-import type { Lang } from "../../types/hub";
-import { loc, L } from "../../utils/i18n";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import type { Lang, LocalizedText } from "../../types/hub";
+import { L, loc } from "../../utils/i18n";
 import {
-  getHomePageLayoutSettings,
-  saveHomePageLayoutSettings,
-  listCustomPages,
-  saveCustomPage,
+  PAGE_TEMPLATES,
+  applyBlockVisualStyle,
+  copyBlockVisualStyle,
+  createBlockHistory,
+  createEmptyBlock,
+  createPageFromTemplate,
   deleteCustomPage,
-  type HomePageLayoutSettings,
+  duplicatePageBlock,
+  getHomePageLayoutSettings,
+  insertBlockAtIndex,
+  listCustomPages,
+  listExistingPageConfigs,
+  pushBlockHistory,
+  redoBlockHistory,
+  reorderBlocksByDrag,
+  saveCustomPage,
+  saveExistingPageConfig,
+  saveHomePageLayoutSettings,
+  undoBlockHistory,
+  type BlockHistoryState,
   type CustomPageRecord,
+  type ExistingPageConfig,
+  type ExistingPageId,
+  type HomePageLayoutSettings,
   type PageBlock,
   type PageBlockKind,
-  type PageBlockHero,
-  type PageBlockText,
-  type PageBlockFeatures,
-  type PageBlockSurveyEmbed,
-  type PageBlockStats,
-  type PageBlockFaq,
-  type PageBlockCta,
-  type PageBlockMedia,
+  type PageBlockStyle,
+  type PageTemplateId,
 } from "../../utils/pageBuilder";
 import { listSurveyForms } from "../../utils/surveyForms";
+import { RenderCustomPageBlock } from "../../pages/PublicCustomPageView";
+import { PageBlockInspector } from "./PageBlockInspector";
 import { ActionButton } from "../ActionButton";
 import {
   Layout,
-  Home,
-  FilePlus,
   Plus,
   Trash2,
   Copy,
@@ -35,11 +46,23 @@ import {
   ArrowDown,
   Eye,
   EyeOff,
-  Sparkles,
-  HelpCircle,
-  Code,
-  Image as ImageIcon,
+  Monitor,
+  Tablet,
+  Smartphone,
+  Columns3,
+  Maximize2,
+  Download,
+  Upload,
   CheckCircle2,
+  Layers,
+  Settings2,
+  Sparkles,
+  Undo2,
+  Redo2,
+  Search,
+  GripVertical,
+  Paintbrush,
+  ClipboardPaste,
 } from "lucide-react";
 
 interface PageBuilderPanelProps {
@@ -47,1080 +70,1762 @@ interface PageBuilderPanelProps {
   onAudit: (action: string, detail?: string) => void;
 }
 
-const ensureLocObj = (t: any): { en: string; ar: string } => {
+type StudioTarget =
+  | { type: "home" }
+  | { type: "existing"; pageId: ExistingPageId }
+  | { type: "custom"; id: string };
+
+const EXISTING_PAGE_META: { id: ExistingPageId; label: LocalizedText; route: string }[] = [
+  { id: "about", label: { en: "About & Bio", ar: "عن المهندس" }, route: "#/about" },
+  { id: "work", label: { en: "Work & Experience", ar: "الخبرات والأعمال" }, route: "#/work" },
+  { id: "now", label: { en: "Working Now", ar: "ما أعمل عليه الآن" }, route: "#/now" },
+  { id: "contact", label: { en: "Contact", ar: "التواصل" }, route: "#/contact" },
+  { id: "projects", label: { en: "Projects Index", ar: "المشاريع" }, route: "#/projects" },
+  { id: "journal", label: { en: "Journal Index", ar: "المدونة" }, route: "#/journal" },
+  { id: "knowledge", label: { en: "Knowledge Archive", ar: "المعرفة" }, route: "#/knowledge" },
+  { id: "privacy", label: { en: "Privacy Policy", ar: "سياسة الخصوصية" }, route: "#/privacy" },
+];
+
+const BLOCK_CATALOG: {
+  group: LocalizedText;
+  items: { kind: PageBlockKind; label: LocalizedText; desc: LocalizedText }[];
+}[] = [
+  {
+    group: { en: "Structure & Narrative", ar: "الهيكل والنصوص" },
+    items: [
+      { kind: "hero", label: { en: "Hero Banner", ar: "ترويسة رئيسية" }, desc: { en: "Headline, subtitle & dual CTAs", ar: "عنوان رئيسي وأزرار" } },
+      { kind: "columns", label: { en: "Multi-Column Grid", ar: "أعمدة مرنة" }, desc: { en: "2 or 3 side-by-side panes", ar: "٢ أو ٣ أعمدة متجاورة" } },
+      { kind: "split", label: { en: "Split Media + Copy", ar: "قسم ثنائي (صورة ونص)" }, desc: { en: "Editorial narrative paired with visual", ar: "نص مع صورة جانبية" } },
+      { kind: "text", label: { en: "Rich Editorial Text", ar: "نص تحريري" }, desc: { en: "Structured lead & body prose", ar: "مقال أو فقرة تفصيلية" } },
+      { kind: "divider", label: { en: "Section Divider", ar: "فاصل أقسام" }, desc: { en: "Labeled rule or spacing", ar: "فاصل أفقي أو مسافة" } },
+    ],
+  },
+  {
+    group: { en: "Data, Proof & Workflow", ar: "البيانات والخطوات" },
+    items: [
+      { kind: "features", label: { en: "Feature Grid", ar: "شبكة المزايا" }, desc: { en: "2, 3, or 4-column cards", ar: "بطاقات من 2 إلى 4 أعمدة" } },
+      { kind: "stats", label: { en: "KPI Metrics Strip", ar: "شريط الإحصائيات" }, desc: { en: "Key numbers & tabular counters", ar: "أرقام ومؤشرات قياس" } },
+      { kind: "progress", label: { en: "Progress & Skill Bars", ar: "أشرطة التقدم والمهارات" }, desc: { en: "Percentage bars with proficiency", ar: "مؤشرات تقدم بنسبة مئوية" } },
+      { kind: "steps", label: { en: "Process Steps", ar: "خطوات العمل" }, desc: { en: "Numbered workflow timeline", ar: "مراحل التنفيذ المرقمة" } },
+      { kind: "tabs", label: { en: "Interactive Tabs", ar: "تبويبات تفاعلية" }, desc: { en: "Multi-panel tabbed content", ar: "لوحات محتوى متعددة التبويب" } },
+      { kind: "testimonials", label: { en: "Testimonials", ar: "الشهادات والاقتباسات" }, desc: { en: "Quotes with author attribution", ar: "آراء المتعاونين" } },
+      { kind: "faq", label: { en: "FAQ Accordion", ar: "الأسئلة الشائعة" }, desc: { en: "Expandable question cards", ar: "أسئلة وأجوبة تفاعلية" } },
+    ],
+  },
+  {
+    group: { en: "Conversion, Media & Interactive", ar: "التحويل والوسائط والتفاعل" },
+    items: [
+      { kind: "pricing", label: { en: "Pricing & Service Tiers", ar: "باقات الخدمات والأسعار" }, desc: { en: "Highlighted comparison cards", ar: "بطاقات مقارنة الباقات" } },
+      { kind: "banner", label: { en: "Announcement Banner", ar: "شريط إعلان بارز" }, desc: { en: "Accent/info callout strip", ar: "تنبيه ملون مع زر إجراء" } },
+      { kind: "survey_embed", label: { en: "Survey Form Embed", ar: "استبيان مضمن" }, desc: { en: "Embed any form (e.g. id?1234)", ar: "تضمين أي استبيان مباشر" } },
+      { kind: "media", label: { en: "Image / Video / Code", ar: "صورة أو فيديو أو كود" }, desc: { en: "Visual asset or code snippet", ar: "وسائط أو مقتطف برمجي" } },
+      { kind: "cta", label: { en: "Call-to-Action Banner", ar: "دعوة للإجراء" }, desc: { en: "Focused conversion banner", ar: "بانر تحويل مباشر" } },
+    ],
+  },
+];
+
+const ensureLocObj = (t: unknown): { en: string; ar: string } => {
   if (typeof t === "object" && t !== null) {
-    return { en: t.en || "", ar: t.ar || "" };
+    const obj = t as { en?: string; ar?: string };
+    return { en: obj.en || "", ar: obj.ar || "" };
   }
   return { en: String(t || ""), ar: "" };
 };
 
 export const PageBuilderPanel: React.FC<PageBuilderPanelProps> = ({ lang, onAudit }) => {
-  const [activeSection, setActiveSection] = useState<"home" | "pages">("home");
-
-  // Home Page Settings State
+  const [target, setTarget] = useState<StudioTarget>({ type: "home" });
   const [homeSettings, setHomeSettings] = useState<HomePageLayoutSettings>(() =>
     getHomePageLayoutSettings()
   );
-  const [homeSaveSuccess, setHomeSaveSuccess] = useState(false);
-
-  // Custom Pages State
+  const [existingConfigs, setExistingConfigs] = useState<ExistingPageConfig[]>(() =>
+    listExistingPageConfigs()
+  );
   const [customPages, setCustomPages] = useState<CustomPageRecord[]>(() => listCustomPages());
-  const [selectedPageId, setSelectedPageId] = useState<string>(
-    () => customPages[0]?.id || "1234"
-  );
-  const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  const selectedPage = useMemo(
-    () => customPages.find((p) => p.id === selectedPageId) || customPages[0] || null,
-    [customPages, selectedPageId]
-  );
+  const [selectedBlockId, setSelectedBlockId] = useState<string | "root">("root");
+  const [studioMode, setStudioMode] = useState<"split" | "preview">("split");
+  const [viewport, setViewport] = useState<"desktop" | "tablet" | "mobile">("desktop");
+  const [leftTab, setLeftTab] = useState<"navigator" | "widgets">("widgets");
+  const [blockSearch, setBlockSearch] = useState("");
+  const [showAddBlockDrawer, setShowAddBlockDrawer] = useState(false);
+  const [showNewPageDrawer, setShowNewPageDrawer] = useState(false);
+  const [newPageTemplate, setNewPageTemplate] = useState<PageTemplateId>("consulting-portal");
+  const [newPageCustomId, setNewPageCustomId] = useState(() => String(Date.now()).slice(-5));
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [copiedStyle, setCopiedStyle] = useState<PageBlockStyle | null>(null);
+  const [dragState, setDragState] = useState<{ kind: "block"; index: number } | { kind: "new"; widget: PageBlockKind } | null>(null);
+  const [dropTargetIndex, setDropTargetIndex] = useState<number | null>(null);
+  const [saveBanner, setSaveBanner] = useState<string | null>(null);
+  const importInputRef = useRef<HTMLInputElement | null>(null);
 
   const availableSurveys = useMemo(() => listSurveyForms(), []);
+  const defaultSurveyId = availableSurveys[0]?.id || "1234";
 
-  const handleCopyLink = (pageId: string) => {
+  const activeExistingConfig = useMemo(() => {
+    if (target.type !== "existing") return null;
+    return existingConfigs.find((c) => c.pageId === target.pageId) || existingConfigs[0];
+  }, [target, existingConfigs]);
+
+  const activeCustomPage = useMemo(() => {
+    if (target.type !== "custom") return null;
+    return customPages.find((p) => p.id === target.id) || customPages[0] || null;
+  }, [target, customPages]);
+
+  const activeBlocks: PageBlock[] = useMemo(() => {
+    if (target.type === "home") return homeSettings.additionalBlocks || [];
+    if (target.type === "existing") return activeExistingConfig?.additionalBlocks || [];
+    return activeCustomPage?.blocks || [];
+  }, [target, homeSettings, activeExistingConfig, activeCustomPage]);
+
+  const activeUniqueId = useMemo(() => {
+    if (target.type === "home") return homeSettings.uniqueId || "1000";
+    if (target.type === "existing") return activeExistingConfig?.uniqueId || "1001";
+    return activeCustomPage?.id || "1234";
+  }, [target, homeSettings, activeExistingConfig, activeCustomPage]);
+
+  const activePublicHref = useMemo(() => `#(id?${activeUniqueId})`, [activeUniqueId]);
+
+  const selectedBlock = useMemo(() => {
+    if (selectedBlockId === "root") return null;
+    return activeBlocks.find((b) => b.id === selectedBlockId) || null;
+  }, [selectedBlockId, activeBlocks]);
+
+  const flashSaved = (msg: string) => {
+    setSaveBanner(msg);
+    setTimeout(() => setSaveBanner(null), 2400);
+  };
+
+  const commitRawBlocks = (nextBlocks: PageBlock[], auditNote?: string) => {
+    if (target.type === "home") {
+      const next = { ...homeSettings, additionalBlocks: nextBlocks };
+      setHomeSettings(next);
+      saveHomePageLayoutSettings(next);
+    } else if (target.type === "existing" && activeExistingConfig) {
+      const nextList = saveExistingPageConfig({
+        ...activeExistingConfig,
+        additionalBlocks: nextBlocks,
+      });
+      setExistingConfigs(nextList);
+    } else if (target.type === "custom" && activeCustomPage) {
+      const nextPages = saveCustomPage({
+        ...activeCustomPage,
+        blocks: nextBlocks,
+      });
+      setCustomPages(nextPages);
+    }
+    if (auditNote) onAudit(auditNote, `id?${activeUniqueId}`);
+  };
+
+  const [history, setHistory] = useState<BlockHistoryState>(() =>
+    createBlockHistory(activeBlocks)
+  );
+  const targetKey =
+    target.type === "home"
+      ? "home"
+      : target.type === "existing"
+      ? `existing:${target.pageId}`
+      : `custom:${target.id}`;
+
+  useEffect(() => {
+    setHistory(createBlockHistory(activeBlocks));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [targetKey]);
+
+  const commitBlocksForTarget = (nextBlocks: PageBlock[], auditNote?: string) => {
+    setHistory((prev) => pushBlockHistory(prev, nextBlocks));
+    commitRawBlocks(nextBlocks, auditNote);
+  };
+
+  const handleUndo = () => {
+    setHistory((prev) => {
+      if (prev.past.length === 0) return prev;
+      const nextHist = undoBlockHistory(prev);
+      commitRawBlocks(nextHist.present);
+      flashSaved(L("Undid last block edit", "تم التراجع عن آخر تعديل", lang));
+      return nextHist;
+    });
+  };
+
+  const handleRedo = () => {
+    setHistory((prev) => {
+      if (prev.future.length === 0) return prev;
+      const nextHist = redoBlockHistory(prev);
+      commitRawBlocks(nextHist.present);
+      flashSaved(L("Redid block edit", "تمت الإعادة", lang));
+      return nextHist;
+    });
+  };
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        if (e.shiftKey) handleRedo();
+        else handleUndo();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [targetKey, lang]);
+
+  const handleAddBlock = (kind: PageBlockKind, atIndex?: number) => {
+    const newBlock = createEmptyBlock(kind, defaultSurveyId);
+    const next =
+      typeof atIndex === "number"
+        ? insertBlockAtIndex(activeBlocks, newBlock, atIndex)
+        : [...activeBlocks, newBlock];
+    commitBlocksForTarget(next, `Added ${kind} block`);
+    setSelectedBlockId(newBlock.id);
+    setShowAddBlockDrawer(false);
+    flashSaved(L("Block added cleanly", "تمت إضافة المكون", lang));
+  };
+
+  const handleDuplicateBlock = (block: PageBlock) => {
+    const cloned = duplicatePageBlock(block);
+    const idx = activeBlocks.findIndex((b) => b.id === block.id);
+    const next = [...activeBlocks];
+    next.splice(idx + 1, 0, cloned);
+    commitBlocksForTarget(next, `Duplicated ${block.kind} block`);
+    setSelectedBlockId(cloned.id);
+  };
+
+  const handleMoveBlock = (index: number, dir: "up" | "down") => {
+    const targetIdx = dir === "up" ? index - 1 : index + 1;
+    if (targetIdx < 0 || targetIdx >= activeBlocks.length) return;
+    commitBlocksForTarget(reorderBlocksByDrag(activeBlocks, index, targetIdx));
+  };
+
+  const handleToggleBlockVisibility = (blockId: string) => {
+    const next = activeBlocks.map((b) =>
+      b.id === blockId ? { ...b, visible: b.visible === false ? true : false } : b
+    );
+    commitBlocksForTarget(next);
+  };
+
+  const handleRemoveBlock = (blockId: string) => {
+    const next = activeBlocks.filter((b) => b.id !== blockId);
+    commitBlocksForTarget(next, "Removed page block");
+    if (selectedBlockId === blockId) setSelectedBlockId("root");
+  };
+
+  const handleUpdateBlock = (updatedBlock: PageBlock) => {
+    const next = activeBlocks.map((b) => (b.id === updatedBlock.id ? updatedBlock : b));
+    commitBlocksForTarget(next);
+  };
+
+  const handleCopyBlockStyle = (block: PageBlock) => {
+    setCopiedStyle(copyBlockVisualStyle(block));
+    flashSaved(L("Style copied — ready to paste", "تم نسخ المظهر", lang));
+  };
+
+  const handlePasteBlockStyle = (block: PageBlock) => {
+    if (!copiedStyle) return;
+    const styled = applyBlockVisualStyle(block, copiedStyle);
+    handleUpdateBlock(styled);
+    flashSaved(L("Visual style pasted", "تم لصق المظهر", lang));
+  };
+
+  const handleDropAt = (targetIdx: number) => {
+    if (!dragState) return;
+    if (dragState.kind === "new") {
+      handleAddBlock(dragState.widget, targetIdx);
+    } else if (dragState.kind === "block") {
+      const clampedTarget =
+        dragState.index < targetIdx ? Math.max(0, targetIdx - 1) : Math.min(activeBlocks.length - 1, targetIdx);
+      if (dragState.index !== clampedTarget) {
+        commitBlocksForTarget(reorderBlocksByDrag(activeBlocks, dragState.index, clampedTarget));
+      }
+    }
+    setDragState(null);
+    setDropTargetIndex(null);
+  };
+
+  const handleCreateFromTemplate = () => {
+    const cleanId = newPageCustomId.trim() || String(Date.now()).slice(-5);
+    const created = createPageFromTemplate(newPageTemplate, cleanId, defaultSurveyId);
+    const next = saveCustomPage(created);
+    setCustomPages(next);
+    setTarget({ type: "custom", id: created.id });
+    setSelectedBlockId("root");
+    setShowNewPageDrawer(false);
+    setNewPageCustomId(String(Date.now() + 17).slice(-5));
+    onAudit("Created Page from Template", `${newPageTemplate} (id?${created.id})`);
+    flashSaved(L(`Created page #(id?${created.id})`, `تم إنشاء الصفحة #(id?${created.id})`, lang));
+  };
+
+  const handleDeleteCustomPage = (pageId: string) => {
+    if (customPages.length <= 1) return;
+    const next = deleteCustomPage(pageId);
+    setCustomPages(next);
+    setTarget({ type: "custom", id: next[0]?.id || "1234" });
+    setSelectedBlockId("root");
+    onAudit("Deleted Custom Page", `id?${pageId}`);
+  };
+
+  const handleCopyIdLink = () => {
     const origin = typeof window !== "undefined" ? window.location.origin : "";
-    const path = typeof window !== "undefined" ? window.location.pathname : "";
-    const link = `${origin}${path}#(id?${pageId})`;
+    const pathname = typeof window !== "undefined" ? window.location.pathname : "";
+    const full = `${origin}${pathname}${activePublicHref}`;
     if (typeof navigator !== "undefined" && navigator.clipboard) {
-      navigator.clipboard.writeText(link).then(() => {
-        setCopiedId(pageId);
+      navigator.clipboard.writeText(full).then(() => {
+        setCopiedId(activeUniqueId);
         setTimeout(() => setCopiedId(null), 2000);
       });
     }
   };
 
-  const handleSaveHome = async () => {
-    saveHomePageLayoutSettings(homeSettings);
-    onAudit("Saved Home Page Layout Settings");
-    setHomeSaveSuccess(true);
-    setTimeout(() => setHomeSaveSuccess(false), 2500);
+  const handleExportJson = () => {
+    const payload =
+      target.type === "home"
+        ? { type: "home", data: homeSettings }
+        : target.type === "existing"
+        ? { type: "existing", data: activeExistingConfig }
+        : { type: "custom", data: activeCustomPage };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `page-id-${activeUniqueId}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
-  const handleMoveHomeSection = (index: number, direction: "up" | "down") => {
+  const handleImportJson = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const importedPage: CustomPageRecord | null =
+        parsed?.type === "custom" && parsed?.data?.blocks
+          ? parsed.data
+          : parsed?.blocks
+          ? parsed
+          : null;
+      if (importedPage) {
+        const clean: CustomPageRecord = {
+          ...importedPage,
+          id: String(importedPage.id || Date.now()).trim(),
+          slug: importedPage.slug || `imported-${Date.now()}`,
+          title: ensureLocObj(importedPage.title),
+          description: ensureLocObj(importedPage.description),
+          status: importedPage.status === "draft" ? "draft" : "published",
+          createdAt: importedPage.createdAt || new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        };
+        const next = saveCustomPage(clean);
+        setCustomPages(next);
+        setTarget({ type: "custom", id: clean.id });
+        setSelectedBlockId("root");
+        flashSaved(L(`Imported #(id?${clean.id})`, `تم استيراد #(id?${clean.id})`, lang));
+      }
+    } catch {
+      // Ignore invalid JSON file
+    }
+    e.target.value = "";
+  };
+
+  const handleSaveCurrentTarget = async () => {
+    if (target.type === "home") {
+      saveHomePageLayoutSettings(homeSettings);
+    } else if (target.type === "existing" && activeExistingConfig) {
+      setExistingConfigs(saveExistingPageConfig(activeExistingConfig));
+    } else if (target.type === "custom" && activeCustomPage) {
+      setCustomPages(saveCustomPage(activeCustomPage));
+    }
+    onAudit("Saved Page Studio Changes", `id?${activeUniqueId}`);
+    flashSaved(L(`Saved #(id?${activeUniqueId})`, `تم حفظ #(id?${activeUniqueId})`, lang));
+  };
+
+  const handleMoveHomeBuiltInSection = (index: number, dir: "up" | "down") => {
     const order = [...homeSettings.sectionOrder];
-    const targetIdx = direction === "up" ? index - 1 : index + 1;
+    const targetIdx = dir === "up" ? index - 1 : index + 1;
     if (targetIdx < 0 || targetIdx >= order.length) return;
-    const temp = order[index];
+    const tmp = order[index];
     order[index] = order[targetIdx];
-    order[targetIdx] = temp;
+    order[targetIdx] = tmp;
     const next = { ...homeSettings, sectionOrder: order };
     setHomeSettings(next);
     saveHomePageLayoutSettings(next);
   };
 
-  const handleAddHomeBlock = (kind: PageBlockKind) => {
-    const newBlock = createEmptyBlock(kind, availableSurveys[0]?.id || "1234");
-    const nextBlocks = [...(homeSettings.additionalBlocks || []), newBlock];
-    const next = { ...homeSettings, additionalBlocks: nextBlocks };
-    setHomeSettings(next);
-    saveHomePageLayoutSettings(next);
-    onAudit("Added Modular Block to Home Page", kind);
-  };
-
-  const handleRemoveHomeBlock = (blockId: string) => {
-    const nextBlocks = (homeSettings.additionalBlocks || []).filter((b) => b.id !== blockId);
-    const next = { ...homeSettings, additionalBlocks: nextBlocks };
-    setHomeSettings(next);
-    saveHomePageLayoutSettings(next);
-  };
-
-  // Custom Pages Handlers
-  const handleCreateNewPage = () => {
-    const newId = String(Date.now()).slice(-4);
-    const newPage: CustomPageRecord = {
-      id: newId,
-      slug: `page-${newId}`,
-      title: {
-        en: `Modular Project Page #${newId}`,
-        ar: `صفحة معيارية للمشاريع #${newId}`,
-      },
-      description: {
-        en: "Custom modular landing page built with zero-backend components.",
-        ar: "صفحة معيارية مخصصة مبنية بمكونات بدون خادم.",
-      },
-      status: "published",
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      blocks: [
-        {
-          id: `b_hero_${newId}`,
-          kind: "hero",
-          visible: true,
-          content: {
-            badge: { en: `Page ID: ${newId}`, ar: `معرف الصفحة: ${newId}` },
-            headline: { en: "Engineering Architecture & Review", ar: "المعمارية الهندسية والمراجعة" },
-            subtitle: {
-              en: "A focused modular overview with live telemetry and embedded feedback survey.",
-              ar: "نظرة عامة معيارية مع مراقبة حية واستبيان ملاحظات مضمن.",
-            },
-            primaryButtonText: { en: "Start Now", ar: "ابدأ الآن" },
-            primaryButtonHref: "#survey_section",
-          } as PageBlockHero,
-        },
-      ],
-    };
-
-    const next = saveCustomPage(newPage);
-    setCustomPages(next);
-    setSelectedPageId(newId);
-    onAudit("Created Custom Modular Page", `ID: ${newId}`);
-  };
-
-  const handleDeletePage = (pageId: string) => {
-    if (customPages.length <= 1) {
-      alert("At least one custom page must remain.");
-      return;
-    }
-    const next = deleteCustomPage(pageId);
-    setCustomPages(next);
-    if (selectedPageId === pageId) {
-      setSelectedPageId(next[0]?.id || "");
-    }
-    onAudit("Deleted Custom Page", `ID: ${pageId}`);
-  };
-
-  const handleUpdateSelectedPage = (updated: CustomPageRecord) => {
-    const next = saveCustomPage(updated);
-    setCustomPages(next);
-  };
-
-  const handleAddPageBlock = (kind: PageBlockKind) => {
-    if (!selectedPage) return;
-    const newBlock = createEmptyBlock(kind, availableSurveys[0]?.id || "1234");
-    handleUpdateSelectedPage({
-      ...selectedPage,
-      blocks: [...selectedPage.blocks, newBlock],
-    });
-    onAudit("Added Block to Custom Page", `${selectedPage.id} - ${kind}`);
-  };
-
-  const handleRemovePageBlock = (blockId: string) => {
-    if (!selectedPage) return;
-    handleUpdateSelectedPage({
-      ...selectedPage,
-      blocks: selectedPage.blocks.filter((b) => b.id !== blockId),
-    });
-  };
-
-  const handleToggleBlockVisibility = (blockId: string) => {
-    if (!selectedPage) return;
-    handleUpdateSelectedPage({
-      ...selectedPage,
-      blocks: selectedPage.blocks.map((b) =>
-        b.id === blockId ? { ...b, visible: b.visible === false ? true : false } : b
-      ),
-    });
-  };
-
-  const handleMovePageBlock = (index: number, direction: "up" | "down") => {
-    if (!selectedPage) return;
-    const blocks = [...selectedPage.blocks];
-    const targetIdx = direction === "up" ? index - 1 : index + 1;
-    if (targetIdx < 0 || targetIdx >= blocks.length) return;
-    const temp = blocks[index];
-    blocks[index] = blocks[targetIdx];
-    blocks[targetIdx] = temp;
-    handleUpdateSelectedPage({ ...selectedPage, blocks });
-  };
+  const viewportWidthClass =
+    viewport === "mobile"
+      ? "max-w-[390px] mx-auto"
+      : viewport === "tablet"
+      ? "max-w-[768px] mx-auto"
+      : "w-full";
 
   return (
-    <div className="space-y-6">
-      {/* Top Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--hub-border)] pb-4">
-        <div>
-          <h2 className="text-xl font-bold flex items-center gap-2">
-            <Layout className="w-5 h-5 text-[var(--hub-accent)]" />
-            <span>{L("Page Builder & Site Layout", "منشئ الصفحات وتخطيط الموقع", lang)}</span>
-          </h2>
-          <p className="text-xs text-[var(--hub-text-muted)] mt-1">
-            {L(
-              "Edit existing pages like the Home Page, or create standalone modular pages with unique IDs (e.g. id?1234).",
-              "عدّل الصفحات الحالية مثل الصفحة الرئيسية، أو أنشئ صفحات معيارية جديدة بمعرفات فريدة (مثل id?1234).",
-              lang
-            )}
-          </p>
-        </div>
-
-        {/* Mode Selector */}
-        <div className="flex items-center gap-2 bg-[var(--hub-subtle)] p-1 rounded-lg border border-[var(--hub-border)]">
-          <button
-            type="button"
-            onClick={() => setActiveSection("home")}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
-              activeSection === "home"
-                ? "bg-[var(--hub-bg)] text-[var(--hub-accent)] shadow-sm"
-                : "text-[var(--hub-text-muted)] hover:text-[var(--hub-text)]"
-            }`}
-          >
-            <Home className="w-3.5 h-3.5" />
-            <span>{L("Edit Home Page", "تعديل الرئيسية", lang)}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveSection("pages")}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
-              activeSection === "pages"
-                ? "bg-[var(--hub-bg)] text-[var(--hub-accent)] shadow-sm"
-                : "text-[var(--hub-text-muted)] hover:text-[var(--hub-text)]"
-            }`}
-          >
-            <FilePlus className="w-3.5 h-3.5" />
-            <span>{L("Custom Modular Pages", "الصفحات المعيارية", lang)}</span>
-          </button>
-        </div>
-      </div>
-
-      {/* SECTION 1: EDIT HOME PAGE */}
-      {activeSection === "home" && (
-        <div className="space-y-6">
-          {/* Hero Section Customizer */}
-          <div className="hub-card p-6 space-y-4">
-            <div className="flex items-center justify-between border-b border-[var(--hub-border)] pb-3">
-              <h3 className="text-base font-bold flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-[var(--hub-accent)]" />
-                <span>{L("Home Page Hero Headline & Subtitle", "عنوان ومقدمة الرئيسية", lang)}</span>
-              </h3>
-              <a
-                href="#/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-xs text-[var(--hub-text-muted)] hover:text-[var(--hub-accent)] flex items-center gap-1"
-              >
-                <span>{L("View Home Page", "معاينة الرئيسية", lang)}</span>
-                <ExternalLink className="w-3.5 h-3.5" />
-              </a>
+    <div className="space-y-4" data-testid="visual-page-studio">
+      {/* TOP STUDIO TOOLBAR */}
+      <div className="hub-card p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-2">
+              <Layout className="w-5 h-5 text-[var(--hub-secondary)]" />
+              <h2 className="text-base sm:text-lg font-bold whitespace-nowrap">
+                {L("Visual Page Studio", "استوديو الصفحات المرئي", lang)}
+              </h2>
             </div>
 
-            <div className="space-y-4 max-w-2xl">
-              <div>
-                <label className="text-xs font-semibold text-[var(--hub-text-muted)] block mb-1">
-                  {L("Custom Hero Headline (English)", "عنوان البداية المخصص (إنجليزي)", lang)}
-                </label>
-                <input
-                  type="text"
-                  value={ensureLocObj(homeSettings.customHeroHeadline).en}
-                  onChange={(e) =>
-                    setHomeSettings({
-                      ...homeSettings,
-                      customHeroHeadline: {
-                        ...ensureLocObj(homeSettings.customHeroHeadline),
-                        en: e.target.value,
-                      },
-                    })
-                  }
-                  placeholder="Software Engineer & Industrial Automation Architect..."
-                  className="w-full px-3 py-2 text-xs rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)]"
-                />
-              </div>
-
-              <div>
-                <label className="text-xs font-semibold text-[var(--hub-text-muted)] block mb-1">
-                  {L("Custom Hero Headline (Arabic)", "عنوان البداية المخصص (عربي)", lang)}
-                </label>
-                <input
-                  type="text"
-                  dir="rtl"
-                  value={ensureLocObj(homeSettings.customHeroHeadline).ar}
-                  onChange={(e) =>
-                    setHomeSettings({
-                      ...homeSettings,
-                      customHeroHeadline: {
-                        ...ensureLocObj(homeSettings.customHeroHeadline),
-                        ar: e.target.value,
-                      },
-                    })
-                  }
-                  placeholder="مهندس برمجيات ومعماري أنظمة أتمتة..."
-                  className="w-full px-3 py-2 text-xs rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)]"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="text-xs font-semibold text-[var(--hub-text-muted)] block mb-1">
-                    {L("Location Badge", "شارة الموقع الجغرافي", lang)}
-                  </label>
-                  <input
-                    type="text"
-                    value={homeSettings.customLocationBadge || ""}
-                    onChange={(e) =>
-                      setHomeSettings({ ...homeSettings, customLocationBadge: e.target.value })
-                    }
-                    placeholder="Egypt · Suefco"
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)]"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="text-xs font-semibold text-[var(--hub-text-muted)] block mb-1">
-                  {L("Custom Hero Subtitle (English / Arabic)", "المقدمة التوضيحية", lang)}
-                </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <textarea
-                    rows={2}
-                    value={ensureLocObj(homeSettings.customHeroSubtitle).en}
-                    onChange={(e) =>
-                      setHomeSettings({
-                        ...homeSettings,
-                        customHeroSubtitle: {
-                          ...ensureLocObj(homeSettings.customHeroSubtitle),
-                          en: e.target.value,
-                        },
-                      })
-                    }
-                    placeholder="English subtitle..."
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)]"
-                  />
-                  <textarea
-                    rows={2}
-                    dir="rtl"
-                    value={ensureLocObj(homeSettings.customHeroSubtitle).ar}
-                    onChange={(e) =>
-                      setHomeSettings({
-                        ...homeSettings,
-                        customHeroSubtitle: {
-                          ...ensureLocObj(homeSettings.customHeroSubtitle),
-                          ar: e.target.value,
-                        },
-                      })
-                    }
-                    placeholder="المقدمة التوضيحية بالعربية..."
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)]"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Section Visibility & Ordering */}
-          <div className="hub-card p-6 space-y-4">
-            <h3 className="text-base font-bold flex items-center gap-2 border-b border-[var(--hub-border)] pb-3">
-              <Layout className="w-4 h-4 text-[var(--hub-accent)]" />
-              <span>{L("Home Page Section Ordering & Toggles", "ترتيب الأقسام والتفعيل في الرئيسية", lang)}</span>
-            </h3>
-
-            {/* Visibility Checkboxes */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-              <label className="flex items-center gap-2.5 p-3 rounded-lg border border-[var(--hub-border)] hub-subtle cursor-pointer text-xs">
-                <input
-                  type="checkbox"
-                  checked={homeSettings.showLatestArticles !== false}
-                  onChange={(e) => {
-                    const next = { ...homeSettings, showLatestArticles: e.target.checked };
-                    setHomeSettings(next);
-                    saveHomePageLayoutSettings(next);
-                  }}
-                  className="w-4 h-4 rounded text-[var(--hub-accent)]"
-                />
-                <span className="font-semibold">{L("Latest Journal Articles", "أحدث المقالات", lang)}</span>
-              </label>
-
-              <label className="flex items-center gap-2.5 p-3 rounded-lg border border-[var(--hub-border)] hub-subtle cursor-pointer text-xs">
-                <input
-                  type="checkbox"
-                  checked={homeSettings.showWorkingNow !== false}
-                  onChange={(e) => {
-                    const next = { ...homeSettings, showWorkingNow: e.target.checked };
-                    setHomeSettings(next);
-                    saveHomePageLayoutSettings(next);
-                  }}
-                  className="w-4 h-4 rounded text-[var(--hub-accent)]"
-                />
-                <span className="font-semibold">{L("What I'm Working On Now", "ما أعمل عليه الآن", lang)}</span>
-              </label>
-
-              <label className="flex items-center gap-2.5 p-3 rounded-lg border border-[var(--hub-border)] hub-subtle cursor-pointer text-xs">
-                <input
-                  type="checkbox"
-                  checked={homeSettings.showFeaturedProjects !== false}
-                  onChange={(e) => {
-                    const next = { ...homeSettings, showFeaturedProjects: e.target.checked };
-                    setHomeSettings(next);
-                    saveHomePageLayoutSettings(next);
-                  }}
-                  className="w-4 h-4 rounded text-[var(--hub-accent)]"
-                />
-                <span className="font-semibold">{L("Featured Projects Grid", "المشاريع المميزة", lang)}</span>
-              </label>
-
-              <label className="flex items-center gap-2.5 p-3 rounded-lg border border-[var(--hub-border)] hub-subtle cursor-pointer text-xs">
-                <input
-                  type="checkbox"
-                  checked={homeSettings.showGitHubActivity !== false}
-                  onChange={(e) => {
-                    const next = { ...homeSettings, showGitHubActivity: e.target.checked };
-                    setHomeSettings(next);
-                    saveHomePageLayoutSettings(next);
-                  }}
-                  className="w-4 h-4 rounded text-[var(--hub-accent)]"
-                />
-                <span className="font-semibold">{L("GitHub Stats & Activity", "إحصائيات ونشاط GitHub", lang)}</span>
-              </label>
-
-              <label className="flex items-center gap-2.5 p-3 rounded-lg border border-[var(--hub-border)] hub-subtle cursor-pointer text-xs">
-                <input
-                  type="checkbox"
-                  checked={homeSettings.showBioCard !== false}
-                  onChange={(e) => {
-                    const next = { ...homeSettings, showBioCard: e.target.checked };
-                    setHomeSettings(next);
-                    saveHomePageLayoutSettings(next);
-                  }}
-                  className="w-4 h-4 rounded text-[var(--hub-accent)]"
-                />
-                <span className="font-semibold">{L("Technical Focus & Achievements", "الاهتمامات والإنجازات", lang)}</span>
-              </label>
-            </div>
-
-            {/* Re-ordering List */}
-            <div className="pt-2 space-y-2">
-              <span className="text-xs font-semibold text-[var(--hub-text-muted)]">
-                {L("Reorder Sections on Home Page:", "إعادة ترتيب أقسام الصفحة الرئيسية:", lang)}
-              </span>
-              <div className="space-y-2 max-w-md">
-                {homeSettings.sectionOrder.map((sec, idx) => (
-                  <div
-                    key={sec}
-                    className="flex items-center justify-between p-2.5 rounded-lg border border-[var(--hub-border)] hub-subtle text-xs"
-                  >
-                    <div className="flex items-center gap-2 font-mono">
-                      <span className="text-[var(--hub-text-muted)]">#{idx + 1}</span>
-                      <span className="font-bold">{sec}</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => handleMoveHomeSection(idx, "up")}
-                        disabled={idx === 0}
-                        className="p-1 rounded hover:bg-[var(--hub-bg)] text-[var(--hub-text-muted)] disabled:opacity-30"
-                      >
-                        <ArrowUp className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleMoveHomeSection(idx, "down")}
-                        disabled={idx === homeSettings.sectionOrder.length - 1}
-                        className="p-1 rounded hover:bg-[var(--hub-bg)] text-[var(--hub-text-muted)] disabled:opacity-30"
-                      >
-                        <ArrowDown className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
+            {/* Unified Page Target Dropdown */}
+            <select
+              aria-label={L("Select page to edit", "اختر الصفحة للتعديل", lang)}
+              data-testid="studio-page-selector"
+              value={
+                target.type === "home"
+                  ? "existing:home"
+                  : target.type === "existing"
+                  ? `existing:${target.pageId}`
+                  : `custom:${target.id}`
+              }
+              onChange={(e) => {
+                const v = e.target.value;
+                setSelectedBlockId("root");
+                if (v === "existing:home") {
+                  setTarget({ type: "home" });
+                } else if (v.startsWith("existing:")) {
+                  setTarget({ type: "existing", pageId: v.replace("existing:", "") as ExistingPageId });
+                } else if (v.startsWith("custom:")) {
+                  setTarget({ type: "custom", id: v.replace("custom:", "") });
+                }
+              }}
+              className="px-3 py-1.5 rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)] text-xs font-semibold min-w-[240px]"
+            >
+              <optgroup label={L("Existing Site Pages (Editable + Unique IDs)", "صفحات الموقع الحالية", lang)}>
+                <option value="existing:home">
+                  Home Page — id?{homeSettings.uniqueId || "1000"}
+                </option>
+                {EXISTING_PAGE_META.map((m) => {
+                  const cfg = existingConfigs.find((c) => c.pageId === m.id);
+                  return (
+                    <option key={m.id} value={`existing:${m.id}`}>
+                      {loc(m.label, lang)} — id?{cfg?.uniqueId || "1001"}
+                    </option>
+                  );
+                })}
+              </optgroup>
+              <optgroup label={L("Custom Modular Pages", "الصفحات المعيارية المخصصة", lang)}>
+                {customPages.map((cp) => (
+                  <option key={cp.id} value={`custom:${cp.id}`}>
+                    id?{cp.id} — {loc(cp.title, lang)} ({cp.blocks.length} blocks)
+                  </option>
                 ))}
-              </div>
-            </div>
+              </optgroup>
+            </select>
 
-            {/* Additional Modular Blocks for Home */}
-            <div className="pt-4 border-t border-[var(--hub-border)] space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-[var(--hub-text-muted)]">
-                  {L("Additional Blocks on Home Page:", "مكونات إضافية في الصفحة الرئيسية:", lang)}
-                </span>
-                <div className="flex flex-wrap gap-1">
-                  {(["features", "survey_embed", "stats", "faq", "cta", "text"] as PageBlockKind[]).map((kind) => (
-                    <button
-                      key={kind}
-                      type="button"
-                      onClick={() => handleAddHomeBlock(kind)}
-                      className="px-2 py-1 text-[11px] rounded border border-[var(--hub-border)] hover:bg-[var(--hub-subtle)]"
-                    >
-                      + {kind}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {(homeSettings.additionalBlocks || []).length > 0 && (
-                <div className="space-y-2">
-                  {(homeSettings.additionalBlocks || []).map((b) => (
-                    <div
-                      key={b.id}
-                      className="flex items-center justify-between p-3 rounded-lg border border-[var(--hub-border)] hub-subtle text-xs"
-                    >
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-[var(--hub-accent)] font-bold">{b.kind}</span>
-                        <span className="text-[var(--hub-text-muted)]">{b.id}</span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveHomeBlock(b.id)}
-                        className="p-1 text-red-500 hover:bg-red-500/10 rounded"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Save Button */}
-            <div className="pt-4 border-t border-[var(--hub-border)] flex items-center justify-between">
-              {homeSaveSuccess && (
-                <span className="text-xs text-emerald-600 dark:text-emerald-400 flex items-center gap-1 font-semibold">
-                  <CheckCircle2 className="w-4 h-4" />
-                  {L("Home page layout saved cleanly!", "تم حفظ تخطيط الرئيسية بنجاح!", lang)}
-                </span>
-              )}
-              <div className="ml-auto">
-                <ActionButton
-                  type="button"
-                  variant="primary"
-                  onClick={handleSaveHome}
-                  loadingText={L("Saving...", "جاري الحفظ...", lang)}
-                >
-                  {L("Save Home Settings", "حفظ إعدادات الرئيسية", lang)}
-                </ActionButton>
-              </div>
-            </div>
+            <span className="text-xs font-mono text-[var(--hub-secondary)] font-semibold whitespace-nowrap">
+              {activePublicHref}
+            </span>
           </div>
-        </div>
-      )}
 
-      {/* SECTION 2: CUSTOM MODULAR PAGES (UNIQUE IDs) */}
-      {activeSection === "pages" && (
-        <div className="space-y-6">
-          {/* Custom Pages Selector */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2">
-              {customPages.map((cp) => (
-                <button
-                  key={cp.id}
-                  type="button"
-                  onClick={() => setSelectedPageId(cp.id)}
-                  className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-medium transition-all ${
-                    selectedPageId === cp.id
-                      ? "bg-[var(--hub-accent)] text-white border-[var(--hub-accent)]"
-                      : "border-[var(--hub-border)] hover:bg-[var(--hub-subtle)]"
-                  }`}
-                >
-                  <span className="font-mono font-bold">id?{cp.id}</span>
-                  <span className="max-w-[140px] truncate">{loc(cp.title, lang)}</span>
-                </button>
-              ))}
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Elementor Undo / Redo */}
+            <div className="inline-flex items-center rounded-lg border border-[var(--hub-border)] p-0.5 hub-subtle">
+              <button
+                type="button"
+                data-testid="studio-undo-btn"
+                onClick={handleUndo}
+                disabled={history.past.length === 0}
+                title={L("Undo (Ctrl+Z)", "تراجع", lang)}
+                aria-label={L("Undo", "تراجع", lang)}
+                className="p-1.5 rounded cursor-pointer disabled:opacity-35 hover:bg-[var(--hub-bg)]"
+              >
+                <Undo2 className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                data-testid="studio-redo-btn"
+                onClick={handleRedo}
+                disabled={history.future.length === 0}
+                title={L("Redo (Ctrl+Shift+Z)", "إعادة", lang)}
+                aria-label={L("Redo", "إعادة", lang)}
+                className="p-1.5 rounded cursor-pointer disabled:opacity-35 hover:bg-[var(--hub-bg)]"
+              >
+                <Redo2 className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            {/* Viewport Width Switcher */}
+            <div className="inline-flex items-center rounded-lg border border-[var(--hub-border)] p-0.5 hub-subtle">
+              <button
+                type="button"
+                onClick={() => setViewport("desktop")}
+                title="Desktop Preview"
+                className={`p-1.5 rounded cursor-pointer ${
+                  viewport === "desktop" ? "bg-[var(--hub-bg)] text-[var(--hub-accent)]" : "text-[var(--hub-text-muted)]"
+                }`}
+              >
+                <Monitor className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewport("tablet")}
+                title="Tablet Preview (768px)"
+                className={`p-1.5 rounded cursor-pointer ${
+                  viewport === "tablet" ? "bg-[var(--hub-bg)] text-[var(--hub-accent)]" : "text-[var(--hub-text-muted)]"
+                }`}
+              >
+                <Tablet className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewport("mobile")}
+                title="Mobile Preview (390px)"
+                className={`p-1.5 rounded cursor-pointer ${
+                  viewport === "mobile" ? "bg-[var(--hub-bg)] text-[var(--hub-accent)]" : "text-[var(--hub-text-muted)]"
+                }`}
+              >
+                <Smartphone className="w-3.5 h-3.5" />
+              </button>
             </div>
 
             <button
               type="button"
-              onClick={handleCreateNewPage}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--hub-accent)] text-white text-xs font-semibold hover:opacity-90"
+              onClick={() => setStudioMode((m) => (m === "split" ? "preview" : "split"))}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--hub-border)] text-xs font-medium hover:bg-[var(--hub-subtle)] whitespace-nowrap cursor-pointer"
             >
-              <Plus className="w-4 h-4" />
-              <span>{L("New Modular Page", "صفحة معيارية جديدة", lang)}</span>
+              {studioMode === "split" ? <Maximize2 className="w-3.5 h-3.5" /> : <Columns3 className="w-3.5 h-3.5" />}
+              <span>
+                {studioMode === "split"
+                  ? L("Full Preview", "معاينة كاملة", lang)
+                  : L("Split Studio", "وضع الاستوديو", lang)}
+              </span>
             </button>
+
+            <button
+              type="button"
+              data-testid="studio-new-page-btn"
+              onClick={() => setShowNewPageDrawer((v) => !v)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--hub-primary)] text-[var(--hub-bg)] text-xs font-semibold hover:opacity-90 whitespace-nowrap cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>{L("New Page", "صفحة جديدة", lang)}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleCopyIdLink}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--hub-border)] text-xs font-medium hover:bg-[var(--hub-subtle)] whitespace-nowrap cursor-pointer"
+            >
+              {copiedId === activeUniqueId ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+              <span>{copiedId === activeUniqueId ? L("Copied", "تم النسخ", lang) : L("Copy ID URL", "نسخ الرابط", lang)}</span>
+            </button>
+
+            <a
+              href={activePublicHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--hub-border)] text-xs font-medium hover:text-[var(--hub-secondary)] whitespace-nowrap"
+            >
+              <span>{L("Open Live", "فتح مباشر", lang)}</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
+
+            <button
+              type="button"
+              onClick={handleExportJson}
+              title={L("Export page JSON", "تصدير JSON", lang)}
+              className="p-1.5 rounded-lg border border-[var(--hub-border)] hover:bg-[var(--hub-subtle)] cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" />
+            </button>
+            <input
+              ref={importInputRef}
+              type="file"
+              accept="application/json"
+              onChange={handleImportJson}
+              className="hidden"
+            />
+            <button
+              type="button"
+              onClick={() => importInputRef.current?.click()}
+              title={L("Import page JSON", "استيراد JSON", lang)}
+              className="p-1.5 rounded-lg border border-[var(--hub-border)] hover:bg-[var(--hub-subtle)] cursor-pointer"
+            >
+              <Upload className="w-3.5 h-3.5" />
+            </button>
+
+            <ActionButton
+              type="button"
+              variant="primary"
+              size="sm"
+              onClick={handleSaveCurrentTarget}
+              loadingText={L("Saving...", "حفظ...", lang)}
+            >
+              {L("Save Page", "حفظ الصفحة", lang)}
+            </ActionButton>
           </div>
+        </div>
 
-          {selectedPage && (
-            <div className="hub-card p-6 space-y-6">
-              {/* Header Bar */}
-              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--hub-border)] pb-4">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded font-mono text-xs font-bold bg-[var(--hub-accent)]/10 text-[var(--hub-accent)] border border-[var(--hub-accent)]/20">
-                      (id?{selectedPage.id})
-                    </span>
-                    <span className="text-xs text-[var(--hub-text-muted)] font-mono">
-                      #{selectedPage.slug}
-                    </span>
-                    <span className="text-[10px] px-2 py-0.5 rounded font-semibold uppercase bg-emerald-500/10 text-emerald-600">
-                      {selectedPage.status}
-                    </span>
-                  </div>
-                  <h3 className="text-lg font-bold">{loc(selectedPage.title, lang)}</h3>
+        {saveBanner && (
+          <div className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1.5">
+            <CheckCircle2 className="w-3.5 h-3.5" />
+            <span>{saveBanner}</span>
+          </div>
+        )}
+
+        {/* NEW PAGE TEMPLATE PICKER DRAWER */}
+        {showNewPageDrawer && (
+          <div
+            data-testid="studio-template-drawer"
+            className="pt-3 border-t border-[var(--hub-border)] space-y-3"
+          >
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--hub-text-muted)]">
+                  {L("Create New Modular Page from Template", "إنشاء صفحة معيارية من قالب احترافي", lang)}
+                </h3>
+              </div>
+              <div className="flex items-center gap-2">
+                <label className="text-xs font-semibold text-[var(--hub-text-muted)] whitespace-nowrap">
+                  {L("Unique ID:", "المعرف الفريد:", lang)}
+                </label>
+                <input
+                  type="text"
+                  dir="ltr"
+                  data-testid="new-page-unique-id-input"
+                  value={newPageCustomId}
+                  onChange={(e) => setNewPageCustomId(e.target.value.replace(/\s+/g, ""))}
+                  placeholder="13456"
+                  className="w-28 px-2.5 py-1 text-xs font-mono font-bold rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)]"
+                />
+                <ActionButton type="button" variant="primary" size="sm" onClick={handleCreateFromTemplate}>
+                  {L("Create #(id?" + (newPageCustomId || "13456") + ")", "إنشاء الصفحة", lang)}
+                </ActionButton>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+              {PAGE_TEMPLATES.map((tpl) => {
+                const active = newPageTemplate === tpl.id;
+                return (
+                  <button
+                    key={tpl.id}
+                    type="button"
+                    onClick={() => setNewPageTemplate(tpl.id)}
+                    className={`text-start p-3 rounded-xl border transition-colors cursor-pointer space-y-1 ${
+                      active
+                        ? "border-[var(--hub-secondary)] bg-[var(--hub-secondary)]/10"
+                        : "border-[var(--hub-border)] hub-subtle hover:border-[var(--hub-secondary)]/60"
+                    }`}
+                  >
+                    <div className="text-xs font-bold">{loc(tpl.name, lang)}</div>
+                    <p className="text-[11px] text-[var(--hub-text-muted)] leading-snug">
+                      {loc(tpl.description, lang)}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* 3-PANE WORKSPACE */}
+      <div
+        className={
+          studioMode === "split"
+            ? "grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)] xl:grid-cols-[260px_minmax(0,1fr)_350px] gap-4 items-start"
+            : "space-y-4"
+        }
+      >
+        {/* LEFT PANE: ELEMENTOR WIDGETS & NAVIGATOR DOCK */}
+        {studioMode === "split" && (
+          <aside className="hub-card p-3.5 space-y-3" data-testid="studio-outline-pane">
+            {/* 2-Tab Elementor Left Switcher */}
+            <div className="grid grid-cols-2 gap-1 p-1 rounded-lg border border-[var(--hub-border)] hub-subtle">
+              <button
+                type="button"
+                data-testid="studio-left-tab-widgets"
+                onClick={() => setLeftTab("widgets")}
+                className={`px-2 py-1.5 rounded-md text-xs font-semibold inline-flex items-center justify-center gap-1 cursor-pointer ${
+                  leftTab === "widgets"
+                    ? "bg-[var(--hub-bg)] text-[var(--hub-accent)] shadow-xs"
+                    : "text-[var(--hub-text-muted)]"
+                }`}
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>{L("Widgets", "الأدوات", lang)}</span>
+              </button>
+              <button
+                type="button"
+                data-testid="studio-left-tab-navigator"
+                onClick={() => setLeftTab("navigator")}
+                className={`px-2 py-1.5 rounded-md text-xs font-semibold inline-flex items-center justify-center gap-1 cursor-pointer ${
+                  leftTab === "navigator"
+                    ? "bg-[var(--hub-bg)] text-[var(--hub-accent)] shadow-xs"
+                    : "text-[var(--hub-text-muted)]"
+                }`}
+              >
+                <Layers className="w-3.5 h-3.5" />
+                <span>{L("Navigator", "الهيكل", lang)}</span>
+              </button>
+            </div>
+
+            {leftTab === "widgets" ? (
+              <div className="space-y-3" data-testid="studio-widgets-drawer">
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-[var(--hub-text-muted)] absolute start-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={blockSearch}
+                    onChange={(e) => setBlockSearch(e.target.value)}
+                    placeholder={L("Search 17 widgets...", "ابحث بين ١٧ أداة...", lang)}
+                    aria-label={L("Search widgets", "البحث في الأدوات", lang)}
+                    className="w-full ps-8 pe-2.5 py-1.5 text-xs rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)]"
+                  />
                 </div>
+                <p className="text-[10px] text-[var(--hub-text-muted)] leading-snug">
+                  {L("Click or drag any widget onto the canvas.", "انقر أو اسحب أي أداة إلى لوحة التصميم.", lang)}
+                </p>
 
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="space-y-3 max-h-[60vh] overflow-y-auto pe-1">
+                  {BLOCK_CATALOG.map((grp) => {
+                    const q = blockSearch.trim().toLowerCase();
+                    const filtered = q
+                      ? grp.items.filter(
+                          (item) =>
+                            item.kind.toLowerCase().includes(q) ||
+                            ensureLocObj(item.label).en.toLowerCase().includes(q) ||
+                            ensureLocObj(item.label).ar.toLowerCase().includes(q) ||
+                            ensureLocObj(item.desc).en.toLowerCase().includes(q)
+                        )
+                      : grp.items;
+                    if (filtered.length === 0) return null;
+                    return (
+                      <div key={ensureLocObj(grp.group).en} className="space-y-1.5">
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--hub-text-muted)]">
+                          {loc(grp.group, lang)}
+                        </div>
+                        <div className="grid grid-cols-2 gap-1.5">
+                          {filtered.map((item) => (
+                            <button
+                              key={item.kind}
+                              type="button"
+                              draggable
+                              data-testid={`add-block-${item.kind}`}
+                              onDragStart={() => setDragState({ kind: "new", widget: item.kind })}
+                              onDragEnd={() => {
+                                setDragState(null);
+                                setDropTargetIndex(null);
+                              }}
+                              onClick={() => handleAddBlock(item.kind)}
+                              className="text-start p-2 rounded-lg border border-[var(--hub-border)] hub-subtle hover:border-[var(--hub-secondary)] transition-colors cursor-grab active:cursor-grabbing space-y-0.5"
+                            >
+                              <div className="text-[11px] font-bold leading-tight">+ {loc(item.label, lang)}</div>
+                              <div className="text-[10px] text-[var(--hub-text-muted)] leading-tight line-clamp-2">
+                                {loc(item.desc, lang)}
+                              </div>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--hub-text-muted)]">
+                    {L("Layers Navigator", "شجرة المكونات", lang)}
+                  </span>
                   <button
                     type="button"
-                    onClick={() => handleCopyLink(selectedPage.id)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--hub-border)] text-xs font-medium hover:bg-[var(--hub-subtle)]"
-                    title="Copy direct link: #(id?1234)"
+                    data-testid="studio-add-block-toggle"
+                    onClick={() => setLeftTab("widgets")}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[var(--hub-secondary)] text-white text-[11px] font-semibold hover:opacity-90 whitespace-nowrap cursor-pointer"
                   >
-                    {copiedId === selectedPage.id ? (
-                      <>
-                        <Check className="w-3.5 h-3.5 text-emerald-500" />
-                        <span className="text-emerald-600 dark:text-emerald-400">{L("Copied!", "تم النسخ!", lang)}</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-3.5 h-3.5" />
-                        <span>{L("Copy ID Link", "نسخ الرابط", lang)}</span>
-                      </>
-                    )}
+                    <Plus className="w-3 h-3" />
+                    <span>{L("Add Block", "إضافة مكون", lang)}</span>
                   </button>
+                </div>
 
-                  <a
-                    href={`#(id?${selectedPage.id})`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--hub-subtle)] border border-[var(--hub-border)] text-xs font-medium hover:text-[var(--hub-accent)]"
-                  >
-                    <span>{L("Open Public Page", "معاينة الصفحة", lang)}</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
+                {/* Root Page Settings Row */}
+                <button
+                  type="button"
+                  onClick={() => setSelectedBlockId("root")}
+                  className={`w-full text-start px-3 py-2 rounded-lg border text-xs font-semibold flex items-center justify-between gap-2 cursor-pointer ${
+                    selectedBlockId === "root"
+                      ? "border-[var(--hub-secondary)] bg-[var(--hub-secondary)]/10 text-[var(--hub-secondary)]"
+                      : "border-[var(--hub-border)] hub-subtle"
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-1.5 truncate">
+                    <Settings2 className="w-3.5 h-3.5 shrink-0" />
+                    <span>{L("Page Root & ID", "إعدادات الصفحة والمعرف", lang)}</span>
+                  </span>
+                  <span className="font-mono text-[11px] opacity-80 shrink-0">id?{activeUniqueId}</span>
+                </button>
 
-                  {customPages.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={() => handleDeletePage(selectedPage.id)}
-                      className="p-1.5 rounded-lg text-red-500 hover:bg-red-500/10"
-                      title="Delete page"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                {/* Built-in Home Sections if editing Home */}
+                {target.type === "home" && (
+                  <div className="space-y-1.5 pt-2 border-t border-[var(--hub-border)]">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--hub-text-muted)] px-1">
+                      {L("Built-in Home Sections", "الأقسام الافتراضية للرئيسية", lang)}
+                    </div>
+                    {homeSettings.sectionOrder.map((sec, idx) => {
+                      const toggleKey =
+                        sec === "articles"
+                          ? "showLatestArticles"
+                          : sec === "working_now"
+                          ? "showWorkingNow"
+                          : sec === "projects"
+                          ? "showFeaturedProjects"
+                          : sec === "github"
+                          ? "showGitHubActivity"
+                          : null;
+                      const isVisible =
+                        toggleKey === null ? true : homeSettings[toggleKey] !== false;
+                      return (
+                        <div
+                          key={sec}
+                          className="flex items-center justify-between gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--hub-border)] text-xs"
+                        >
+                          <span className="font-mono text-[11px] font-semibold truncate">{sec}</span>
+                          <div className="flex items-center gap-0.5 shrink-0">
+                            {toggleKey && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const next = { ...homeSettings, [toggleKey]: !isVisible };
+                                  setHomeSettings(next);
+                                  saveHomePageLayoutSettings(next);
+                                }}
+                                className="p-1 rounded hover:bg-[var(--hub-subtle)] cursor-pointer"
+                                title="Toggle visibility"
+                              >
+                                {isVisible ? (
+                                  <Eye className="w-3 h-3 text-emerald-500" />
+                                ) : (
+                                  <EyeOff className="w-3 h-3 text-amber-500" />
+                                )}
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => handleMoveHomeBuiltInSection(idx, "up")}
+                              disabled={idx === 0}
+                              aria-label={L(`Move ${sec} up`, `نقل ${sec} للأعلى`, lang)}
+                              className="p-1 rounded hover:bg-[var(--hub-subtle)] disabled:opacity-30 cursor-pointer"
+                            >
+                              <ArrowUp className="w-3 h-3" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleMoveHomeBuiltInSection(idx, "down")}
+                              disabled={idx === homeSettings.sectionOrder.length - 1}
+                              aria-label={L(`Move ${sec} down`, `نقل ${sec} للأسفل`, lang)}
+                              className="p-1 rounded hover:bg-[var(--hub-subtle)] disabled:opacity-30 cursor-pointer"
+                            >
+                              <ArrowDown className="w-3 h-3" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* Modular Blocks Stack */}
+                <div className="space-y-1.5 pt-2 border-t border-[var(--hub-border)]">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--hub-text-muted)] px-1">
+                    {target.type === "custom"
+                      ? L(`Page Blocks (${activeBlocks.length})`, `مكونات الصفحة (${activeBlocks.length})`, lang)
+                      : L(`Added Modular Blocks (${activeBlocks.length})`, `المكونات المضافة (${activeBlocks.length})`, lang)}
+                  </div>
+
+                  {activeBlocks.length === 0 ? (
+                    <p className="text-[11px] text-[var(--hub-text-muted)] px-1 py-2">
+                      {L("No modular blocks added yet. Switch to Widgets tab.", "لا توجد مكونات مضافة بعد.", lang)}
+                    </p>
+                  ) : (
+                    activeBlocks.map((b, idx) => {
+                      const isActive = selectedBlockId === b.id;
+                      return (
+                        <div
+                          key={b.id}
+                          draggable
+                          onDragStart={() => setDragState({ kind: "block", index: idx })}
+                          onDragOver={(e) => e.preventDefault()}
+                          onDrop={(e) => {
+                            e.preventDefault();
+                            handleDropAt(idx);
+                          }}
+                          onClick={() => setSelectedBlockId(b.id)}
+                          className={`p-2 rounded-lg border text-xs transition-colors cursor-pointer space-y-1.5 ${
+                            isActive
+                              ? "border-[var(--hub-secondary)] bg-[var(--hub-secondary)]/10"
+                              : "border-[var(--hub-border)] hover:bg-[var(--hub-subtle)]"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-mono font-bold text-[11px] truncate inline-flex items-center gap-1">
+                              <GripVertical className="w-3 h-3 opacity-50 shrink-0" />
+                              <span>{idx + 1}. {b.kind}</span>
+                            </span>
+                            <div
+                              className="flex items-center gap-0.5 shrink-0"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <button
+                                type="button"
+                                onClick={() => handleToggleBlockVisibility(b.id)}
+                                title={L("Toggle visibility", "إظهار/إخفاء", lang)}
+                                className="p-1 rounded hover:bg-[var(--hub-bg)] cursor-pointer"
+                              >
+                                {b.visible === false ? (
+                                  <EyeOff className="w-3 h-3 text-amber-500" />
+                                ) : (
+                                  <Eye className="w-3 h-3 text-emerald-500" />
+                                )}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleMoveBlock(idx, "up")}
+                                disabled={idx === 0}
+                                className="p-1 rounded hover:bg-[var(--hub-bg)] disabled:opacity-30 cursor-pointer"
+                              >
+                                <ArrowUp className="w-3 h-3" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleMoveBlock(idx, "down")}
+                                disabled={idx === activeBlocks.length - 1}
+                                className="p-1 rounded hover:bg-[var(--hub-bg)] disabled:opacity-30 cursor-pointer"
+                              >
+                                <ArrowDown className="w-3 h-3" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDuplicateBlock(b)}
+                                title={L("Duplicate block", "تكرار المكون", lang)}
+                                className="p-1 rounded hover:bg-[var(--hub-bg)] cursor-pointer"
+                              >
+                                <Copy className="w-3 h-3" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveBlock(b.id)}
+                                title={L("Remove block", "حذف المكون", lang)}
+                                className="p-1 rounded text-red-500 hover:bg-red-500/10 cursor-pointer"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })
                   )}
                 </div>
+              </>
+            )}
+          </aside>
+        )}
+
+        {/* CENTER PANE: LIVE INTERACTIVE CANVAS + BLOCK DRAWER */}
+        <section className="space-y-4 min-w-0" data-testid="studio-canvas-pane">
+          {showAddBlockDrawer && (
+            <div className="hub-card p-4 space-y-3" data-testid="studio-block-catalog">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--hub-text-muted)] flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-[var(--hub-secondary)]" />
+                  <span>{L("Insert Elementor Section Block (17 Widgets)", "إدراج أداة معيارية (١٧ أداة)", lang)}</span>
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setShowAddBlockDrawer(false)}
+                  className="text-xs text-[var(--hub-text-muted)] hover:underline cursor-pointer"
+                >
+                  {L("Close", "إغلاق", lang)}
+                </button>
               </div>
-
-              {/* Page Metadata (Unique ID, Slug, Titles) */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 border-b border-[var(--hub-border)] pb-4">
-                <div>
-                  <label className="text-xs font-semibold text-[var(--hub-text-muted)] block mb-1">
-                    {L("Unique Page ID (e.g. 1234)", "المعرف الفريد (مثل 1234)", lang)}
-                  </label>
-                  <input
-                    type="text"
-                    value={selectedPage.id}
-                    onChange={(e) =>
-                      handleUpdateSelectedPage({ ...selectedPage, id: e.target.value.trim() })
-                    }
-                    className="w-full px-3 py-2 text-xs font-mono font-bold rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)]"
-                  />
-                  <span className="text-[10px] text-[var(--hub-text-muted)] mt-1 block">
-                    {L("Accessed via: #(id?", "يتم الوصول عبر: #(id?", lang)}
-                    {selectedPage.id})
-                  </span>
-                </div>
-
-                <div>
-                  <label className="text-xs font-semibold text-[var(--hub-text-muted)] block mb-1">
-                    {L("Page Title (EN)", "عنوان الصفحة (إنجليزي)", lang)}
-                  </label>
-                  <input
-                    type="text"
-                    value={ensureLocObj(selectedPage.title).en}
-                    onChange={(e) =>
-                      handleUpdateSelectedPage({
-                        ...selectedPage,
-                        title: { ...ensureLocObj(selectedPage.title), en: e.target.value },
-                      })
-                    }
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)]"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-xs font-semibold text-[var(--hub-text-muted)] block mb-1">
-                    {L("Page Title (AR)", "عنوان الصفحة (عربي)", lang)}
-                  </label>
-                  <input
-                    type="text"
-                    dir="rtl"
-                    value={ensureLocObj(selectedPage.title).ar}
-                    onChange={(e) =>
-                      handleUpdateSelectedPage({
-                        ...selectedPage,
-                        title: { ...ensureLocObj(selectedPage.title), ar: e.target.value },
-                      })
-                    }
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)]"
-                  />
-                </div>
-              </div>
-
-              {/* Block Palette */}
-              <div className="space-y-2">
-                <span className="text-xs font-semibold text-[var(--hub-text-muted)]">
-                  {L("Add Modular Block to Page:", "إضافة مكون معياري للصفحة:", lang)}
-                </span>
-                <div className="flex flex-wrap gap-1.5">
-                  {(
-                    [
-                      { kind: "hero", label: "Hero Banner" },
-                      { kind: "features", label: "Features Grid" },
-                      { kind: "survey_embed", label: "Survey Form Embed" },
-                      { kind: "stats", label: "Stats Counters" },
-                      { kind: "faq", label: "FAQ Accordion" },
-                      { kind: "cta", label: "CTA Banner" },
-                      { kind: "text", label: "Rich Text" },
-                      { kind: "media", label: "Code / Media" },
-                    ] as { kind: PageBlockKind; label: string }[]
-                  ).map((b) => (
-                    <button
-                      key={b.kind}
-                      type="button"
-                      onClick={() => handleAddPageBlock(b.kind)}
-                      className="px-3 py-1.5 rounded-lg border border-[var(--hub-border)] text-xs hover:bg-[var(--hub-subtle)] hover:border-[var(--hub-accent)] transition-all"
-                    >
-                      + {b.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Blocks Editor List */}
-              <div className="space-y-4">
-                {selectedPage.blocks.map((block, idx) => (
-                  <div
-                    key={block.id}
-                    className="p-4 rounded-xl border border-[var(--hub-border)] hub-subtle space-y-3"
-                  >
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs text-[var(--hub-text-muted)]">
-                          #{idx + 1}
-                        </span>
-                        <span className="px-2 py-0.5 text-[10px] font-mono rounded bg-[var(--hub-accent)]/10 text-[var(--hub-accent)] font-bold uppercase">
-                          {block.kind}
-                        </span>
-                        <span className="text-xs font-mono text-[var(--hub-text-muted)]">
-                          {block.id}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => handleToggleBlockVisibility(block.id)}
-                          className="p-1 rounded hover:bg-[var(--hub-bg)] text-[var(--hub-text-muted)]"
-                          title="Toggle visibility"
-                        >
-                          {block.visible === false ? (
-                            <EyeOff className="w-3.5 h-3.5 text-amber-500" />
-                          ) : (
-                            <Eye className="w-3.5 h-3.5 text-emerald-500" />
-                          )}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleMovePageBlock(idx, "up")}
-                          disabled={idx === 0}
-                          className="p-1 rounded hover:bg-[var(--hub-bg)] text-[var(--hub-text-muted)] disabled:opacity-30"
-                        >
-                          <ArrowUp className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleMovePageBlock(idx, "down")}
-                          disabled={idx === selectedPage.blocks.length - 1}
-                          className="p-1 rounded hover:bg-[var(--hub-bg)] text-[var(--hub-text-muted)] disabled:opacity-30"
-                        >
-                          <ArrowDown className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleRemovePageBlock(block.id)}
-                          className="p-1 rounded hover:bg-red-500/10 text-red-500 ml-2"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
+              <div className="space-y-3">
+                {BLOCK_CATALOG.map((grp) => (
+                  <div key={ensureLocObj(grp.group).en} className="space-y-1.5">
+                    <div className="text-[11px] font-semibold text-[var(--hub-text-muted)]">
+                      {loc(grp.group, lang)}
                     </div>
-
-                    {/* Block-specific field editor */}
-                    <BlockContentEditor
-                      block={block}
-                      surveys={availableSurveys}
-                      lang={lang}
-                      onChange={(content) => {
-                        const nextBlocks = selectedPage.blocks.map((b) =>
-                          b.id === block.id ? { ...b, content } : b
-                        );
-                        handleUpdateSelectedPage({ ...selectedPage, blocks: nextBlocks });
-                      }}
-                    />
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      {grp.items.map((item) => (
+                        <button
+                          key={item.kind}
+                          type="button"
+                          onClick={() => handleAddBlock(item.kind)}
+                          className="text-start p-2.5 rounded-lg border border-[var(--hub-border)] hub-subtle hover:border-[var(--hub-secondary)] transition-colors cursor-pointer space-y-0.5"
+                        >
+                          <div className="text-xs font-bold">+ {loc(item.label, lang)}</div>
+                          <div className="text-[10px] text-[var(--hub-text-muted)] leading-tight">
+                            {loc(item.desc, lang)}
+                          </div>
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 ))}
               </div>
             </div>
           )}
-        </div>
-      )}
+
+          <div className={`${viewportWidthClass} rounded-2xl border border-[var(--hub-border)] bg-[var(--hub-bg)] p-4 sm:p-6 space-y-6 transition-all`}>
+            <div className="flex items-center justify-between text-[11px] font-mono text-[var(--hub-text-muted)] border-b border-[var(--hub-border)] pb-2">
+              <span>
+                {L("Live Canvas Preview", "معاينة حية للصفحة", lang)} · {viewport.toUpperCase()}
+              </span>
+              <span>{activePublicHref}</span>
+            </div>
+
+            {/* Summary Header Strip for Home / Existing Pages */}
+            {target.type === "home" && (
+              <div
+                onClick={() => setSelectedBlockId("root")}
+                className={`rounded-xl border p-5 space-y-2 cursor-pointer transition-colors ${
+                  selectedBlockId === "root"
+                    ? "border-[var(--hub-secondary)] bg-[var(--hub-secondary)]/5"
+                    : "border-[var(--hub-border)] hub-subtle"
+                }`}
+              >
+                <div className="text-xs font-mono text-[var(--hub-secondary)]">
+                  {homeSettings.customLocationBadge || "Egypt · Suefco"} · id?{homeSettings.uniqueId || "1000"}
+                </div>
+                <h3 className="font-display text-xl sm:text-2xl font-bold">
+                  {loc(homeSettings.customHeroHeadline, lang)}
+                </h3>
+                <p className="text-xs sm:text-sm text-[var(--hub-text-muted)]">
+                  {loc(homeSettings.customHeroSubtitle, lang)}
+                </p>
+                <div className="text-[11px] font-mono text-[var(--hub-text-muted)] pt-1">
+                  {L("Active Home Order:", "ترتيب الأقسام:", lang)} {homeSettings.sectionOrder.join(" → ")}
+                </div>
+              </div>
+            )}
+
+            {target.type === "existing" && activeExistingConfig && (
+              <div
+                onClick={() => setSelectedBlockId("root")}
+                className={`rounded-xl border p-5 space-y-1.5 cursor-pointer transition-colors ${
+                  selectedBlockId === "root"
+                    ? "border-[var(--hub-secondary)] bg-[var(--hub-secondary)]/5"
+                    : "border-[var(--hub-border)] hub-subtle"
+                }`}
+              >
+                <div className="text-xs font-mono text-[var(--hub-secondary)]">
+                  {(activeExistingConfig.customBadge && loc(activeExistingConfig.customBadge, lang)) ||
+                    `Existing Page: #/${activeExistingConfig.pageId} · id?${activeExistingConfig.uniqueId}`}
+                </div>
+                <h3 className="font-display text-xl font-bold">
+                  {(activeExistingConfig.customTitle && loc(activeExistingConfig.customTitle, lang)) ||
+                    loc(EXISTING_PAGE_META.find((m) => m.id === activeExistingConfig.pageId)?.label, lang)}
+                </h3>
+                {activeExistingConfig.customSubtitle && loc(activeExistingConfig.customSubtitle, lang) && (
+                  <p className="text-xs text-[var(--hub-text-muted)]">
+                    {loc(activeExistingConfig.customSubtitle, lang)}
+                  </p>
+                )}
+                <div className="text-[11px] font-mono text-[var(--hub-text-muted)] pt-1">
+                  {L("Added blocks placement:", "موضع المكونات المضافة:", lang)}{" "}
+                  {activeExistingConfig.blocksPosition || "bottom"}
+                </div>
+              </div>
+            )}
+
+            {/* Render Interactive Modular Blocks with Drag-Drop & Floating Elementor Actions */}
+            {activeBlocks.length === 0 ? (
+              <div
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setDropTargetIndex(0);
+                }}
+                onDragLeave={() => setDropTargetIndex(null)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  handleDropAt(0);
+                }}
+                className={`rounded-xl border border-dashed p-8 text-center space-y-2 transition-colors ${
+                  dropTargetIndex === 0
+                    ? "border-[var(--hub-secondary)] bg-[var(--hub-secondary)]/10"
+                    : "border-[var(--hub-border)]"
+                }`}
+              >
+                <p className="text-xs text-[var(--hub-text-muted)]">
+                  {L(
+                    "Drop any Elementor widget here or click below to insert your first section.",
+                    "اسحب أي أداة إلى هنا أو انقر لإضافة أول مكون.",
+                    lang
+                  )}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLeftTab("widgets");
+                    setShowAddBlockDrawer(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--hub-secondary)] text-white text-xs font-semibold cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>{L("Add First Block", "إضافة أول مكون", lang)}</span>
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {activeBlocks.map((b, idx) => {
+                  const isActive = selectedBlockId === b.id;
+                  return (
+                    <React.Fragment key={b.id}>
+                      {/* Compact Dropzone Separator */}
+                      <div
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          setDropTargetIndex(idx);
+                        }}
+                        onDragLeave={() => setDropTargetIndex(null)}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          handleDropAt(idx);
+                        }}
+                        className={`rounded-lg transition-all flex items-center justify-center ${
+                          dropTargetIndex === idx
+                            ? "h-10 border-2 border-dashed border-[var(--hub-secondary)] bg-[var(--hub-secondary)]/10 text-[var(--hub-secondary)] text-[11px] font-semibold"
+                            : "h-2 hover:h-6 group"
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setShowAddBlockDrawer(true)}
+                          className={`${
+                            dropTargetIndex === idx ? "inline-flex" : "hidden group-hover:inline-flex"
+                          } items-center gap-1 px-2.5 py-0.5 rounded bg-[var(--hub-secondary)] text-white text-[10px] font-semibold cursor-pointer`}
+                        >
+                          <Plus className="w-3 h-3" />
+                          <span>{L("Insert Block Here", "إدراج مكون هنا", lang)}</span>
+                        </button>
+                      </div>
+
+                      <div
+                        draggable
+                        onDragStart={() => setDragState({ kind: "block", index: idx })}
+                        onDragEnd={() => {
+                          setDragState(null);
+                          setDropTargetIndex(null);
+                        }}
+                        onClick={() => setSelectedBlockId(b.id)}
+                        className={`relative group rounded-xl border p-2 transition-all cursor-pointer ${
+                          isActive
+                            ? "border-[var(--hub-secondary)] ring-2 ring-[var(--hub-secondary)]/20"
+                            : "border-transparent hover:border-[var(--hub-border)]"
+                        } ${b.visible === false ? "opacity-45" : ""}`}
+                      >
+                        {/* Floating Elementor Block Quick Toolbar */}
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono text-[var(--hub-text-muted)] px-2 pb-1.5">
+                          <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--hub-text)]">
+                            <GripVertical className="w-3.5 h-3.5 opacity-60 cursor-grab" />
+                            <span>
+                              #{idx + 1} · {b.kind} {b.visible === false ? "(hidden)" : ""}
+                            </span>
+                          </span>
+                          <div
+                            className="inline-flex items-center gap-1"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => handleMoveBlock(idx, "up")}
+                              disabled={idx === 0}
+                              title={L("Move up", "للأعلى", lang)}
+                              className="p-1 rounded hover:bg-[var(--hub-subtle)] disabled:opacity-30 cursor-pointer"
+                            >
+                              <ArrowUp className="w-3 h-3" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleMoveBlock(idx, "down")}
+                              disabled={idx === activeBlocks.length - 1}
+                              title={L("Move down", "للأسفل", lang)}
+                              className="p-1 rounded hover:bg-[var(--hub-subtle)] disabled:opacity-30 cursor-pointer"
+                            >
+                              <ArrowDown className="w-3 h-3" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleCopyBlockStyle(b)}
+                              title={L("Copy Style", "نسخ المظهر", lang)}
+                              className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded hover:bg-[var(--hub-subtle)] cursor-pointer"
+                            >
+                              <Paintbrush className="w-3 h-3" />
+                              <span className="hidden sm:inline">{L("Copy Style", "نسخ", lang)}</span>
+                            </button>
+                            {copiedStyle && (
+                              <button
+                                type="button"
+                                onClick={() => handlePasteBlockStyle(b)}
+                                title={L("Paste Style", "لصق المظهر", lang)}
+                                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[var(--hub-secondary)] hover:bg-[var(--hub-subtle)] cursor-pointer"
+                              >
+                                <ClipboardPaste className="w-3 h-3" />
+                                <span className="hidden sm:inline">{L("Paste", "لصق", lang)}</span>
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => handleDuplicateBlock(b)}
+                              title={L("Duplicate", "تكرار", lang)}
+                              className="p-1 rounded hover:bg-[var(--hub-subtle)] cursor-pointer"
+                            >
+                              <Copy className="w-3 h-3" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleToggleBlockVisibility(b.id)}
+                              title={L("Toggle visibility", "إظهار/إخفاء", lang)}
+                              className="p-1 rounded hover:bg-[var(--hub-subtle)] cursor-pointer"
+                            >
+                              {b.visible === false ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveBlock(b.id)}
+                              title={L("Delete block", "حذف", lang)}
+                              className="p-1 rounded text-red-500 hover:bg-red-500/10 cursor-pointer"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          </div>
+                        </div>
+                        <RenderCustomPageBlock block={b} lang={lang} isPreview />
+                      </div>
+                    </React.Fragment>
+                  );
+                })}
+
+                {/* Bottom Dropzone */}
+                <div
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setDropTargetIndex(activeBlocks.length);
+                  }}
+                  onDragLeave={() => setDropTargetIndex(null)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    handleDropAt(activeBlocks.length);
+                  }}
+                  className={`rounded-xl border border-dashed py-3 text-center transition-colors ${
+                    dropTargetIndex === activeBlocks.length
+                      ? "border-[var(--hub-secondary)] bg-[var(--hub-secondary)]/10 text-[var(--hub-secondary)]"
+                      : "border-[var(--hub-border)] text-[var(--hub-text-muted)]"
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setShowAddBlockDrawer(true)}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold hover:text-[var(--hub-secondary)] cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>{L("Add Block or Drop Widget Here", "إضافة أو إسقاط أداة هنا", lang)}</span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* RIGHT PANE: CONTEXTUAL INSPECTOR */}
+        {studioMode === "split" && (
+          <aside className="hub-card p-4 space-y-4" data-testid="studio-inspector-pane">
+            {selectedBlock ? (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between border-b border-[var(--hub-border)] pb-2.5">
+                  <div>
+                    <div className="text-[10px] font-mono uppercase text-[var(--hub-secondary)] font-bold">
+                      {selectedBlock.kind} block
+                    </div>
+                    <div className="text-xs font-bold">{L("Block Inspector", "خصائص المكون", lang)}</div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedBlockId("root")}
+                    className="text-[11px] font-semibold text-[var(--hub-text-muted)] hover:text-[var(--hub-text)] cursor-pointer"
+                  >
+                    {L("← Page Root", "← إعدادات الصفحة", lang)}
+                  </button>
+                </div>
+
+                <PageBlockInspector
+                  block={selectedBlock}
+                  surveys={availableSurveys}
+                  lang={lang}
+                  onChangeBlock={handleUpdateBlock}
+                />
+              </div>
+            ) : (
+              <div className="space-y-4" data-testid="studio-root-inspector">
+                <div className="border-b border-[var(--hub-border)] pb-2.5">
+                  <div className="text-[10px] font-mono uppercase text-[var(--hub-secondary)] font-bold">
+                    {target.type === "custom"
+                      ? "Custom Modular Page"
+                      : target.type === "home"
+                      ? "Home Page"
+                      : `Existing Page (${target.pageId})`}
+                  </div>
+                  <div className="text-xs font-bold">
+                    {L("Page Root Settings & Unique ID", "إعدادات الصفحة والمعرف الفريد", lang)}
+                  </div>
+                </div>
+
+                {target.type === "home" && (
+                  <div className="space-y-3">
+                    <div>
+                      <label className="text-[11px] font-semibold text-[var(--hub-text-muted)] block mb-1">
+                        {L("Unique ID (accessible via #(id?...))", "المعرف الفريد", lang)}
+                      </label>
+                      <input
+                        type="text"
+                        dir="ltr"
+                        value={homeSettings.uniqueId || "1000"}
+                        onChange={(e) => {
+                          const next = { ...homeSettings, uniqueId: e.target.value.replace(/\s+/g, "") };
+                          setHomeSettings(next);
+                          saveHomePageLayoutSettings(next);
+                        }}
+                        className="w-full px-2.5 py-1.5 text-xs font-mono font-bold rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)]"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-semibold text-[var(--hub-text-muted)] block mb-1">
+                        {L("Hero Headline (EN / AR)", "عنوان البداية", lang)}
+                      </label>
+                      <div className="space-y-1.5">
+                        <input
+                          type="text"
+                          value={ensureLocObj(homeSettings.customHeroHeadline).en}
+                          onChange={(e) =>
+                            setHomeSettings({
+                              ...homeSettings,
+                              customHeroHeadline: {
+                                ...ensureLocObj(homeSettings.customHeroHeadline),
+                                en: e.target.value,
+                              },
+                            })
+                          }
+                          className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)]"
+                        />
+                        <input
+                          type="text"
+                          dir="rtl"
+                          value={ensureLocObj(homeSettings.customHeroHeadline).ar}
+                          onChange={(e) =>
+                            setHomeSettings({
+                              ...homeSettings,
+                              customHeroHeadline: {
+                                ...ensureLocObj(homeSettings.customHeroHeadline),
+                                ar: e.target.value,
+                              },
+                            })
+                          }
+                          className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)]"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-semibold text-[var(--hub-text-muted)] block mb-1">
+                        {L("Hero Subtitle (EN / AR)", "المقدمة التوضيحية", lang)}
+                      </label>
+                      <div className="space-y-1.5">
+                        <textarea
+                          rows={2}
+                          value={ensureLocObj(homeSettings.customHeroSubtitle).en}
+                          onChange={(e) =>
+                            setHomeSettings({
+                              ...homeSettings,
+                              customHeroSubtitle: {
+                                ...ensureLocObj(homeSettings.customHeroSubtitle),
+                                en: e.target.value,
+                              },
+                            })
+                          }
+                          className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)]"
+                        />
+                        <textarea
+                          rows={2}
+                          dir="rtl"
+                          value={ensureLocObj(homeSettings.customHeroSubtitle).ar}
+                          onChange={(e) =>
+                            setHomeSettings({
+                              ...homeSettings,
+                              customHeroSubtitle: {
+                                ...ensureLocObj(homeSettings.customHeroSubtitle),
+                                ar: e.target.value,
+                              },
+                            })
+                          }
+                          className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)]"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-semibold text-[var(--hub-text-muted)] block mb-1">
+                        {L("Location Metadata", "شارة الموقع", lang)}
+                      </label>
+                      <input
+                        type="text"
+                        value={homeSettings.customLocationBadge || ""}
+                        onChange={(e) =>
+                          setHomeSettings({ ...homeSettings, customLocationBadge: e.target.value })
+                        }
+                        className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)]"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-semibold text-[var(--hub-text-muted)] block mb-1">
+                        {L("Primary CTA Label (EN)", "زر الرئيسية الرئيسي", lang)}
+                      </label>
+                      <input
+                        type="text"
+                        value={ensureLocObj(homeSettings.primaryCtaText).en}
+                        onChange={(e) =>
+                          setHomeSettings({
+                            ...homeSettings,
+                            primaryCtaText: {
+                              ...ensureLocObj(homeSettings.primaryCtaText),
+                              en: e.target.value,
+                            },
+                          })
+                        }
+                        placeholder="Explore Projects"
+                        className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)]"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-semibold text-[var(--hub-text-muted)] block mb-1">
+                        {L("Primary CTA Link", "رابط الزر الرئيسي", lang)}
+                      </label>
+                      <input
+                        type="text"
+                        dir="ltr"
+                        value={homeSettings.primaryCtaHref || "#/projects"}
+                        onChange={(e) =>
+                          setHomeSettings({ ...homeSettings, primaryCtaHref: e.target.value })
+                        }
+                        className="w-full px-2.5 py-1.5 text-xs font-mono rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)]"
+                      />
+                    </div>
+                    <label className="inline-flex items-center gap-2 text-xs cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={homeSettings.showExploreCtas !== false}
+                        onChange={(e) =>
+                          setHomeSettings({ ...homeSettings, showExploreCtas: e.target.checked })
+                        }
+                      />
+                      <span>{L("Show Hero CTA Buttons", "إظهار أزرار المقدمة", lang)}</span>
+                    </label>
+                  </div>
+                )}
+
+                {target.type === "existing" && activeExistingConfig && (
+                  <div className="space-y-3">
+                    <div>
+                      <label className="text-[11px] font-semibold text-[var(--hub-text-muted)] block mb-1">
+                        {L("Unique ID (accessible via #(id?...))", "المعرف الفريد", lang)}
+                      </label>
+                      <input
+                        type="text"
+                        dir="ltr"
+                        value={activeExistingConfig.uniqueId}
+                        onChange={(e) => {
+                          const next = saveExistingPageConfig({
+                            ...activeExistingConfig,
+                            uniqueId: e.target.value.replace(/\s+/g, ""),
+                          });
+                          setExistingConfigs(next);
+                        }}
+                        className="w-full px-2.5 py-1.5 text-xs font-mono font-bold rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)]"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-semibold text-[var(--hub-text-muted)] block mb-1">
+                        {L("Additional Blocks Placement", "موضع المكونات المضافة", lang)}
+                      </label>
+                      <select
+                        value={activeExistingConfig.blocksPosition || "bottom"}
+                        onChange={(e) => {
+                          const next = saveExistingPageConfig({
+                            ...activeExistingConfig,
+                            blocksPosition: e.target.value as "top" | "bottom",
+                          });
+                          setExistingConfigs(next);
+                        }}
+                        className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)]"
+                      >
+                        <option value="top">{L("Top (Below Page Header)", "أعلى الصفحة", lang)}</option>
+                        <option value="bottom">{L("Bottom (After Core Content)", "أسفل الصفحة", lang)}</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-semibold text-[var(--hub-text-muted)] block mb-1">
+                        {L("Header Badge Override (optional)", "شارة مخصصة", lang)}
+                      </label>
+                      <input
+                        type="text"
+                        value={ensureLocObj(activeExistingConfig.customBadge).en}
+                        onChange={(e) => {
+                          const next = saveExistingPageConfig({
+                            ...activeExistingConfig,
+                            customBadge: {
+                              ...ensureLocObj(activeExistingConfig.customBadge),
+                              en: e.target.value,
+                            },
+                          });
+                          setExistingConfigs(next);
+                        }}
+                        placeholder="Leave blank for default"
+                        className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)]"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-semibold text-[var(--hub-text-muted)] block mb-1">
+                        {L("Title Override (EN / AR)", "تخصيص العنوان", lang)}
+                      </label>
+                      <div className="space-y-1.5">
+                        <input
+                          type="text"
+                          value={ensureLocObj(activeExistingConfig.customTitle).en}
+                          onChange={(e) => {
+                            const next = saveExistingPageConfig({
+                              ...activeExistingConfig,
+                              customTitle: {
+                                ...ensureLocObj(activeExistingConfig.customTitle),
+                                en: e.target.value,
+                              },
+                            });
+                            setExistingConfigs(next);
+                          }}
+                          placeholder="Custom English Title..."
+                          className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)]"
+                        />
+                        <input
+                          type="text"
+                          dir="rtl"
+                          value={ensureLocObj(activeExistingConfig.customTitle).ar}
+                          onChange={(e) => {
+                            const next = saveExistingPageConfig({
+                              ...activeExistingConfig,
+                              customTitle: {
+                                ...ensureLocObj(activeExistingConfig.customTitle),
+                                ar: e.target.value,
+                              },
+                            });
+                            setExistingConfigs(next);
+                          }}
+                          placeholder="عنوان مخصص بالعربية..."
+                          className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)]"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-semibold text-[var(--hub-text-muted)] block mb-1">
+                        {L("Subtitle Override (EN / AR)", "تخصيص الوصف", lang)}
+                      </label>
+                      <div className="space-y-1.5">
+                        <textarea
+                          rows={2}
+                          value={ensureLocObj(activeExistingConfig.customSubtitle).en}
+                          onChange={(e) => {
+                            const next = saveExistingPageConfig({
+                              ...activeExistingConfig,
+                              customSubtitle: {
+                                ...ensureLocObj(activeExistingConfig.customSubtitle),
+                                en: e.target.value,
+                              },
+                            });
+                            setExistingConfigs(next);
+                          }}
+                          placeholder="Custom English subtitle..."
+                          className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)]"
+                        />
+                        <textarea
+                          rows={2}
+                          dir="rtl"
+                          value={ensureLocObj(activeExistingConfig.customSubtitle).ar}
+                          onChange={(e) => {
+                            const next = saveExistingPageConfig({
+                              ...activeExistingConfig,
+                              customSubtitle: {
+                                ...ensureLocObj(activeExistingConfig.customSubtitle),
+                                ar: e.target.value,
+                              },
+                            });
+                            setExistingConfigs(next);
+                          }}
+                          placeholder="وصف مخصص بالعربية..."
+                          className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)]"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {target.type === "custom" && activeCustomPage && (
+                  <div className="space-y-3">
+                    <div>
+                      <label className="text-[11px] font-semibold text-[var(--hub-text-muted)] block mb-1">
+                        {L("Unique ID (e.g. 13456)", "المعرف الفريد", lang)}
+                      </label>
+                      <input
+                        type="text"
+                        dir="ltr"
+                        value={activeCustomPage.id}
+                        onChange={(e) => {
+                          const nextId = e.target.value.replace(/\s+/g, "");
+                          const next = saveCustomPage({ ...activeCustomPage, id: nextId });
+                          setCustomPages(next);
+                          if (nextId) setTarget({ type: "custom", id: nextId });
+                        }}
+                        className="w-full px-2.5 py-1.5 text-xs font-mono font-bold rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)]"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-semibold text-[var(--hub-text-muted)] block mb-1">
+                        {L("URL Slug", "الاسم اللطيف", lang)}
+                      </label>
+                      <input
+                        type="text"
+                        dir="ltr"
+                        value={activeCustomPage.slug}
+                        onChange={(e) =>
+                          setCustomPages(saveCustomPage({ ...activeCustomPage, slug: e.target.value.trim() }))
+                        }
+                        className="w-full px-2.5 py-1.5 text-xs font-mono rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)]"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-semibold text-[var(--hub-text-muted)] block mb-1">
+                        {L("Page Title (EN / AR)", "عنوان الصفحة", lang)}
+                      </label>
+                      <div className="space-y-1.5">
+                        <input
+                          type="text"
+                          value={ensureLocObj(activeCustomPage.title).en}
+                          onChange={(e) =>
+                            setCustomPages(
+                              saveCustomPage({
+                                ...activeCustomPage,
+                                title: { ...ensureLocObj(activeCustomPage.title), en: e.target.value },
+                              })
+                            )
+                          }
+                          className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)]"
+                        />
+                        <input
+                          type="text"
+                          dir="rtl"
+                          value={ensureLocObj(activeCustomPage.title).ar}
+                          onChange={(e) =>
+                            setCustomPages(
+                              saveCustomPage({
+                                ...activeCustomPage,
+                                title: { ...ensureLocObj(activeCustomPage.title), ar: e.target.value },
+                              })
+                            )
+                          }
+                          className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)]"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-semibold text-[var(--hub-text-muted)] block mb-1">
+                        {L("SEO Meta Description (EN / AR)", "الوصف التعريفي", lang)}
+                      </label>
+                      <div className="space-y-1.5">
+                        <textarea
+                          rows={2}
+                          value={ensureLocObj(activeCustomPage.description).en}
+                          onChange={(e) =>
+                            setCustomPages(
+                              saveCustomPage({
+                                ...activeCustomPage,
+                                description: {
+                                  ...ensureLocObj(activeCustomPage.description),
+                                  en: e.target.value,
+                                },
+                              })
+                            )
+                          }
+                          className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)]"
+                        />
+                        <textarea
+                          rows={2}
+                          dir="rtl"
+                          value={ensureLocObj(activeCustomPage.description).ar}
+                          onChange={(e) =>
+                            setCustomPages(
+                              saveCustomPage({
+                                ...activeCustomPage,
+                                description: {
+                                  ...ensureLocObj(activeCustomPage.description),
+                                  ar: e.target.value,
+                                },
+                              })
+                            )
+                          }
+                          className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)]"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-semibold text-[var(--hub-text-muted)] block mb-1">
+                        {L("Page OpenGraph Image URL (optional)", "صورة المشاركة للصفحة", lang)}
+                      </label>
+                      <input
+                        type="text"
+                        dir="ltr"
+                        value={activeCustomPage.ogImage || ""}
+                        onChange={(e) =>
+                          setCustomPages(saveCustomPage({ ...activeCustomPage, ogImage: e.target.value }))
+                        }
+                        placeholder="/og-cover.jpg"
+                        className="w-full px-2.5 py-1.5 text-xs font-mono rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)]"
+                      />
+                    </div>
+                    <div className="flex items-center justify-between gap-2 pt-1">
+                      <select
+                        value={activeCustomPage.status}
+                        onChange={(e) =>
+                          setCustomPages(
+                            saveCustomPage({
+                              ...activeCustomPage,
+                              status: e.target.value as "published" | "draft",
+                            })
+                          )
+                        }
+                        className="px-2.5 py-1.5 text-xs rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)]"
+                      >
+                        <option value="published">{L("Published", "منشور", lang)}</option>
+                        <option value="draft">{L("Draft", "مسودة", lang)}</option>
+                      </select>
+
+                      {customPages.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteCustomPage(activeCustomPage.id)}
+                          className="px-2.5 py-1.5 rounded-lg border border-red-500/40 text-red-600 text-xs font-semibold hover:bg-red-500/10 cursor-pointer"
+                        >
+                          {L("Delete Page", "حذف الصفحة", lang)}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </aside>
+        )}
+      </div>
     </div>
   );
-};
-
-function createEmptyBlock(kind: PageBlockKind, defaultSurveyId: string): PageBlock {
-  const id = `b_${kind}_${Date.now()}`;
-  switch (kind) {
-    case "hero":
-      return {
-        id,
-        kind,
-        visible: true,
-        content: {
-          headline: { en: "Dynamic Section Headline", ar: "عنوان القسم الديناميكي" },
-          subtitle: { en: "Explaining key engineering details.", ar: "توضيح التفاصيل الهندسية." },
-          primaryButtonText: { en: "Learn More", ar: "المزيد" },
-          primaryButtonHref: "#",
-        } as PageBlockHero,
-      };
-
-    case "features":
-      return {
-        id,
-        kind,
-        visible: true,
-        content: {
-          sectionTitle: { en: "Core Platform Features", ar: "أهم مميزات المنصة" },
-          columns: 3,
-          items: [
-            {
-              id: "f1",
-              title: { en: "Zero-Backend", ar: "بدون خادم" },
-              description: { en: "Pure client-side orchestration.", ar: "تنسيق متكامل في جانب العميل." },
-            },
-            {
-              id: "f2",
-              title: { en: "Encrypted PBKDF2", ar: "تشفير PBKDF2" },
-              description: { en: "Safe client credential hashing.", ar: "تشفير آمن لبيانات الاعتماد." },
-            },
-            {
-              id: "f3",
-              title: { en: "REST Synchronization", ar: "تزامن REST" },
-              description: { en: "Direct GitHub API commits.", ar: "حفظ مباشر إلى GitHub API." },
-            },
-          ],
-        } as PageBlockFeatures,
-      };
-
-    case "survey_embed":
-      return {
-        id,
-        kind,
-        visible: true,
-        content: {
-          surveyFormId: defaultSurveyId,
-          embedTitle: { en: "Direct Feedback Form", ar: "نموذج الملاحظات المباشر" },
-          embedDescription: { en: "Complete this survey directly.", ar: "أكمل هذا الاستبيان مباشرة." },
-        } as PageBlockSurveyEmbed,
-      };
-
-    case "stats":
-      return {
-        id,
-        kind,
-        visible: true,
-        content: {
-          items: [
-            { id: "s1", value: "99.9%", label: { en: "Uptime", ar: "الجاهزية" }, helper: "Client SPA" },
-            { id: "s2", value: "0ms", label: { en: "Backend Latency", ar: "زمن استجابة الخادم" }, helper: "IndexedDB" },
-            { id: "s3", value: "100%", label: { en: "Schema Compliant", ar: "مطابقة المخطط" }, helper: "JSON Schema" },
-            { id: "s4", value: "12+", label: { en: "Field Types", ar: "أنواع الحقول" }, helper: "Survey Engine" },
-          ],
-        } as PageBlockStats,
-      };
-
-    case "faq":
-      return {
-        id,
-        kind,
-        visible: true,
-        content: {
-          sectionTitle: { en: "Frequently Asked Questions", ar: "الأسئلة الشائعة" },
-          items: [
-            {
-              id: "q1",
-              question: { en: "How does the zero-backend architecture work?", ar: "كيف تعمل المعمارية بدون خادم؟" },
-              answer: { en: "Data is stored safely in client-side IndexedDB and synced directly to GitHub REST API.", ar: "يتم حفظ البيانات بأمان في المتصفح وتزامنها مع GitHub API." },
-            },
-          ],
-        } as PageBlockFaq,
-      };
-
-    case "cta":
-      return {
-        id,
-        kind,
-        visible: true,
-        content: {
-          title: { en: "Ready to Collaborate?", ar: "هل أنت مستعد للتعاون التقني؟" },
-          subtitle: { en: "Get in touch or review my latest engineering journals.", ar: "تواصل معي أو اطلع على أحدث المقالات الهندسية." },
-          buttonText: { en: "Explore Projects", ar: "استعراض المشاريع" },
-          buttonHref: "#/projects",
-        } as PageBlockCta,
-      };
-
-    case "text":
-      return {
-        id,
-        kind,
-        visible: true,
-        content: {
-          lead: { en: "Architectural Overview & Engineering Principles", ar: "نظرة معمارية ومبادئ هندسية" },
-          body: {
-            en: "Designed for high resilience, privacy, and full autonomy on GitHub Pages.",
-            ar: "مصمم لتحقيق أعلى درجات الاستقرار والخصوصية والاستقلالية التامة على GitHub Pages.",
-          },
-        } as PageBlockText,
-      };
-
-    case "media":
-      return {
-        id,
-        kind,
-        visible: true,
-        content: {
-          mediaType: "code",
-          codeLanguage: "typescript",
-          codeSnippet: `// High-performance client-side routing\nexport function resolveRoute(id: string) {\n  return \`#(id?\${id})\`;\n}`,
-          caption: { en: "Sample TypeScript implementation", ar: "نموذج كود TypeScript" },
-        } as PageBlockMedia,
-      };
-  }
-}
-
-const BlockContentEditor: React.FC<{
-  block: PageBlock;
-  surveys: any[];
-  lang: Lang;
-  onChange: (content: any) => void;
-}> = ({ block, surveys, lang, onChange }) => {
-  switch (block.kind) {
-    case "hero": {
-      const c = block.content as PageBlockHero;
-      return (
-        <div className="space-y-3 pt-1">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="text-[11px] text-[var(--hub-text-muted)] block mb-1">Headline (EN)</label>
-              <input
-                type="text"
-                value={ensureLocObj(c.headline).en}
-                onChange={(e) => onChange({ ...c, headline: { ...ensureLocObj(c.headline), en: e.target.value } })}
-                className="w-full px-2.5 py-1.5 text-xs rounded border border-[var(--hub-border)] bg-[var(--hub-bg)]"
-              />
-            </div>
-            <div>
-              <label className="text-[11px] text-[var(--hub-text-muted)] block mb-1">Headline (AR)</label>
-              <input
-                type="text"
-                dir="rtl"
-                value={ensureLocObj(c.headline).ar}
-                onChange={(e) => onChange({ ...c, headline: { ...ensureLocObj(c.headline), ar: e.target.value } })}
-                className="w-full px-2.5 py-1.5 text-xs rounded border border-[var(--hub-border)] bg-[var(--hub-bg)]"
-              />
-            </div>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="text-[11px] text-[var(--hub-text-muted)] block mb-1">Subtitle (EN)</label>
-              <input
-                type="text"
-                value={ensureLocObj(c.subtitle).en}
-                onChange={(e) => onChange({ ...c, subtitle: { ...ensureLocObj(c.subtitle), en: e.target.value } })}
-                className="w-full px-2.5 py-1.5 text-xs rounded border border-[var(--hub-border)] bg-[var(--hub-bg)]"
-              />
-            </div>
-            <div>
-              <label className="text-[11px] text-[var(--hub-text-muted)] block mb-1">Button Link Href</label>
-              <input
-                type="text"
-                value={c.primaryButtonHref || ""}
-                onChange={(e) => onChange({ ...c, primaryButtonHref: e.target.value })}
-                className="w-full px-2.5 py-1.5 text-xs rounded border border-[var(--hub-border)] bg-[var(--hub-bg)]"
-              />
-            </div>
-          </div>
-        </div>
-      );
-    }
-
-    case "survey_embed": {
-      const c = block.content as PageBlockSurveyEmbed;
-      return (
-        <div className="space-y-3 pt-1">
-          <div>
-            <label className="text-[11px] text-[var(--hub-text-muted)] block mb-1">
-              {L("Select Survey Form to Embed", "اختر الاستبيان المطلوب تضمينه", lang)}
-            </label>
-            <select
-              value={c.surveyFormId}
-              onChange={(e) => onChange({ ...c, surveyFormId: e.target.value })}
-              className="w-full px-2.5 py-1.5 text-xs rounded border border-[var(--hub-border)] bg-[var(--hub-bg)]"
-            >
-              {surveys.map((s) => (
-                <option key={s.id} value={s.id}>
-                  (id?{s.id}) — {loc(s.title, lang)}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-      );
-    }
-
-    case "cta": {
-      const c = block.content as PageBlockCta;
-      return (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-          <div>
-            <label className="text-[11px] text-[var(--hub-text-muted)] block mb-1">CTA Title</label>
-            <input
-              type="text"
-              value={ensureLocObj(c.title).en}
-              onChange={(e) => onChange({ ...c, title: { ...ensureLocObj(c.title), en: e.target.value } })}
-              className="w-full px-2.5 py-1.5 text-xs rounded border border-[var(--hub-border)] bg-[var(--hub-bg)]"
-            />
-          </div>
-          <div>
-            <label className="text-[11px] text-[var(--hub-text-muted)] block mb-1">Button Text</label>
-            <input
-              type="text"
-              value={ensureLocObj(c.buttonText).en}
-              onChange={(e) => onChange({ ...c, buttonText: { ...ensureLocObj(c.buttonText), en: e.target.value } })}
-              className="w-full px-2.5 py-1.5 text-xs rounded border border-[var(--hub-border)] bg-[var(--hub-bg)]"
-            />
-          </div>
-          <div>
-            <label className="text-[11px] text-[var(--hub-text-muted)] block mb-1">Button Link Href</label>
-            <input
-              type="text"
-              value={c.buttonHref}
-              onChange={(e) => onChange({ ...c, buttonHref: e.target.value })}
-              className="w-full px-2.5 py-1.5 text-xs rounded border border-[var(--hub-border)] bg-[var(--hub-bg)]"
-            />
-          </div>
-        </div>
-      );
-    }
-
-    case "media": {
-      const c = block.content as PageBlockMedia;
-      return (
-        <div className="space-y-3 pt-1">
-          <div>
-            <label className="text-[11px] text-[var(--hub-text-muted)] block mb-1">Code Snippet</label>
-            <textarea
-              rows={3}
-              value={c.codeSnippet || ""}
-              onChange={(e) => onChange({ ...c, codeSnippet: e.target.value })}
-              className="w-full px-2.5 py-1.5 text-xs font-mono rounded border border-[var(--hub-border)] bg-[var(--hub-bg)]"
-            />
-          </div>
-        </div>
-      );
-    }
-
-    case "text": {
-      const c = block.content as PageBlockText;
-      return (
-        <div className="space-y-3 pt-1">
-          <div>
-            <label className="text-[11px] text-[var(--hub-text-muted)] block mb-1">Text Body</label>
-            <textarea
-              rows={3}
-              value={ensureLocObj(c.body).en}
-              onChange={(e) => onChange({ ...c, body: { ...ensureLocObj(c.body), en: e.target.value } })}
-              className="w-full px-2.5 py-1.5 text-xs rounded border border-[var(--hub-border)] bg-[var(--hub-bg)]"
-            />
-          </div>
-        </div>
-      );
-    }
-
-    default:
-      return null;
-  }
 };

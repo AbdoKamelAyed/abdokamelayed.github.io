@@ -1,14 +1,29 @@
 import React, { useState } from "react";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Check, Copy } from "lucide-react";
 import type { HubDatasets, Lang } from "../types/hub";
 import { safeUrl } from "../utils/analytics";
-import { L, t } from "../utils/i18n";
+import { L, loc, t } from "../utils/i18n";
+import { getExistingPageConfig } from "../utils/pageBuilder";
+import { ExistingPageBlocksSection } from "./PublicCustomPageView";
 
 export const ContactPage: React.FC<{ data: HubDatasets; lang: Lang }> = ({ data, lang }) => {
   const c = data.profileSettings.contact;
+  const pageConfig = getExistingPageConfig("contact");
+  const badgeOverride = pageConfig.customBadge ? loc(pageConfig.customBadge, lang) : "";
+  const titleOverride = pageConfig.customTitle ? loc(pageConfig.customTitle, lang) : "";
+  const subtitleOverride = pageConfig.customSubtitle ? loc(pageConfig.customSubtitle, lang) : "";
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
   const [notice, setNotice] = useState("");
+  const [copiedEmail, setCopiedEmail] = useState(false);
+
+  const handleCopyEmail = () => {
+    if (!c.email || typeof navigator === "undefined" || !navigator.clipboard) return;
+    navigator.clipboard.writeText(c.email).then(() => {
+      setCopiedEmail(true);
+      window.setTimeout(() => setCopiedEmail(false), 2000);
+    });
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -34,17 +49,23 @@ export const ContactPage: React.FC<{ data: HubDatasets; lang: Lang }> = ({ data,
   return (
     <div className="space-y-10">
       <header className="border-b border-[var(--hub-border)] pb-6 space-y-2">
+        {badgeOverride && (
+          <div className="text-xs font-mono text-[var(--hub-secondary)]">{badgeOverride}</div>
+        )}
         <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight">
-          {t("contact.title", lang)}
+          {titleOverride || t("contact.title", lang)}
         </h1>
         <p className="text-base text-[var(--hub-text-muted)] max-w-3xl">
-          {L(
-            "Public channels and direct mailto message composer (static-host compatible).",
-            "قنوات التواصل العامة ونموذج المراسلة المباشر المتوافق مع الاستضافة الثابتة.",
-            lang
-          )}
+          {subtitleOverride ||
+            L(
+              "Public channels and direct mailto message composer (static-host compatible).",
+              "قنوات التواصل العامة ونموذج المراسلة المباشر المتوافق مع الاستضافة الثابتة.",
+              lang
+            )}
         </p>
       </header>
+
+      <ExistingPageBlocksSection pageId="contact" position="top" lang={lang} />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         <section className="lg:col-span-5 rounded-2xl border border-[var(--hub-border)] hub-surface p-6 space-y-4">
@@ -56,7 +77,7 @@ export const ContactPage: React.FC<{ data: HubDatasets; lang: Lang }> = ({ data,
                 href={safeUrl(c.github) || "https://github.com/AbdoKamelAyed"}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 hover:underline"
+                className="inline-flex items-center gap-1 text-[var(--hub-secondary)] hover:underline"
               >
                 <span>@AbdoKamelAyed</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
@@ -94,12 +115,32 @@ export const ContactPage: React.FC<{ data: HubDatasets; lang: Lang }> = ({ data,
                 </li>
               );
             })}
-            <li>
-              <span className="font-semibold">{L("Email", "البريد الإلكتروني", lang)}:</span>{" "}
+            <li className="flex flex-wrap items-center gap-2">
+              <span className="font-semibold">{L("Email", "البريد الإلكتروني", lang)}:</span>
               {c.email ? (
-                <a href={`mailto:${c.email}`} className="text-[var(--hub-secondary)] hover:underline">
-                  {c.email}
-                </a>
+                <>
+                  <a href={`mailto:${encodeURIComponent(c.email)}`} className="text-[var(--hub-secondary)] hover:underline break-all">
+                    {c.email}
+                  </a>
+                  <button
+                    type="button"
+                    data-testid="contact-copy-email-btn"
+                    onClick={handleCopyEmail}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-[var(--hub-border)] text-xs font-medium hover:border-[var(--hub-secondary)] cursor-pointer"
+                  >
+                    {copiedEmail ? (
+                      <>
+                        <Check className="w-3 h-3 text-emerald-500" />
+                        <span className="text-emerald-600 dark:text-emerald-400">{L("Copied", "تم النسخ", lang)}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3 h-3" />
+                        <span>{L("Copy", "نسخ", lang)}</span>
+                      </>
+                    )}
+                  </button>
+                </>
               ) : (
                 <span className="text-[var(--hub-text-muted)]">
                   {L("Not publicly listed", "غير مدرج للعامة", lang)}
@@ -148,6 +189,7 @@ export const ContactPage: React.FC<{ data: HubDatasets; lang: Lang }> = ({ data,
           {notice && <p className="text-xs text-[var(--hub-text-muted)]">{notice}</p>}
         </form>
       </div>
+      <ExistingPageBlocksSection pageId="contact" position="bottom" lang={lang} />
     </div>
   );
 };

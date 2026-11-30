@@ -233,6 +233,7 @@ function getSectionDisplayLabel(section: string, lang: Lang): string {
     knowledge: { en: "Knowledge", ar: "المعرفة" },
     about: { en: "About", ar: "عني" },
     contact: { en: "Contact", ar: "تواصل" },
+    privacy: { en: "Privacy Policy", ar: "سياسة الخصوصية" },
   };
   const entry = labels[section];
   if (!entry) return section;

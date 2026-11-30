@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
+  Bot,
   Check,
   CheckCircle2,
   Clock,
+  Copy,
   Download,
   ExternalLink,
   FileCode2,
@@ -20,10 +22,16 @@ import {
   User,
   Users,
   XCircle,
+  Image as ImageIcon,
+  RotateCcw,
 } from "lucide-react";
 import type { HubDatasets, Lang } from "../../types/hub";
 import { saveLocalDraft, savePublishedDataset, updateDatasetCache } from "../../services/dataService";
-import { resolveGitHubSyncTargetFromSettings, syncLocalDraftsToGitHubRepo } from "../../services/githubStorageService";
+import {
+  resolveGitHubSyncTargetFromSettings,
+  syncLocalDraftsToGitHubRepo,
+  writeTextFileToGitHubRepo,
+} from "../../services/githubStorageService";
 import { readFileAsDataUrl } from "../../services/mediaLibraryService";
 import { ActionButton, OrbitalSpinner } from "../ActionButton";
 import {
@@ -43,7 +51,18 @@ import {
 } from "../../utils/designThemes";
 import { FONT_SCALES, normalizeFontScale, type FontScale } from "../../utils/typography";
 import { L, loc } from "../../utils/i18n";
-import { analyzeSeoAudit, generateRobotsTxt, generateSitemapXml } from "../../utils/seoEngine";
+import {
+  analyzeSeoAudit,
+  applyFaviconToDocument,
+  buildGeneratedSvgFaviconDataUrl,
+  evaluateAgenticAiReadiness,
+  generateLlmsFullTxt,
+  generateLlmsTxt,
+  generateRobotsTxt,
+  generateSitemapXml,
+} from "../../utils/seoEngine";
+import { generateSeoSuggestions, mergeSuggestedKeywords } from "../../utils/seoDataset";
+import { resolveLinkPreviewImage } from "../../utils/socialShare";
 import {
   computeSettingsSnapshotFingerprint,
   DEFAULT_SETTINGS_AUTOSAVE_DELAY_MS,
@@ -137,6 +156,13 @@ export const SiteSettingsPanel: React.FC<{
       : data.website.seoDescription.ar || ""
   );
   const [ogImage, setOgImage] = useState(data.website.ogImage || DEFAULT_AUTHOR_AVATAR);
+  const [faviconUrl, setFaviconUrl] = useState(data.website.faviconUrl || "/favicon.svg");
+  const [faviconLetter, setFaviconLetter] = useState((data.website.shortTitle || "A").slice(0, 2));
+  const [faviconShape, setFaviconShape] = useState<"rounded" | "circle" | "square">("rounded");
+  const [faviconBg, setFaviconBg] = useState(data.website.primaryAccent || "#0f172a");
+  const [faviconAccent, setFaviconAccent] = useState(data.website.secondaryAccent || "#2563eb");
+  const [faviconImgError, setFaviconImgError] = useState(false);
+  const [ogImgError, setOgImgError] = useState(false);
   const [twitterHandle, setTwitterHandle] = useState(data.website.twitterHandle || "");
   const [seoKeywordsInput, setSeoKeywordsInput] = useState((data.website.seoKeywords || []).join(", "));
 
@@ -208,6 +234,8 @@ export const SiteSettingsPanel: React.FC<{
   const [accounts, setAccounts] = useState<AdminAccountRecord[]>(() => listAdminAccounts());
 
   const avatarFileInputRef = useRef<HTMLInputElement | null>(null);
+  const faviconFileInputRef = useRef<HTMLInputElement | null>(null);
+  const ogFileInputRef = useRef<HTMLInputElement | null>(null);
   const passStrength = evaluatePassphraseStrength(newPass);
 
   const liveSeoData: HubDatasets = useMemo(
@@ -219,7 +247,9 @@ export const SiteSettingsPanel: React.FC<{
         shortTitle,
         domain,
         ogImage,
+        faviconUrl,
         twitterHandle,
+        seoKeywords: seoKeywordsInput.split(",").map((s) => s.trim()).filter(Boolean),
         seoDescription: { en: seoEn, ar: seoAr || seoEn },
       },
       profileSettings: {
@@ -228,11 +258,42 @@ export const SiteSettingsPanel: React.FC<{
         fullName: { en: fullNameEn, ar: fullNameAr || fullNameEn },
       },
     }),
-    [data, siteName, shortTitle, domain, ogImage, twitterHandle, seoEn, seoAr, avatarUrl, fullNameEn, fullNameAr]
+    [
+      data,
+      siteName,
+      shortTitle,
+      domain,
+      ogImage,
+      faviconUrl,
+      twitterHandle,
+      seoKeywordsInput,
+      seoEn,
+      seoAr,
+      avatarUrl,
+      fullNameEn,
+      fullNameAr,
+    ]
   );
+
+  const resolvedOgPreview = useMemo(
+    () => resolveLinkPreviewImage(ogImage, avatarUrl, domain),
+    [ogImage, avatarUrl, domain]
+  );
+
+  const resolvedFaviconPreview = useMemo(() => {
+    const c = (faviconUrl || "").trim();
+    const safe = c ? safeMediaUrl(c) || (c.startsWith("/") ? c : "") : "";
+    return safe || "/favicon.svg";
+  }, [faviconUrl]);
 
   const seoDiagnostics = useMemo(() => analyzeSeoAudit(liveSeoData, lang), [liveSeoData, lang]);
   const seoPassed = seoDiagnostics.filter((d) => d.status === "pass").length;
+  const seoSuggestions = useMemo(() => generateSeoSuggestions(liveSeoData, lang), [liveSeoData, lang]);
+  const agenticReadiness = useMemo(() => evaluateAgenticAiReadiness(liveSeoData, lang), [liveSeoData, lang]);
+  const [agenticPreviewTab, setAgenticPreviewTab] = useState<"llms" | "llms-full" | "robots" | "sitemap">("llms");
+  const [pushingSeoBundle, setPushingSeoBundle] = useState(false);
+  const [seoBundleStatus, setSeoBundleStatus] = useState<{ ok: boolean; message: string } | null>(null);
+  const [seoCopiedKey, setSeoCopiedKey] = useState("");
 
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -249,6 +310,47 @@ export const SiteSettingsPanel: React.FC<{
     if (safeMediaUrl(dataUrl)) {
       setAvatarUrl(dataUrl);
       onNotify(L("Portrait loaded into draft. Click Save All Site Settings to apply.", "تم تحميل الصورة. اضغط حفظ الإعدادات لتطبيقها.", lang));
+    }
+    e.target.value = "";
+  };
+
+  const handleFaviconUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      onNotify(L("Please select an image or SVG file for the favicon.", "يرجى اختيار ملف صورة أو SVG للأيقونة.", lang));
+      return;
+    }
+    if (file.size > 512 * 1024) {
+      onNotify(L("Favicon file should be under 512 KB.", "يجب أن يقل حجم الأيقونة عن 512 كيلوبايت.", lang));
+      return;
+    }
+    const dataUrl = await readFileAsDataUrl(file);
+    if (dataUrl) {
+      setFaviconImgError(false);
+      setFaviconUrl(dataUrl);
+      applyFaviconToDocument(dataUrl);
+      onNotify(L("Favicon updated cleanly.", "تم تحديث أيقونة الموقع بنجاح.", lang));
+    }
+    e.target.value = "";
+  };
+
+  const handleOgImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      onNotify(L("Please select an image file for OpenGraph preview.", "يرجى اختيار ملف صورة للمشاركة الاجتماعية.", lang));
+      return;
+    }
+    if (file.size > 3 * 1024 * 1024) {
+      onNotify(L("OpenGraph cover image must be under 3 MB.", "يجب أن يقل حجم صورة الغلاف عن 3 ميجابايت.", lang));
+      return;
+    }
+    const dataUrl = await readFileAsDataUrl(file);
+    if (safeMediaUrl(dataUrl)) {
+      setOgImgError(false);
+      setOgImage(dataUrl);
+      onNotify(L("OpenGraph cover loaded cleanly.", "تم تحميل صورة المشاركة الاجتماعية.", lang));
     }
     e.target.value = "";
   };
@@ -280,6 +382,7 @@ export const SiteSettingsPanel: React.FC<{
         seoEn,
         seoAr,
         ogImage,
+        faviconUrl,
         twitterHandle,
         seoKeywordsInput,
         fullNameEn,
@@ -320,6 +423,7 @@ export const SiteSettingsPanel: React.FC<{
       seoEn,
       seoAr,
       ogImage,
+      faviconUrl,
       twitterHandle,
       seoKeywordsInput,
       fullNameEn,
@@ -365,6 +469,7 @@ export const SiteSettingsPanel: React.FC<{
       version: version.trim() || "1.0.0",
       defaultAuthor: defaultAuthor.trim() || "Abdo Kamel",
       ogImage: ogImage.trim() || avatarUrl.trim() || DEFAULT_AUTHOR_AVATAR,
+      faviconUrl: faviconUrl.trim() || "/favicon.svg",
       twitterHandle: twitterHandle.trim() || undefined,
       seoKeywords: seoKeywordsInput.split(",").map((s) => s.trim()).filter(Boolean),
       defaultLanguage,
@@ -433,6 +538,7 @@ export const SiteSettingsPanel: React.FC<{
       updateDatasetCache("./data/settings/profile.json", nextProfile);
       onUpdateData((prev) => ({ ...prev, website: nextWebsite, profileSettings: nextProfile }));
       onApplyWebsiteTheme(nextWebsite);
+      applyFaviconToDocument(nextWebsite.faviconUrl);
 
       lastSavedFingerprintRef.current = currentFingerprintRef.current;
       setAutoSaveError(null);
@@ -635,6 +741,72 @@ export const SiteSettingsPanel: React.FC<{
       onNotify(errMsg);
     } finally {
       setPushingSettings(false);
+    }
+  };
+
+  const handleCopyAgenticAsset = async (key: string, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setSeoCopiedKey(key);
+      window.setTimeout(() => setSeoCopiedKey(""), 1600);
+      onNotify(L(`Copied ${key} to clipboard.`, `تم نسخ ${key} إلى الحافظة.`, lang));
+    } catch {
+      onNotify(L("Clipboard access unavailable — use Download instead.", "تعذر النسخ — استخدم زر التنزيل.", lang));
+    }
+  };
+
+  const handlePushSeoBundleToGitHub = async () => {
+    persistSettingsSnapshot({ silent: true });
+    if (!githubPat.trim()) {
+      setShowSettingsPat(true);
+      const msg = L(
+        `Enter or unlock your GitHub Token (contents:write) to push robots.txt, sitemap.xml, llms.txt & llms-full.txt to ${syncTarget.owner}/${syncTarget.repo}.`,
+        `أدخل أو افتح رمز GitHub لدفع حزمة SEO و Agentic AI إلى ${syncTarget.owner}/${syncTarget.repo}.`,
+        lang
+      );
+      setSeoBundleStatus({ ok: false, message: msg });
+      onNotify(msg);
+      return;
+    }
+
+    setPushingSeoBundle(true);
+    setSeoBundleStatus(null);
+    const files: { path: string; content: string }[] = [
+      { path: "public/robots.txt", content: generateRobotsTxt(domain) },
+      { path: "public/sitemap.xml", content: generateSitemapXml(liveSeoData) },
+      { path: "public/llms.txt", content: generateLlmsTxt(liveSeoData, lang) },
+      { path: "public/llms-full.txt", content: generateLlmsFullTxt(liveSeoData, lang) },
+    ];
+
+    try {
+      let pushedCount = 0;
+      for (const file of files) {
+        await writeTextFileToGitHubRepo({
+          token: githubPat.trim(),
+          owner: syncTarget.owner,
+          repo: syncTarget.repo,
+          branch: syncTarget.branch,
+          path: file.path,
+          content: file.content,
+          commitMessage: `chore(seo): update ${file.path} for search & agentic discovery`,
+          allowOverwrite: true,
+        });
+        pushedCount += 1;
+      }
+      onAudit("Pushed SEO & Agentic AI Bundle", `${syncTarget.owner}/${syncTarget.repo}`);
+      const okMsg = L(
+        `Pushed ${pushedCount} SEO & Agentic AI files (robots.txt, sitemap.xml, llms.txt, llms-full.txt) to ${syncTarget.owner}/${syncTarget.repo}.`,
+        `تم رفع ${pushedCount} ملفات لـ SEO ووكلاء الذكاء الاصطناعي بنجاح إلى ${syncTarget.owner}/${syncTarget.repo}.`,
+        lang
+      );
+      setSeoBundleStatus({ ok: true, message: okMsg });
+      onNotify(okMsg);
+    } catch (err) {
+      const errMsg = err instanceof Error ? err.message : "Failed to push SEO & Agentic bundle.";
+      setSeoBundleStatus({ ok: false, message: errMsg });
+      onNotify(errMsg);
+    } finally {
+      setPushingSeoBundle(false);
     }
   };
 
@@ -1072,6 +1244,178 @@ export const SiteSettingsPanel: React.FC<{
                 </div>
               </div>
             </div>
+            </section>
+
+            {/* Site Favicon & Browser Tab Icon Manager */}
+            <section
+              data-testid="favicon-manager-section"
+              className="rounded-2xl border border-[var(--hub-border)] hub-surface p-6 space-y-5"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="space-y-1">
+                  <h2 className="font-display text-lg font-semibold inline-flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-[var(--hub-secondary)]" />
+                    <span>{L("Site Favicon & Browser Tab Icon", "أيقونة الموقع وعلامة التبويب (Favicon)", lang)}</span>
+                  </h2>
+                  <p className="text-xs text-[var(--hub-text-muted)]">
+                    {L(
+                      "Upload a custom icon, paste a URL, or generate a crisp vector SVG monogram applied immediately to browser tabs.",
+                      "ارفع أيقونة مخصصة أو أدخل رابطاً أو أنشئ شعار SVG يظهر فوراً في تبويب المتصفح.",
+                      lang
+                    )}
+                  </p>
+                </div>
+
+                {/* Live Browser Tab Mockup */}
+                <div
+                  data-testid="favicon-browser-tab-preview"
+                  className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-t-xl border border-[var(--hub-border)] bg-[var(--hub-bg)] shadow-xs max-w-[260px]"
+                >
+                  {!faviconImgError ? (
+                    <img
+                      src={resolvedFaviconPreview}
+                      alt="Site favicon preview"
+                      referrerPolicy="no-referrer"
+                      onError={() => setFaviconImgError(true)}
+                      className="w-4 h-4 rounded-xs object-contain shrink-0"
+                    />
+                  ) : (
+                    <ImageIcon className="w-4 h-4 text-[var(--hub-text-muted)] shrink-0" />
+                  )}
+                  <span className="text-xs font-medium truncate">{siteName || "ABDO Digital Hub"}</span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <div className="space-y-3">
+                  <div>
+                    <label htmlFor="set-favicon-url" className="text-xs font-semibold text-[var(--hub-text-muted)] block mb-1">
+                      {L("Favicon URL or Data URI", "رابط الأيقونة", lang)}
+                    </label>
+                    <input
+                      id="set-favicon-url"
+                      data-testid="favicon-url-input"
+                      type="text"
+                      dir="ltr"
+                      value={faviconUrl}
+                      onChange={(e) => {
+                        setFaviconImgError(false);
+                        setFaviconUrl(e.target.value);
+                        applyFaviconToDocument(e.target.value);
+                      }}
+                      placeholder="/favicon.svg"
+                      className="w-full px-3 py-2 rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)] text-xs font-mono"
+                    />
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      ref={faviconFileInputRef}
+                      type="file"
+                      accept="image/png,image/svg+xml,image/x-icon,image/webp,image/*"
+                      onChange={handleFaviconUpload}
+                      className="hidden"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => faviconFileInputRef.current?.click()}
+                      className="px-3 py-1.5 rounded-lg border border-[var(--hub-border)] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[var(--hub-subtle)] cursor-pointer"
+                    >
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>{L("Upload Icon (PNG/SVG/ICO)", "رفع أيقونة", lang)}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFaviconImgError(false);
+                        setFaviconUrl("/favicon.svg");
+                        applyFaviconToDocument("/favicon.svg");
+                      }}
+                      className="px-3 py-1.5 rounded-lg border border-[var(--hub-border)] text-xs font-medium inline-flex items-center gap-1.5 hover:bg-[var(--hub-subtle)] cursor-pointer"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span>{L("Reset Default", "استعادة الافتراضي", lang)}</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Quick Vector SVG Monogram Generator */}
+                <div className="rounded-xl border border-[var(--hub-border)] hub-subtle p-4 space-y-3">
+                  <div className="text-xs font-semibold">
+                    {L("Quick SVG Favicon Generator", "مولد أيقونة SVG السريع", lang)}
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <div>
+                      <label className="text-[10px] text-[var(--hub-text-muted)] block mb-1">
+                        {L("Monogram", "الأحرف", lang)}
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={2}
+                        value={faviconLetter}
+                        onChange={(e) => setFaviconLetter(e.target.value)}
+                        className="w-full px-2 py-1 text-xs font-bold font-mono rounded border border-[var(--hub-border)] bg-[var(--hub-bg)]"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] text-[var(--hub-text-muted)] block mb-1">
+                        {L("Shape", "الشكل", lang)}
+                      </label>
+                      <select
+                        value={faviconShape}
+                        onChange={(e) => setFaviconShape(e.target.value as "rounded" | "circle" | "square")}
+                        className="w-full px-2 py-1 text-xs rounded border border-[var(--hub-border)] bg-[var(--hub-bg)]"
+                      >
+                        <option value="rounded">{L("Rounded", "مستدير الزوايا", lang)}</option>
+                        <option value="circle">{L("Circle", "دائري", lang)}</option>
+                        <option value="square">{L("Square", "مربع", lang)}</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-[10px] text-[var(--hub-text-muted)] block mb-1">
+                        {L("Background", "الخلفية", lang)}
+                      </label>
+                      <input
+                        type="color"
+                        value={faviconBg}
+                        onChange={(e) => setFaviconBg(e.target.value)}
+                        className="h-7 w-full rounded border border-[var(--hub-border)] cursor-pointer"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] text-[var(--hub-text-muted)] block mb-1">
+                        {L("Dot Accent", "النقطة", lang)}
+                      </label>
+                      <input
+                        type="color"
+                        value={faviconAccent}
+                        onChange={(e) => setFaviconAccent(e.target.value)}
+                        className="h-7 w-full rounded border border-[var(--hub-border)] cursor-pointer"
+                      />
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    data-testid="generate-svg-favicon-btn"
+                    onClick={() => {
+                      const generated = buildGeneratedSvgFaviconDataUrl({
+                        letter: faviconLetter || "A",
+                        bg: faviconBg,
+                        fg: "#ffffff",
+                        accent: faviconAccent,
+                        shape: faviconShape,
+                      });
+                      setFaviconImgError(false);
+                      setFaviconUrl(generated);
+                      applyFaviconToDocument(generated);
+                      onNotify(L("Generated SVG favicon applied!", "تم توليد وتطبيق أيقونة SVG!", lang));
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-[var(--hub-secondary)] text-white text-xs font-semibold hover:opacity-90 cursor-pointer"
+                  >
+                    {L("Generate & Apply Favicon", "توليد وتطبيق الأيقونة", lang)}
+                  </button>
+                </div>
+              </div>
             </section>
           </div>
         )}
@@ -1512,42 +1856,143 @@ export const SiteSettingsPanel: React.FC<{
           </div>
         )}
 
-        {/* SUB-TAB 4: SEO Engine Improver */}
+        {/* SUB-TAB 4: Intelligent SEO Engine & Agentic AI Discovery Studio */}
         {settingsSubTab === "seo" && (
           <section
             data-testid="seo-engine-panel"
-            className="rounded-2xl border border-[var(--hub-border)] hub-surface p-6 space-y-4"
+            className="rounded-2xl border border-[var(--hub-border)] hub-surface p-6 space-y-6"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-display text-lg font-semibold inline-flex items-center gap-2">
                 <SearchCheck className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                <span>{L("SEO Engine & Search Inspector", "محرك تحسين SEO وفحص الظهور", lang)}</span>
+                <span>{L("Intelligent SEO & Agentic AI Studio", "محرك SEO الذكي وفهرسة وكلاء الذكاء الاصطناعي", lang)}</span>
               </h2>
-              <span className="text-xs font-mono tabular-nums text-[var(--hub-text-muted)]">
-                {seoPassed}/{seoDiagnostics.length} {L("checks passing", "فحوصات ناجحة", lang)}
-              </span>
+              <div className="flex items-center gap-3 text-xs font-mono tabular-nums text-[var(--hub-text-muted)]">
+                <span>
+                  SEO: {seoPassed}/{seoDiagnostics.length}
+                </span>
+                <span>·</span>
+                <span>
+                  Agentic AI: {agenticReadiness.score}/{agenticReadiness.maxScore}
+                </span>
+              </div>
+            </div>
+
+            {/* Primary Title + Canonical + Title Strength Meter */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label htmlFor="seo-site-title-input" className="text-xs font-semibold text-[var(--hub-text-muted)]">
+                    {L("Site Title (<title>)", "عنوان الموقع الرئيسي (<title>)", lang)}
+                  </label>
+                  <span
+                    className={`text-[11px] font-mono tabular-nums ${
+                      seoSuggestions.titleReport.status === "optimal"
+                        ? "text-emerald-600 dark:text-emerald-400"
+                        : "text-amber-600 dark:text-amber-400"
+                    }`}
+                  >
+                    {seoSuggestions.titleReport.charCount}/60 · ~{seoSuggestions.titleReport.estimatedPixelWidth}px
+                  </span>
+                </div>
+                <input
+                  id="seo-site-title-input"
+                  data-testid="seo-site-title-input"
+                  type="text"
+                  value={siteName}
+                  onChange={(e) => setSiteName(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)] text-sm"
+                />
+                <div className="h-1.5 w-full rounded-full bg-[var(--hub-subtle)] overflow-hidden">
+                  <div
+                    className={`h-full transition-all ${
+                      seoSuggestions.titleReport.status === "optimal"
+                        ? "bg-emerald-500"
+                        : "bg-amber-500"
+                    }`}
+                    style={{ width: `${seoSuggestions.titleReport.score}%` }}
+                  />
+                </div>
+                <p className="text-[11px] text-[var(--hub-text-muted)]">{seoSuggestions.titleReport.feedback}</p>
+              </div>
+              <div className="space-y-1.5">
+                <label htmlFor="seo-canonical-domain" className="text-xs font-semibold text-[var(--hub-text-muted)] block">
+                  {L("Canonical HTTPS Domain", "النطاق الأساسي المعتمد (HTTPS)", lang)}
+                </label>
+                <input
+                  id="seo-canonical-domain"
+                  type="url"
+                  dir="ltr"
+                  value={domain}
+                  onChange={(e) => setDomain(e.target.value)}
+                  placeholder="https://abdokamelayed.github.io"
+                  className="w-full px-3 py-2 rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)] text-xs font-mono"
+                />
+                <p className="text-[11px] text-[var(--hub-text-muted)]">
+                  {L(
+                    "Used for canonical links, sitemap.xml, robots.txt, and llms.txt endpoints.",
+                    "يُستخدم في الروابط المعتمدة وملفات sitemap.xml و robots.txt و llms.txt.",
+                    lang
+                  )}
+                </p>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label htmlFor="set-og-image" className="text-xs font-semibold text-[var(--hub-text-muted)] block mb-1">
-                  {L("OpenGraph Share Image URL", "صورة المشاركة الاجتماعية", lang)}
+              <div className="space-y-2">
+                <label htmlFor="set-og-image" className="text-xs font-semibold text-[var(--hub-text-muted)] block">
+                  {L("OpenGraph Share Image URL (og:image)", "صورة المشاركة الاجتماعية (og:image)", lang)}
                 </label>
-                <input
-                  id="set-og-image"
-                  type="text"
-                  dir="ltr"
-                  value={ogImage}
-                  onChange={(e) => setOgImage(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)] text-xs font-mono"
-                />
+                <div className="flex items-center gap-2">
+                  <input
+                    id="set-og-image"
+                    data-testid="seo-og-image-input"
+                    type="text"
+                    dir="ltr"
+                    value={ogImage}
+                    onChange={(e) => {
+                      setOgImgError(false);
+                      setOgImage(e.target.value);
+                    }}
+                    placeholder="/og-cover.jpg or https://..."
+                    className="flex-1 min-w-0 px-3 py-2 rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)] text-xs font-mono"
+                  />
+                  <input
+                    ref={ogFileInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleOgImageUpload}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => ogFileInputRef.current?.click()}
+                    className="px-3 py-2 rounded-lg border border-[var(--hub-border)] text-xs font-semibold inline-flex items-center gap-1 hover:bg-[var(--hub-subtle)] shrink-0 cursor-pointer"
+                    title={L("Upload cover image", "رفع صورة غلاف", lang)}
+                  >
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>{L("Upload", "رفع", lang)}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOgImgError(false);
+                      setOgImage("/og-cover.jpg");
+                    }}
+                    className="px-2.5 py-2 rounded-lg border border-[var(--hub-border)] text-xs font-medium hover:bg-[var(--hub-subtle)] shrink-0 cursor-pointer"
+                    title="/og-cover.jpg"
+                  >
+                    /og-cover.jpg
+                  </button>
+                </div>
               </div>
               <div>
-                <label htmlFor="set-seo-keywords" className="text-xs font-semibold text-[var(--hub-text-muted)] block mb-1">
+                <label htmlFor="set-seo-keywords" className="text-xs font-semibold text-[var(--hub-text-muted)] block mb-2">
                   {L("SEO Keywords", "الكلمات المفتاحية", lang)}
                 </label>
                 <input
                   id="set-seo-keywords"
+                  data-testid="seo-keywords-input"
                   type="text"
                   value={seoKeywordsInput}
                   onChange={(e) => setSeoKeywordsInput(e.target.value)}
@@ -1595,18 +2040,361 @@ export const SiteSettingsPanel: React.FC<{
               </div>
             </div>
 
-            {/* Live Search Engine SERP Snippet Preview */}
-            <div className="rounded-xl border border-[var(--hub-border)] hub-subtle p-4 space-y-1.5">
-              <div className="flex items-center gap-2">
-                <span className="w-4 h-4 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 text-[10px] flex items-center justify-center font-bold">G</span>
-                <span className="text-[11px] font-mono text-[var(--hub-text-muted)] truncate" dir="ltr">
-                  {domain}
+            {/* Collective Dataset Smart Suggestions */}
+            <div
+              data-testid="seo-smart-suggestions"
+              className="rounded-xl border border-[var(--hub-border)] hub-subtle p-4 space-y-4"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-semibold inline-flex items-center gap-1.5">
+                    <Sparkles className="w-4 h-4 text-[var(--hub-secondary)]" />
+                    <span>
+                      {L(
+                        "Standard Collective Dataset & Smart Suggestions",
+                        "مجموعة البيانات القياسية والاقتراحات الذكية للعناوين والوصف",
+                        lang
+                      )}
+                    </span>
+                  </h3>
+                  <p className="text-xs text-[var(--hub-text-muted)]">
+                    {L(
+                      "Synthesized from live projects, articles, technical domains, and 30–60 char / 110–160 char SERP benchmarks.",
+                      "مولدة تلقائياً من مشاريعك ومقالاتك ومعايير الظهور القياسية (30–60 حرفاً للعنوان و110–160 للوصف).",
+                      lang
+                    )}
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                {/* Title Suggestions */}
+                <div className="space-y-2">
+                  <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--hub-text-muted)]">
+                    {L("Recommended Titles (<title>)", "عناوين مقترحة متوازنة", lang)}
+                  </div>
+                  <div className="space-y-2">
+                    {seoSuggestions.titles.map((sug, idx) => (
+                      <div
+                        key={sug.id}
+                        className="rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)] p-2.5 flex items-start justify-between gap-2"
+                      >
+                        <div className="min-w-0 space-y-0.5">
+                          <div className="text-xs font-semibold text-[var(--hub-text)] break-words">
+                            {sug.value}
+                          </div>
+                          <div className="text-[10px] font-mono text-[var(--hub-text-muted)]">
+                            {sug.clusterLabel} · {sug.charCount} chars · ~{sug.pixelWidth}px
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          data-testid={`apply-seo-suggestion-title-${idx}`}
+                          onClick={() => {
+                            setSiteName(sug.value);
+                            onNotify(L("Applied suggested SERP title.", "تم تطبيق العنوان المقترح.", lang));
+                          }}
+                          className="px-2.5 py-1 rounded border border-[var(--hub-border)] text-[11px] font-semibold text-[var(--hub-secondary)] hover:bg-[var(--hub-subtle)] shrink-0 cursor-pointer"
+                        >
+                          {L("Apply", "تطبيق", lang)}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Meta Descriptions (EN + AR) & Keyword Clusters */}
+                <div className="space-y-3">
+                  <div className="space-y-2">
+                    <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--hub-text-muted)]">
+                      {L("Recommended Meta Descriptions (EN & AR)", "مقترحات الوصف التعريفي", lang)}
+                    </div>
+                    {seoSuggestions.descriptionsEn.slice(0, 2).map((sug, idx) => (
+                      <div
+                        key={sug.id}
+                        className="rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)] p-2.5 flex items-start justify-between gap-2"
+                      >
+                        <div className="min-w-0 space-y-0.5">
+                          <p className="text-xs text-[var(--hub-text)] leading-relaxed">{sug.value}</p>
+                          <div className="text-[10px] font-mono text-[var(--hub-text-muted)]">
+                            EN · {sug.charCount}/160 chars
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          data-testid={`apply-seo-suggestion-desc-en-${idx}`}
+                          onClick={() => {
+                            setSeoEn(sug.value);
+                            onNotify(L("Applied English meta description.", "تم تطبيق الوصف الإنجليزي.", lang));
+                          }}
+                          className="px-2.5 py-1 rounded border border-[var(--hub-border)] text-[11px] font-semibold text-[var(--hub-secondary)] hover:bg-[var(--hub-subtle)] shrink-0 cursor-pointer"
+                        >
+                          {L("Apply", "تطبيق", lang)}
+                        </button>
+                      </div>
+                    ))}
+                    {seoSuggestions.descriptionsAr.slice(0, 2).map((sug, idx) => (
+                      <div
+                        key={sug.id}
+                        className="rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)] p-2.5 flex items-start justify-between gap-2"
+                      >
+                        <div className="min-w-0 space-y-0.5">
+                          <p dir="rtl" className="text-xs text-[var(--hub-text)] leading-relaxed">{sug.value}</p>
+                          <div className="text-[10px] font-mono text-[var(--hub-text-muted)]">
+                            AR · {sug.charCount}/160 chars
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          data-testid={`apply-seo-suggestion-desc-ar-${idx}`}
+                          onClick={() => {
+                            setSeoAr(sug.value);
+                            onNotify(L("Applied Arabic meta description.", "تم تطبيق الوصف العربي.", lang));
+                          }}
+                          className="px-2.5 py-1 rounded border border-[var(--hub-border)] text-[11px] font-semibold text-[var(--hub-secondary)] hover:bg-[var(--hub-subtle)] shrink-0 cursor-pointer"
+                        >
+                          {L("Apply", "تطبيق", lang)}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--hub-text-muted)]">
+                      {L("Topical Keyword Clusters", "حزم الكلمات المفتاحية", lang)}
+                    </div>
+                    <div className="space-y-1.5">
+                      {seoSuggestions.keywordClusters.map((cluster, idx) => (
+                        <div
+                          key={cluster.id}
+                          className="rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)] px-2.5 py-2 flex items-center justify-between gap-2"
+                        >
+                          <div className="min-w-0">
+                            <div className="text-[11px] font-semibold truncate">{cluster.label}</div>
+                            <div className="text-[10px] font-mono text-[var(--hub-text-muted)] truncate">
+                              {cluster.keywords.join(" · ")}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            data-testid={`apply-seo-suggestion-kw-${idx}`}
+                            onClick={() => {
+                              setSeoKeywordsInput((prev) => mergeSuggestedKeywords(prev, cluster.keywords));
+                              onNotify(L("Merged keyword cluster.", "تم دمج الكلمات المفتاحية.", lang));
+                            }}
+                            className="px-2.5 py-1 rounded border border-[var(--hub-border)] text-[11px] font-semibold text-[var(--hub-secondary)] hover:bg-[var(--hub-subtle)] shrink-0 cursor-pointer"
+                          >
+                            {L("Merge", "دمج", lang)}
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Live Search SERP + OpenGraph Social Share Card Previews */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div className="rounded-xl border border-[var(--hub-border)] hub-subtle p-4 space-y-2 flex flex-col justify-between">
+                <div className="space-y-1.5">
+                  <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--hub-text-muted)]">
+                    {L("Search Engine Result Preview", "معاينة نتائج محرك البحث", lang)}
+                  </div>
+                  <div className="flex items-center gap-2 pt-1">
+                    <img
+                      src={resolvedFaviconPreview}
+                      alt=""
+                      referrerPolicy="no-referrer"
+                      className="w-4 h-4 rounded-xs object-contain"
+                    />
+                    <span className="text-[11px] font-mono text-[var(--hub-text-muted)] truncate" dir="ltr">
+                      {domain}
+                    </span>
+                  </div>
+                  <div className="text-base font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer truncate">
+                    {siteName}
+                  </div>
+                  <p className="text-xs text-[var(--hub-text-muted)] line-clamp-2 leading-relaxed">{seoEn}</p>
+                </div>
+                <div className="pt-2 border-t border-[var(--hub-border)] text-[10px] font-mono text-[var(--hub-text-muted)] truncate" dir="ltr">
+                  og:image → {resolvedOgPreview.absoluteUrl}
+                </div>
+              </div>
+
+              <div
+                data-testid="live-og-card-preview"
+                className="rounded-xl border border-[var(--hub-border)] bg-[var(--hub-bg)] overflow-hidden flex flex-col"
+              >
+                <div className="px-3.5 py-2 border-b border-[var(--hub-border)] hub-subtle flex items-center justify-between text-[10px] font-mono text-[var(--hub-text-muted)]">
+                  <span>{L("Live OpenGraph / X Share Card", "معاينة بطاقة المشاركة الاجتماعية", lang)}</span>
+                  <span className="truncate max-w-[180px]" dir="ltr">
+                    {resolvedOgPreview.displaySrc.startsWith("data:") ? "Uploaded Data URI" : resolvedOgPreview.displaySrc}
+                  </span>
+                </div>
+                <div className="aspect-[1.91/1] w-full bg-[var(--hub-subtle)] border-b border-[var(--hub-border)] overflow-hidden flex items-center justify-center">
+                  {!ogImgError && resolvedOgPreview.displaySrc ? (
+                    <img
+                      src={resolvedOgPreview.displaySrc}
+                      alt={siteName}
+                      referrerPolicy="no-referrer"
+                      onError={() => setOgImgError(true)}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="p-6 text-center space-y-1.5">
+                      <ImageIcon className="w-7 h-7 text-[var(--hub-text-muted)] mx-auto opacity-60" />
+                      <div className="text-xs font-semibold text-[var(--hub-text)]">{siteName}</div>
+                      <div className="text-[11px] font-mono text-[var(--hub-text-muted)]">
+                        {L("Fallback preview active — verify URL or upload an image", "تعذر تحميل الصورة — تحقق من الرابط أو ارفع صورة", lang)}
+                      </div>
+                    </div>
+                  )}
+                </div>
+                <div className="p-3.5 space-y-1">
+                  <div className="text-[10px] font-mono uppercase text-[var(--hub-text-muted)] truncate" dir="ltr">
+                    {domain.replace(/^https?:\/\//, "")}
+                  </div>
+                  <div className="text-sm font-bold text-[var(--hub-text)] truncate">{siteName}</div>
+                  <p className="text-xs text-[var(--hub-text-muted)] line-clamp-1">{seoEn}</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Agentic AI Discovery Studio (llms.txt + AI robots.txt + Sitemap + GitHub Bundle Push) */}
+            <div
+              data-testid="agentic-ai-studio"
+              className="rounded-xl border border-[var(--hub-border)] hub-subtle p-4 space-y-4"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-semibold inline-flex items-center gap-1.5">
+                    <Bot className="w-4 h-4 text-[var(--hub-secondary)]" />
+                    <span>
+                      {L(
+                        "Agentic AI Discovery Studio (llms.txt + AI Crawlers)",
+                        "استوديو جاهزية وكلاء الذكاء الاصطناعي (llms.txt)",
+                        lang
+                      )}
+                    </span>
+                  </h3>
+                  <p className="text-xs text-[var(--hub-text-muted)]">
+                    {L(
+                      "Expose structured machine context, Speakable Schema.org @graph, and explicit permissions for OAI-SearchBot, ClaudeBot, PerplexityBot, and Google-Extended.",
+                      "تهيئة سياق منظم وقابل للقراءة الآلية لوكلاء البحث والذكاء الاصطناعي وتصديره لمستودعك مباشرة.",
+                      lang
+                    )}
+                  </p>
+                </div>
+                <span className="text-xs font-mono font-semibold text-[var(--hub-secondary)]">
+                  {agenticReadiness.score}/{agenticReadiness.maxScore} {L("Ready", "جاهز", lang)}
                 </span>
               </div>
-              <div className="text-base font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer truncate">
-                {siteName}
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+                {agenticReadiness.checks.map((chk) => (
+                  <div
+                    key={chk.id}
+                    className="rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)] px-3 py-2 flex items-start gap-2 text-xs"
+                  >
+                    {chk.passed ? (
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                    ) : (
+                      <AlertTriangle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                    )}
+                    <div className="min-w-0">
+                      <div className="font-semibold truncate">{chk.label}</div>
+                      <div className="text-[10px] font-mono text-[var(--hub-text-muted)] truncate">{chk.detail}</div>
+                    </div>
+                  </div>
+                ))}
               </div>
-              <p className="text-xs text-[var(--hub-text-muted)] line-clamp-2 leading-relaxed">{seoEn}</p>
+
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="inline-flex flex-wrap gap-1 rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)] p-1 text-xs">
+                    {(
+                      [
+                        { id: "llms", label: "llms.txt" },
+                        { id: "llms-full", label: "llms-full.txt" },
+                        { id: "robots", label: "robots.txt" },
+                        { id: "sitemap", label: "sitemap.xml" },
+                      ] as const
+                    ).map((tabItem) => (
+                      <button
+                        key={tabItem.id}
+                        type="button"
+                        data-testid={`agentic-tab-${tabItem.id}`}
+                        onClick={() => setAgenticPreviewTab(tabItem.id)}
+                        className={`px-2.5 py-1 rounded-md font-mono font-medium cursor-pointer ${
+                          agenticPreviewTab === tabItem.id
+                            ? "bg-[var(--hub-primary)] text-[var(--hub-bg)]"
+                            : "text-[var(--hub-text-muted)] hover:text-[var(--hub-text)]"
+                        }`}
+                      >
+                        {tabItem.label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const map = {
+                          llms: { name: "llms.txt", text: generateLlmsTxt(liveSeoData, lang), mime: "text/plain" },
+                          "llms-full": { name: "llms-full.txt", text: generateLlmsFullTxt(liveSeoData, lang), mime: "text/plain" },
+                          robots: { name: "robots.txt", text: generateRobotsTxt(domain), mime: "text/plain" },
+                          sitemap: { name: "sitemap.xml", text: generateSitemapXml(liveSeoData), mime: "application/xml" },
+                        } as const;
+                        const active = map[agenticPreviewTab];
+                        handleCopyAgenticAsset(active.name, active.text);
+                      }}
+                      className="px-2.5 py-1.5 rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer hover:border-[var(--hub-secondary)]"
+                    >
+                      {seoCopiedKey ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                      <span>{seoCopiedKey ? L("Copied", "تم النسخ", lang) : L("Copy", "نسخ", lang)}</span>
+                    </button>
+                    <ActionButton
+                      type="button"
+                      variant="terminal-primary"
+                      size="xs"
+                      data-testid="push-seo-bundle-github-btn"
+                      loading={pushingSeoBundle}
+                      loadingText={L("Pushing Bundle...", "جارٍ الرفع...", lang)}
+                      icon={<GitCommitHorizontal className="w-3.5 h-3.5" />}
+                      onClick={handlePushSeoBundleToGitHub}
+                    >
+                      {L("Push SEO & Agentic Bundle to GitHub", "رفع حزمة SEO ووكلاء AI إلى GitHub", lang)}
+                    </ActionButton>
+                  </div>
+                </div>
+
+                <pre
+                  dir="ltr"
+                  data-testid="agentic-asset-preview"
+                  className="rounded-xl border border-[var(--hub-border)] bg-[var(--hub-bg)] p-3.5 text-[11px] font-mono leading-relaxed overflow-auto max-h-60 text-[var(--hub-text)] whitespace-pre-wrap"
+                >
+                  {agenticPreviewTab === "llms"
+                    ? generateLlmsTxt(liveSeoData, lang)
+                    : agenticPreviewTab === "llms-full"
+                      ? generateLlmsFullTxt(liveSeoData, lang)
+                      : agenticPreviewTab === "robots"
+                        ? generateRobotsTxt(domain)
+                        : generateSitemapXml(liveSeoData)}
+                </pre>
+
+                {seoBundleStatus && (
+                  <div
+                    className={`rounded-lg border px-3 py-2 text-xs ${
+                      seoBundleStatus.ok
+                        ? "border-emerald-500/40 bg-emerald-500/5 text-emerald-700 dark:text-emerald-300"
+                        : "border-red-500/40 bg-red-500/5 text-red-700 dark:text-red-300"
+                    }`}
+                  >
+                    {seoBundleStatus.message}
+                  </div>
+                )}
+              </div>
             </div>
 
             {/* Rule-based Diagnostics */}
@@ -1637,7 +2425,7 @@ export const SiteSettingsPanel: React.FC<{
                 onClick={() => {
                   downloadTextFile("sitemap.xml", generateSitemapXml(liveSeoData), "application/xml");
                   onAudit("Generated sitemap.xml", domain);
-                  onNotify(L("Downloaded dynamic sitemap.xml covering all projects, articles, and issues.", "تم تنزيل sitemap.xml الشامل لجميع الصفحات.", lang));
+                  onNotify(L("Downloaded dynamic sitemap.xml covering all pages, portals & surveys.", "تم تنزيل sitemap.xml الشامل لجميع الصفحات.", lang));
                 }}
                 className="px-3 py-1.5 rounded-lg border border-[var(--hub-border)] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
               >
@@ -1648,12 +2436,34 @@ export const SiteSettingsPanel: React.FC<{
                 type="button"
                 onClick={() => {
                   downloadTextFile("robots.txt", generateRobotsTxt(domain), "text/plain");
-                  onNotify(L("Downloaded robots.txt with admin disallow rule.", "تم تنزيل robots.txt.", lang));
+                  onNotify(L("Downloaded AI-ready robots.txt.", "تم تنزيل robots.txt.", lang));
                 }}
                 className="px-3 py-1.5 rounded-lg border border-[var(--hub-border)] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>{L("Download robots.txt", "تصدير robots.txt", lang)}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  downloadTextFile("llms.txt", generateLlmsTxt(liveSeoData, lang), "text/plain");
+                  onNotify(L("Downloaded llms.txt index.", "تم تنزيل llms.txt.", lang));
+                }}
+                className="px-3 py-1.5 rounded-lg border border-[var(--hub-border)] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                <Bot className="w-3.5 h-3.5" />
+                <span>{L("Download llms.txt", "تصدير llms.txt", lang)}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  downloadTextFile("llms-full.txt", generateLlmsFullTxt(liveSeoData, lang), "text/plain");
+                  onNotify(L("Downloaded llms-full.txt archive.", "تم تنزيل llms-full.txt.", lang));
+                }}
+                className="px-3 py-1.5 rounded-lg border border-[var(--hub-border)] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>{L("Download llms-full.txt", "تصدير llms-full.txt", lang)}</span>
               </button>
             </div>
           </section>

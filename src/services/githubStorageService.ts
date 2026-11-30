@@ -915,3 +915,236 @@ export async function fetchJsonFromGitHubRepo<T = unknown>(params: {
   };
 }
 
+export interface GitHubReleaseRecord {
+  id: number;
+  tagName: string;
+  name: string;
+  body: string;
+  draft: boolean;
+  prerelease: boolean;
+  targetCommitish: string;
+  htmlUrl: string;
+  publishedAt: string;
+  createdAt: string;
+  authorLogin?: string;
+}
+
+export function generateReleaseChangelog(
+  data: {
+    website: { siteName?: string; version?: string; designThemeId?: string };
+    projects: { name: { en: string; ar: string } | string; category: string }[];
+    articles: { title: { en: string; ar: string } | string; publishedAt: string }[];
+    issues: { title: { en: string; ar: string } | string; issueNumber: string | number }[];
+  },
+  tagName = "",
+  previousSnapshotCounts?: { projects?: number; articles?: number; issues?: number }
+): string {
+  const cleanTag = (tagName || "").trim() || `v${(data.website.version || "1.0.0").replace(/^v/i, "")}`;
+  const dateStr = new Date().toISOString().slice(0, 10);
+  const projectDelta =
+    previousSnapshotCounts?.projects !== undefined
+      ? data.projects.length - previousSnapshotCounts.projects
+      : 0;
+  const articleDelta =
+    previousSnapshotCounts?.articles !== undefined
+      ? data.articles.length - previousSnapshotCounts.articles
+      : 0;
+
+  const lines: string[] = [
+    `## Release ${cleanTag} (${dateStr})`,
+    "",
+    `Published from **${data.website.siteName || "ABDO Digital Hub"}** (${data.website.designThemeId || "default"} theme).`,
+    "",
+    "### Summary Metrics",
+    `- Portfolio Projects: ${data.projects.length}${projectDelta > 0 ? ` (+${projectDelta} new)` : ""}`,
+    `- Engineering Journal Articles: ${data.articles.length}${articleDelta > 0 ? ` (+${articleDelta} new)` : ""}`,
+    `- Curated Journal Issues: ${data.issues.length}`,
+  ];
+
+  const recentProjects = data.projects.slice(0, 4);
+  if (recentProjects.length > 0) {
+    lines.push("", "### Highlighted Builds");
+    for (const p of recentProjects) {
+      const n = typeof p.name === "string" ? p.name : p.name.en || p.name.ar;
+      lines.push(`- **${n}** (${p.category})`);
+    }
+  }
+
+  const recentArticles = data.articles.slice(0, 4);
+  if (recentArticles.length > 0) {
+    lines.push("", "### Recent Journal Dispatches");
+    for (const a of recentArticles) {
+      const t = typeof a.title === "string" ? a.title : a.title.en || a.title.ar;
+      lines.push(`- ${t} (${a.publishedAt.slice(0, 10)})`);
+    }
+  }
+
+  return `${lines.join("\n")}\n`;
+}
+
+export async function listGitHubReleases(params: {
+  token?: string;
+  owner: string;
+  repo: string;
+  perPage?: number;
+  fetchImpl?: typeof fetch;
+}): Promise<GitHubReleaseRecord[]> {
+  const fetchFn = params.fetchImpl || fetch;
+  const owner = params.owner.trim();
+  const repo = params.repo.trim();
+  const targetCheck = validateGitHubRepoTarget({ owner, repo, branch: "main" });
+  if (!targetCheck.valid) {
+    throw new Error(targetCheck.error || "Invalid repository target.");
+  }
+
+  const headers: Record<string, string> = {
+    Accept: "application/vnd.github+json",
+    "X-GitHub-Api-Version": "2022-11-28",
+  };
+  if (params.token?.trim()) {
+    headers.Authorization = `Bearer ${params.token.trim()}`;
+  }
+
+  const perPage = Math.max(1, Math.min(30, params.perPage ?? 12));
+  const res = await fetchFn(
+    `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/releases?per_page=${perPage}`,
+    { cache: "no-store", headers }
+  );
+
+  if (res.status === 404) return [];
+  if (!res.ok) {
+    throw new Error(`Failed to fetch GitHub releases (${res.status})`);
+  }
+
+  const raw = await res.json();
+  if (!Array.isArray(raw)) return [];
+
+  return raw.map((item: Record<string, unknown>) => ({
+    id: Number(item.id || 0),
+    tagName: String(item.tag_name || ""),
+    name: String(item.name || item.tag_name || ""),
+    body: String(item.body || ""),
+    draft: Boolean(item.draft),
+    prerelease: Boolean(item.prerelease),
+    targetCommitish: String(item.target_commitish || "main"),
+    htmlUrl: String(item.html_url || ""),
+    publishedAt: String(item.published_at || item.created_at || ""),
+    createdAt: String(item.created_at || ""),
+    authorLogin:
+      item.author && typeof item.author === "object"
+        ? String((item.author as { login?: unknown }).login || "")
+        : undefined,
+  }));
+}
+
+export async function createGitHubRelease(params: {
+  token: string;
+  owner: string;
+  repo: string;
+  tagName: string;
+  name?: string;
+  body?: string;
+  targetCommitish?: string;
+  draft?: boolean;
+  prerelease?: boolean;
+  generateReleaseNotes?: boolean;
+  fetchImpl?: typeof fetch;
+}): Promise<GitHubReleaseRecord> {
+  const fetchFn = params.fetchImpl || fetch;
+  const owner = params.owner.trim();
+  const repo = params.repo.trim();
+  const tagName = params.tagName.trim();
+  const branch = params.targetCommitish?.trim() || "main";
+
+  if (!params.token.trim()) {
+    throw new Error("GitHub Personal Access Token is required to publish a release.");
+  }
+  if (!tagName || /[\s\\?*]/.test(tagName)) {
+    throw new Error("Please enter a valid semantic release tag (e.g. v1.2.0).");
+  }
+  const targetCheck = validateGitHubRepoTarget({ owner, repo, branch });
+  if (!targetCheck.valid) {
+    throw new Error(targetCheck.error || "Invalid repository target.");
+  }
+
+  const res = await fetchFn(
+    `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/releases`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${params.token.trim()}`,
+        Accept: "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        tag_name: tagName,
+        target_commitish: branch,
+        name: (params.name || tagName).trim(),
+        body: params.body || "",
+        draft: Boolean(params.draft),
+        prerelease: Boolean(params.prerelease),
+        generate_release_notes: Boolean(params.generateReleaseNotes),
+      }),
+    }
+  );
+
+  if (!res.ok) {
+    const errBody = await res.json().catch(() => ({}));
+    const msg = (errBody as { message?: string }).message || `HTTP ${res.status}`;
+    if (res.status === 401 || res.status === 403) {
+      throw new Error(`Authorization denied (${res.status}): ensure token has Contents write permission for ${owner}/${repo}.`);
+    }
+    if (res.status === 422) {
+      throw new Error(`Release validation error (422): ${msg} — verify tag "${tagName}" is unique.`);
+    }
+    throw new Error(`Failed to create GitHub release (${res.status}): ${msg}`);
+  }
+
+  const item = (await res.json()) as Record<string, unknown>;
+  return {
+    id: Number(item.id || 0),
+    tagName: String(item.tag_name || tagName),
+    name: String(item.name || params.name || tagName),
+    body: String(item.body || params.body || ""),
+    draft: Boolean(item.draft),
+    prerelease: Boolean(item.prerelease),
+    targetCommitish: String(item.target_commitish || branch),
+    htmlUrl: String(item.html_url || `https://github.com/${owner}/${repo}/releases/tag/${encodeURIComponent(tagName)}`),
+    publishedAt: String(item.published_at || item.created_at || new Date().toISOString()),
+    createdAt: String(item.created_at || new Date().toISOString()),
+    authorLogin:
+      item.author && typeof item.author === "object"
+        ? String((item.author as { login?: unknown }).login || "")
+        : undefined,
+  };
+}
+
+export async function deleteGitHubRelease(params: {
+  token: string;
+  owner: string;
+  repo: string;
+  releaseId: number;
+  fetchImpl?: typeof fetch;
+}): Promise<void> {
+  const fetchFn = params.fetchImpl || fetch;
+  const owner = params.owner.trim();
+  const repo = params.repo.trim();
+  if (!params.token.trim()) {
+    throw new Error("GitHub token is required to delete a release.");
+  }
+  const res = await fetchFn(
+    `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/releases/${params.releaseId}`,
+    {
+      method: "DELETE",
+      headers: {
+        Authorization: `Bearer ${params.token.trim()}`,
+        Accept: "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+      },
+    }
+  );
+  if (!res.ok) {
+    throw new Error(`Failed to delete release (${res.status})`);
+  }
+}

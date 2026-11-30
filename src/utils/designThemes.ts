@@ -799,6 +799,7 @@ export function applyDesignThemeToDocument(
   root.style.setProperty("--hub-text-muted", t.textMuted);
   root.style.setProperty("--hub-primary", options?.customPrimaryAccent || t.primary);
   root.style.setProperty("--hub-secondary", options?.customSecondaryAccent || t.secondary);
+  root.style.setProperty("--hub-accent", options?.customSecondaryAccent || t.secondary);
 
   root.style.setProperty("--font-display", theme.fonts.display);
   root.style.setProperty("--font-body", theme.fonts.body);

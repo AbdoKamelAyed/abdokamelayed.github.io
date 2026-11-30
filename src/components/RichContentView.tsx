@@ -78,7 +78,7 @@ export const RichContentView: React.FC<{
           return (
             <blockquote
               key={idx}
-              className="pl-4 border-s-2 border-[var(--hub-secondary)] italic text-[var(--hub-text-muted)]"
+              className="ps-4 border-s-2 border-[var(--hub-secondary)] italic text-[var(--hub-text-muted)]"
             >
               <InlineRuns text={block.text} />
             </blockquote>

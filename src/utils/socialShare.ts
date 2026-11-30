@@ -1,4 +1,4 @@
-import { safeUrl } from "./analytics";
+import { safeMediaUrl, safeUrl } from "./analytics";
 
 export const DEFAULT_OG_COVER_PATH = "/og-cover.jpg";
 
@@ -40,12 +40,24 @@ export function resolveLinkPreviewImage(
 ): { absoluteUrl: string; displaySrc: string } {
   const cleanDomain = (baseDomain || "https://abdokamelayed.github.io").trim().replace(/\/+$/, "");
   const picked =
-    safeUrl(candidate) ||
-    safeUrl(fallbackCandidate) ||
+    safeMediaUrl(candidate) ||
+    safeMediaUrl(fallbackCandidate) ||
     DEFAULT_OG_COVER_PATH;
 
   if (/^https?:\/\//i.test(picked)) {
     return { absoluteUrl: picked, displaySrc: picked };
+  }
+
+  if (/^data:image\//i.test(picked)) {
+    const fb = safeUrl(fallbackCandidate);
+    const fallbackAbs =
+      fb && /^https?:\/\//i.test(fb)
+        ? fb
+        : `${cleanDomain}${fb && fb.startsWith("/") ? fb : DEFAULT_OG_COVER_PATH}`;
+    return {
+      absoluteUrl: fallbackAbs,
+      displaySrc: picked,
+    };
   }
 
   const normalizedRel = picked.startsWith("./")

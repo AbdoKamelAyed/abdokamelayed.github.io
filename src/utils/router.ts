@@ -13,7 +13,8 @@ export type PublicRouteId =
   | "journal"
   | "knowledge"
   | "about"
-  | "contact";
+  | "contact"
+  | "privacy";
 
 export interface PublicRouteDef {
   id: PublicRouteId;
@@ -33,6 +34,7 @@ export const PUBLIC_ROUTE_DEFS: PublicRouteDef[] = [
   { id: "knowledge", href: "#/knowledge", i18nKey: "nav.knowledge", showInHeader: true, showInFooter: false },
   { id: "about", href: "#/about", i18nKey: "nav.about", showInHeader: true, showInFooter: true },
   { id: "contact", href: "#/contact", i18nKey: "nav.contact", showInHeader: true, showInFooter: true },
+  { id: "privacy", href: "#/privacy", i18nKey: "nav.privacy", showInHeader: false, showInFooter: true },
 ];
 
 export type AppRoute =
@@ -49,13 +51,14 @@ export type AppRoute =
   | { kind: "knowledge"; path: string }
   | { kind: "about"; path: string }
   | { kind: "contact"; path: string }
+  | { kind: "privacy"; path: string }
   | { kind: "survey"; formId: string; path: string }
   | { kind: "custom-page"; pageId: string; path: string }
   | { kind: "admin"; adminSection: AdminWorkspaceSection; invalidSubSection?: string; path: string }
   | { kind: "not-found"; rawHash: string; path: string };
 
 import { getSurveyFormByIdOrSlug } from "./surveyForms";
-import { getCustomPageByIdOrSlug } from "./pageBuilder";
+import { getCustomPageByIdOrSlug, getExistingPageByUniqueId } from "./pageBuilder";
 
 function safeDecodeSegment(seg: string): string {
   try {
@@ -106,6 +109,10 @@ export function parseAppRoute(hash: string): AppRoute {
     if (pageExists) {
       return { kind: "custom-page", pageId: matchedId, path: `#(id?${encodeURIComponent(matchedId)})` };
     }
+    const existingTarget = getExistingPageByUniqueId(matchedId);
+    if (existingTarget) {
+      return { kind: existingTarget, path: `#(id?${encodeURIComponent(matchedId)})` };
+    }
     return { kind: "survey", formId: matchedId, path: `#(id?${encodeURIComponent(matchedId)})` };
   }
 
@@ -122,6 +129,10 @@ export function parseAppRoute(hash: string): AppRoute {
     if (pageExists) {
       return { kind: "custom-page", pageId: matchedId, path: `#(id?${encodeURIComponent(matchedId)})` };
     }
+    const existingTarget = getExistingPageByUniqueId(matchedId);
+    if (existingTarget) {
+      return { kind: existingTarget, path: `#(id?${encodeURIComponent(matchedId)})` };
+    }
     return { kind: "survey", formId: matchedId, path: `#(id?${encodeURIComponent(matchedId)})` };
   }
 
@@ -136,6 +147,10 @@ export function parseAppRoute(hash: string): AppRoute {
       const pageExists = getCustomPageByIdOrSlug(queryId);
       if (pageExists) {
         return { kind: "custom-page", pageId: queryId, path: `#(id?${encodeURIComponent(queryId)})` };
+      }
+      const existingTarget = getExistingPageByUniqueId(queryId);
+      if (existingTarget) {
+        return { kind: existingTarget, path: `#(id?${encodeURIComponent(queryId)})` };
       }
       return { kind: "survey", formId: queryId, path: `#(id?${encodeURIComponent(queryId)})` };
     }
@@ -235,6 +250,14 @@ export function parseAppRoute(hash: string): AppRoute {
       }
       return { kind: "contact", path: `#/contact` };
 
+    case "privacy":
+    case "privacy-policy":
+    case "policy":
+      if (parts.length > 1) {
+        return { kind: "not-found", rawHash: hash, path: `#/${cleaned}` };
+      }
+      return { kind: "privacy", path: "#/privacy" };
+
     case "admin": {
       if (!second) {
         return { kind: "admin", adminSection: "overview", path: "#/admin" };
@@ -284,6 +307,8 @@ export function getPublicSectionForRoute(route: AppRoute): HubRouteSection {
       return "about";
     case "contact":
       return "contact";
+    case "privacy":
+      return "privacy";
     case "survey":
       return "survey";
     case "custom-page":

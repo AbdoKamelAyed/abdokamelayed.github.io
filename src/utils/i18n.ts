@@ -10,6 +10,7 @@ const DICT: Record<string, Record<Lang, string>> = {
   "nav.knowledge": { en: "Knowledge", ar: "المعرفة" },
   "nav.about": { en: "About", ar: "عني" },
   "nav.contact": { en: "Contact", ar: "تواصل" },
+  "nav.privacy": { en: "Privacy Policy", ar: "سياسة الخصوصية" },
   "nav.admin": { en: "Admin", ar: "الإدارة" },
   "common.all": { en: "All", ar: "الكل" },
   "common.na": { en: "N/A", ar: "غير متاح" },

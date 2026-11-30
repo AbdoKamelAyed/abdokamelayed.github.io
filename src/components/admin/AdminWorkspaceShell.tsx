@@ -141,8 +141,8 @@ export const AdminWorkspaceShell: React.FC<AdminWorkspaceShellProps> = ({
   };
 
   const renderSidebarBody = () => (
-    <div className="flex flex-col h-full justify-between">
-      <div className="space-y-6 p-4 overflow-y-auto">
+    <div className="flex flex-col h-full min-h-0">
+      <div className="flex-1 min-h-0 space-y-6 p-4 pb-6 overflow-y-auto">
         <div className="flex items-center justify-between gap-2 px-1">
           <a
             href="#/admin"
@@ -228,7 +228,7 @@ export const AdminWorkspaceShell: React.FC<AdminWorkspaceShellProps> = ({
       </div>
 
       {/* Bottom Workspace Controls */}
-      <div className="p-4 border-t border-[var(--hub-border)] space-y-2.5">
+      <div className="shrink-0 p-4 border-t border-[var(--hub-border)] bg-[var(--hub-surface)] space-y-2.5">
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"

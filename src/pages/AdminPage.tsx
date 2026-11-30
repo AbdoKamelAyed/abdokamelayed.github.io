@@ -603,7 +603,7 @@ export const AdminPage: React.FC<{
           </section>
         ) : (
           <>
-            {tab !== "overview" && tab !== "visits" && tab !== "versions" && (
+            {tab !== "overview" && tab !== "visits" && tab !== "versions" && tab !== "builder" && tab !== "forms" && (
               <AdminSectionCharts
                 section={tab}
                 data={data}
@@ -660,6 +660,8 @@ export const AdminPage: React.FC<{
                 lang={lang}
                 adminUsername={session.username}
                 auditLog={auditLog}
+                githubToken={githubToken}
+                onOpenGithubTab={() => navigateSection("github")}
                 onUpdateData={onUpdateData}
                 onApplyWebsiteTheme={onApplyWebsiteTheme}
                 onAudit={recordAudit}

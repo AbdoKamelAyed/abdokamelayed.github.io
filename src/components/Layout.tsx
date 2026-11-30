@@ -11,6 +11,7 @@ import {
   Menu,
   Moon,
   Search,
+  ShieldCheck,
   Sun,
   User,
   X,
@@ -233,8 +234,8 @@ export const Layout: React.FC<LayoutProps> = ({
           >
             <div className="px-1 py-1 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-100 dark:border-slate-800 pb-2 flex items-center justify-between">
               <span className="font-bold text-slate-900 dark:text-slate-100">{L("Navigation Menu", "قائمة التنقل", lang)}</span>
-              <span className="font-mono text-[10px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-blue-600 dark:text-blue-400 border border-slate-200 dark:border-slate-700">
-                {NAV_ITEMS.length + 1} {L("sections", "أقسام", lang)}
+              <span className="font-mono text-xs tabular-nums text-[var(--hub-text-muted)]">
+                {NAV_ITEMS.length + 2} {L("sections", "أقسام", lang)}
               </span>
             </div>
 
@@ -269,6 +270,18 @@ export const Layout: React.FC<LayoutProps> = ({
               >
                 <Clock className={`w-4 h-4 ${section === "now" ? "text-white" : "text-blue-600 dark:text-blue-400"}`} />
                 <span>{t("nav.now", lang)}</span>
+              </a>
+              <a
+                href="#/privacy"
+                onClick={() => setMobileOpen(false)}
+                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                  section === "privacy"
+                    ? "bg-blue-600 dark:bg-blue-600 text-white shadow-md shadow-blue-600/30 font-semibold"
+                    : "text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-950 dark:hover:text-white"
+                }`}
+              >
+                <ShieldCheck className={`w-4 h-4 ${section === "privacy" ? "text-white" : "text-blue-600 dark:text-blue-400"}`} />
+                <span>{t("nav.privacy", lang)}</span>
               </a>
             </div>
           </nav>
@@ -306,6 +319,7 @@ export const Layout: React.FC<LayoutProps> = ({
             <a href="#/journal" className="hover:text-[var(--hub-text)]">{t("nav.journal", lang)}</a>
             <a href="#/about" className="hover:text-[var(--hub-text)]">{t("nav.about", lang)}</a>
             <a href="#/contact" className="hover:text-[var(--hub-text)]">{t("nav.contact", lang)}</a>
+            <a href="#/privacy" className="hover:text-[var(--hub-text)]">{t("nav.privacy", lang)}</a>
           </div>
         </div>
       </footer>

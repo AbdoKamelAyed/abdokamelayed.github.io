@@ -38,6 +38,7 @@ export function resolveSkeletonVariant(route: HubRoute): SkeletonVariant {
     case "about":
       return "about";
     case "contact":
+    case "privacy":
       return "contact";
     case "admin":
       return "admin";

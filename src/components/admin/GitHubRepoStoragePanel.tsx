@@ -14,7 +14,10 @@ import {
   KeyRound,
   Lock,
   RefreshCw,
+  Rocket,
   ShieldCheck,
+  Sparkles,
+  Tag,
   Trash2,
   Unlock,
   UploadCloud,
@@ -28,8 +31,12 @@ import {
 } from "../../services/dataService";
 import {
   arrayBufferToBase64,
+  createGitHubRelease,
   deleteFileFromGitHubRepo,
+  deleteGitHubRelease,
   fetchJsonFromGitHubRepo,
+  generateReleaseChangelog,
+  listGitHubReleases,
   listGitHubRepoFiles,
   readGitHubRepoFile,
   syncLocalDraftsToGitHubRepo,
@@ -38,6 +45,7 @@ import {
   verifyGitHubTokenConnection,
   writeTextFileToGitHubRepo,
   type GitHubConnectionVerification,
+  type GitHubReleaseRecord,
   type GitHubRepoFileContent,
   type GitHubStoredFileEntry,
   type LocalSyncFileOutcome,
@@ -247,6 +255,23 @@ export const GitHubRepoStoragePanel: React.FC<{
     () => pendingDrafts.filter((d) => !deselectedPaths.includes(d.datasetPath)),
     [pendingDrafts, deselectedPaths]
   );
+
+  // GitHub Releases Publisher state
+  const defaultReleaseTag = `v${(data.website.version || "1.0.0").replace(/^v/i, "")}`;
+  const [releaseTag, setReleaseTag] = useState(defaultReleaseTag);
+  const [releaseTitle, setReleaseTitle] = useState(`${defaultReleaseTag} — ${data.website.shortTitle || "ABDO"} Hub Release`);
+  const [releaseBody, setReleaseBody] = useState(() => generateReleaseChangelog(data, defaultReleaseTag));
+  const [releaseDraft, setReleaseDraft] = useState(false);
+  const [releasePrerelease, setReleasePrerelease] = useState(false);
+  const [releaseAutoNotes, setReleaseAutoNotes] = useState(false);
+  const [releaseBusy, setReleaseBusy] = useState(false);
+  const [releasesList, setReleasesList] = useState<GitHubReleaseRecord[]>([]);
+  const [hasLoadedReleases, setHasLoadedReleases] = useState(false);
+  const [releaseFeedback, setReleaseFeedback] = useState<{
+    ok: boolean;
+    message: string;
+    htmlUrl?: string;
+  } | null>(null);
 
   const uploadInputRef = useRef<HTMLInputElement | null>(null);
   const patInputRef = useRef<HTMLInputElement | null>(null);
@@ -1792,6 +1817,287 @@ export const GitHubRepoStoragePanel: React.FC<{
           <span>{opStatus}</span>
         </div>
       )}
+
+      {/* GitHub Releases Publisher & History */}
+      <div
+        data-testid="github-releases-panel"
+        className="rounded-xl border border-[var(--hub-border)] hub-subtle p-4 space-y-4"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-semibold inline-flex items-center gap-1.5">
+              <Rocket className="w-4 h-4 text-[var(--hub-secondary)]" />
+              <span>{L("Publish Releases to GitHub", "نشر الإصدارات إلى GitHub Releases", lang)}</span>
+            </h3>
+            <p className="text-xs text-[var(--hub-text-muted)]">
+              {L(
+                "Tag semantic versions, generate structured changelogs from your projects and articles, and publish GitHub Releases directly to your repository.",
+                "إنشاء وسوم الإصدارات وتوليد سجل التغييرات تلقائياً ونشر الإصدارات مباشرة على مستودع GitHub.",
+                lang
+              )}
+            </p>
+          </div>
+          <button
+            type="button"
+            data-testid="load-github-releases-btn"
+            disabled={releaseBusy}
+            onClick={async () => {
+              setReleaseBusy(true);
+              setReleaseFeedback(null);
+              try {
+                const items = await listGitHubReleases({
+                  token: githubToken.trim() || undefined,
+                  owner: storageOwner,
+                  repo: storageRepo,
+                });
+                setReleasesList(items);
+                setHasLoadedReleases(true);
+              } catch (err) {
+                setReleaseFeedback({
+                  ok: false,
+                  message: err instanceof Error ? err.message : "Failed to fetch releases.",
+                });
+              } finally {
+                setReleaseBusy(false);
+              }
+            }}
+            className="px-3 py-1.5 rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)] text-xs font-semibold inline-flex items-center gap-1.5 hover:border-[var(--hub-secondary)] cursor-pointer"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${releaseBusy ? "animate-spin" : ""}`} />
+            <span>{L("Fetch Releases", "جلب الإصدارات", lang)}</span>
+          </button>
+        </div>
+
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!githubToken.trim()) {
+              const msg = L(
+                "Unlock your encrypted GitHub Token Vault (contents:write) above before publishing a GitHub Release.",
+                "افتح خزنة رمز GitHub المشفرة بالأعلى قبل نشر الإصدار.",
+                lang
+              );
+              setReleaseFeedback({ ok: false, message: msg });
+              promptForPat(msg);
+              return;
+            }
+            setReleaseBusy(true);
+            setReleaseFeedback(null);
+            try {
+              const created = await createGitHubRelease({
+                token: githubToken.trim(),
+                owner: storageOwner,
+                repo: storageRepo,
+                tagName: releaseTag.trim(),
+                name: releaseTitle.trim() || releaseTag.trim(),
+                body: releaseBody,
+                targetCommitish: storageBranch.trim() || "main",
+                draft: releaseDraft,
+                prerelease: releasePrerelease,
+                generateReleaseNotes: releaseAutoNotes,
+              });
+              setReleasesList((prev) => [created, ...prev.filter((r) => r.id !== created.id)]);
+              setHasLoadedReleases(true);
+              onAudit("Published GitHub Release", `${storageOwner}/${storageRepo}@${created.tagName}`);
+              const okMsg = L(
+                `Published release ${created.tagName} to ${storageOwner}/${storageRepo}.`,
+                `تم نشر الإصدار ${created.tagName} بنجاح إلى ${storageOwner}/${storageRepo}.`,
+                lang
+              );
+              setReleaseFeedback({ ok: true, message: okMsg, htmlUrl: created.htmlUrl });
+              onNotify(okMsg);
+            } catch (err) {
+              const msg = err instanceof Error ? err.message : "Failed to create release.";
+              setReleaseFeedback({ ok: false, message: msg });
+              onNotify(msg);
+            } finally {
+              setReleaseBusy(false);
+            }
+          }}
+          className="space-y-3"
+        >
+          <div className="grid grid-cols-1 md:grid-cols-[160px_1fr_auto] gap-2.5 items-end">
+            <div>
+              <label htmlFor="gh-release-tag" className="text-[11px] font-semibold text-[var(--hub-text-muted)] block mb-1">
+                {L("Release Tag", "وسم الإصدار", lang)}
+              </label>
+              <input
+                id="gh-release-tag"
+                data-testid="gh-release-tag-input"
+                type="text"
+                dir="ltr"
+                required
+                value={releaseTag}
+                onChange={(e) => setReleaseTag(e.target.value)}
+                placeholder="v1.0.1"
+                className="w-full px-3 py-2 rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)] text-xs font-mono"
+              />
+            </div>
+            <div>
+              <label htmlFor="gh-release-title" className="text-[11px] font-semibold text-[var(--hub-text-muted)] block mb-1">
+                {L("Release Title", "عنوان الإصدار", lang)}
+              </label>
+              <input
+                id="gh-release-title"
+                data-testid="gh-release-title-input"
+                type="text"
+                value={releaseTitle}
+                onChange={(e) => setReleaseTitle(e.target.value)}
+                placeholder="v1.0.1 — Feature & SEO Update"
+                className="w-full px-3 py-2 rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)] text-xs"
+              />
+            </div>
+            <button
+              type="button"
+              data-testid="gh-release-auto-changelog-btn"
+              onClick={() => setReleaseBody(generateReleaseChangelog(data, releaseTag))}
+              className="h-9 px-3 rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)] text-xs font-semibold inline-flex items-center gap-1.5 hover:border-[var(--hub-secondary)] cursor-pointer shrink-0"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-[var(--hub-secondary)]" />
+              <span>{L("Auto Changelog", "توليد التغييرات", lang)}</span>
+            </button>
+          </div>
+
+          <textarea
+            rows={5}
+            data-testid="gh-release-body-textarea"
+            value={releaseBody}
+            onChange={(e) => setReleaseBody(e.target.value)}
+            aria-label={L("Release notes markdown", "ملاحظات الإصدار", lang)}
+            className="w-full px-3 py-2 rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)] text-xs font-mono leading-relaxed"
+          />
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-4 text-xs">
+              <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={releaseDraft}
+                  onChange={(e) => setReleaseDraft(e.target.checked)}
+                />
+                <span>{L("Save as Draft", "حفظ كمسودة", lang)}</span>
+              </label>
+              <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={releasePrerelease}
+                  onChange={(e) => setReleasePrerelease(e.target.checked)}
+                />
+                <span>{L("Pre-release", "إصدار تجريبي", lang)}</span>
+              </label>
+              <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={releaseAutoNotes}
+                  onChange={(e) => setReleaseAutoNotes(e.target.checked)}
+                />
+                <span>{L("Append GitHub auto-notes", "دمج ملاحظات GitHub التلقائية", lang)}</span>
+              </label>
+            </div>
+
+            <ActionButton
+              type="submit"
+              variant="terminal-primary"
+              size="sm"
+              data-testid="publish-github-release-btn"
+              loading={releaseBusy}
+              loadingText={L("Publishing...", "جارٍ النشر...", lang)}
+              icon={<Tag className="w-3.5 h-3.5" />}
+            >
+              {L(`Publish Release to ${storageOwner}/${storageRepo}`, `نشر الإصدار إلى ${storageOwner}/${storageRepo}`, lang)}
+            </ActionButton>
+          </div>
+        </form>
+
+        {releaseFeedback && (
+          <div
+            data-testid="github-release-feedback"
+            className={`rounded-lg border px-3 py-2 text-xs flex flex-wrap items-center justify-between gap-2 ${
+              releaseFeedback.ok
+                ? "border-emerald-500/40 bg-emerald-500/5 text-emerald-700 dark:text-emerald-300"
+                : "border-red-500/40 bg-red-500/5 text-red-700 dark:text-red-300"
+            }`}
+          >
+            <span>{releaseFeedback.message}</span>
+            {releaseFeedback.htmlUrl && (
+              <a
+                href={releaseFeedback.htmlUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 underline font-semibold"
+              >
+                <span>{L("View Release", "عرض الإصدار", lang)}</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            )}
+          </div>
+        )}
+
+        {hasLoadedReleases && (
+          <div className="space-y-2 pt-2 border-t border-[var(--hub-border)]">
+            <div className="text-xs font-mono text-[var(--hub-text-muted)]">
+              {storageOwner}/{storageRepo} {L("Releases", "الإصدارات", lang)} ({releasesList.length})
+            </div>
+            {releasesList.length === 0 ? (
+              <p className="text-xs text-[var(--hub-text-muted)]">
+                {L("No releases found on this repository yet.", "لا توجد إصدارات منشورة في هذا المستودع بعد.", lang)}
+              </p>
+            ) : (
+              <ul className="divide-y divide-[var(--hub-border)] border border-[var(--hub-border)] rounded-lg overflow-hidden bg-[var(--hub-bg)]">
+                {releasesList.map((rel) => (
+                  <li key={rel.id} className="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="font-semibold flex items-center gap-2">
+                        <span className="font-mono text-[var(--hub-secondary)]">{rel.tagName}</span>
+                        <span className="truncate">{rel.name}</span>
+                        {rel.draft && <span className="text-[10px] font-mono text-amber-600 dark:text-amber-400">Draft</span>}
+                        {rel.prerelease && <span className="text-[10px] font-mono text-blue-600 dark:text-blue-400">Pre-release</span>}
+                      </div>
+                      <div className="text-[11px] font-mono text-[var(--hub-text-muted)]">
+                        {rel.targetCommitish} · {rel.publishedAt.slice(0, 10)}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <a
+                        href={rel.htmlUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-2.5 py-1 rounded border border-[var(--hub-border)] inline-flex items-center gap-1 hover:border-[var(--hub-secondary)]"
+                      >
+                        <span>GitHub</span>
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                      {githubToken.trim() && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              await deleteGitHubRelease({
+                                token: githubToken.trim(),
+                                owner: storageOwner,
+                                repo: storageRepo,
+                                releaseId: rel.id,
+                              });
+                              setReleasesList((prev) => prev.filter((x) => x.id !== rel.id));
+                              onAudit("Deleted GitHub Release", rel.tagName);
+                            } catch (err) {
+                              onNotify(err instanceof Error ? err.message : "Delete failed.");
+                            }
+                          }}
+                          aria-label={L(`Delete release ${rel.tagName}`, `حذف الإصدار ${rel.tagName}`, lang)}
+                          className="p-1.5 rounded border border-red-500/40 text-red-600 dark:text-red-400 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </div>
 
       {/* Browsed Files List */}
       {hasLoadedEntries && (

@@ -1,8 +1,10 @@
 import React, { useMemo } from "react";
 import { ArrowRight, Compass, Cpu, GitBranch, Layers } from "lucide-react";
 import type { HubDatasets, Lang } from "../types/hub";
-import { formatDate, L, t } from "../utils/i18n";
+import { formatDate, L, loc, t } from "../utils/i18n";
 import { buildWorkingNowItems, type WorkingNowItem } from "../utils/workingNow";
+import { getExistingPageConfig } from "../utils/pageBuilder";
+import { ExistingPageBlocksSection } from "./PublicCustomPageView";
 
 const KIND_LABELS: Record<WorkingNowItem["kind"], { en: string; ar: string }> = {
   focus: { en: "Current Focus", ar: "التركيز الحالي" },
@@ -12,26 +14,32 @@ const KIND_LABELS: Record<WorkingNowItem["kind"], { en: string; ar: string }> = 
 };
 
 export const NowPage: React.FC<{ data: HubDatasets; lang: Lang }> = ({ data, lang }) => {
+  const pageConfig = getExistingPageConfig("now");
   const items = useMemo(() => buildWorkingNowItems(data, lang), [data, lang]);
 
   const projectItems = items.filter((i) => i.kind === "project" || i.kind === "focus");
   const roleItems = items.filter((i) => i.kind === "role");
   const repoItems = items.filter((i) => i.kind === "repository");
+  const badgeOverride = pageConfig.customBadge ? loc(pageConfig.customBadge, lang) : "";
+  const titleOverride = pageConfig.customTitle ? loc(pageConfig.customTitle, lang) : "";
+  const subtitleOverride = pageConfig.customSubtitle ? loc(pageConfig.customSubtitle, lang) : "";
 
   return (
     <div className="space-y-12" data-testid="now-page">
       <header className="border-b border-[var(--hub-border)] pb-6 space-y-3">
         <div className="inline-flex items-center gap-2 text-xs font-mono text-[var(--hub-secondary)]">
           <Compass className="w-4 h-4" />
-          <span>#/now · {L("Updated", "آخر تحديث", lang)} {formatDate(data.website.updatedAt, lang)}</span>
+          <span>{badgeOverride || `#/now · ${L("Updated", "آخر تحديث", lang)} ${formatDate(data.website.updatedAt, lang)}`}</span>
         </div>
         <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight">
-          {t("now.title", lang)}
+          {titleOverride || t("now.title", lang)}
         </h1>
         <p className="text-base text-[var(--hub-text-muted)] max-w-3xl">
-          {t("now.subtitle", lang)}
+          {subtitleOverride || t("now.subtitle", lang)}
         </p>
       </header>
+
+      <ExistingPageBlocksSection pageId="now" position="top" lang={lang} />
 
       {/* Active Builds & Current Focus */}
       <section aria-labelledby="now-builds-heading" className="space-y-5">
@@ -153,6 +161,7 @@ export const NowPage: React.FC<{ data: HubDatasets; lang: Lang }> = ({ data, lan
           )}
         </section>
       </div>
+      <ExistingPageBlocksSection pageId="now" position="bottom" lang={lang} />
     </div>
   );
 };

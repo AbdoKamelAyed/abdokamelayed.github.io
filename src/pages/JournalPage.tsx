@@ -7,12 +7,18 @@ import { calculateIssueStats, formatCadenceLabel, resolveIssueArticles } from ".
 import { buildIssuePdfInput, generatePdfBytes, triggerPdfDownload } from "../utils/pdfMaker";
 import { ArticleCard } from "../components/Cards";
 import { ReadingProgressBar } from "../components/ReadingProgressBar";
+import { getExistingPageConfig } from "../utils/pageBuilder";
+import { ExistingPageBlocksSection } from "./PublicCustomPageView";
 
 export const JournalPage: React.FC<{
   data: HubDatasets;
   lang: Lang;
   initialView?: "editorial" | "issues" | "archive";
 }> = ({ data, lang, initialView = "editorial" }) => {
+  const pageConfig = getExistingPageConfig("journal");
+  const badgeOverride = pageConfig.customBadge ? loc(pageConfig.customBadge, lang) : "";
+  const titleOverride = pageConfig.customTitle ? loc(pageConfig.customTitle, lang) : "";
+  const subtitleOverride = pageConfig.customSubtitle ? loc(pageConfig.customSubtitle, lang) : "";
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
   const [tag, setTag] = useState("all");
@@ -69,15 +75,18 @@ export const JournalPage: React.FC<{
       )}
       <header className="border-b border-[var(--hub-border)] pb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-2">
+          {badgeOverride && (
+            <div className="text-xs font-mono text-[var(--hub-secondary)]">{badgeOverride}</div>
+          )}
           <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight">
-            {t("journal.title", lang)}
+            {titleOverride || t("journal.title", lang)}
           </h1>
           <p className="text-base text-[var(--hub-text-muted)] max-w-3xl">
-            {t("journal.subtitle", lang)}
+            {subtitleOverride || t("journal.subtitle", lang)}
           </p>
         </div>
 
-        <div className="inline-flex rounded-lg border border-[var(--hub-border)] p-1 hub-subtle shrink-0">
+        <div className="inline-flex flex-wrap max-w-full rounded-lg border border-[var(--hub-border)] p-1 hub-subtle shrink-0 gap-1">
           <button
             type="button"
             onClick={() => setViewMode("editorial")}
@@ -111,6 +120,8 @@ export const JournalPage: React.FC<{
           </button>
         </div>
       </header>
+
+      <ExistingPageBlocksSection pageId="journal" position="top" lang={lang} />
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <input
@@ -168,8 +179,23 @@ export const JournalPage: React.FC<{
 
       {viewMode === "issues" ? (
         filteredIssues.length === 0 ? (
-          <div className="rounded-2xl border border-[var(--hub-border)] hub-surface p-8 text-center text-sm text-[var(--hub-text-muted)]">
-            {L("No published journal issues match this filter.", "لا توجد أعداد منشورة مطابقة.", lang)}
+          <div className="rounded-2xl border border-[var(--hub-border)] hub-surface p-8 text-center space-y-3">
+            <p className="text-sm text-[var(--hub-text-muted)]">
+              {L("No published journal issues match this filter.", "لا توجد أعداد منشورة مطابقة.", lang)}
+            </p>
+            {(query || cadenceFilter !== "all" || tag !== "all") && (
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery("");
+                  setCadenceFilter("all");
+                  setTag("all");
+                }}
+                className="px-3.5 py-1.5 rounded-lg border border-[var(--hub-border)] text-xs font-semibold hover:border-[var(--hub-secondary)] cursor-pointer"
+              >
+                {L("Clear Filters", "مسح التصفية", lang)}
+              </button>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -265,8 +291,21 @@ export const JournalPage: React.FC<{
           </div>
         )
       ) : filtered.length === 0 ? (
-        <div className="rounded-2xl border border-[var(--hub-border)] hub-surface p-8 text-center text-sm text-[var(--hub-text-muted)]">
-          {t("common.empty", lang)}
+        <div className="rounded-2xl border border-[var(--hub-border)] hub-surface p-8 text-center space-y-3">
+          <p className="text-sm text-[var(--hub-text-muted)]">{t("common.empty", lang)}</p>
+          {(query || category !== "all" || tag !== "all") && (
+            <button
+              type="button"
+              onClick={() => {
+                setQuery("");
+                setCategory("all");
+                setTag("all");
+              }}
+              className="px-3.5 py-1.5 rounded-lg border border-[var(--hub-border)] text-xs font-semibold hover:border-[var(--hub-secondary)] cursor-pointer"
+            >
+              {L("Clear Filters", "مسح التصفية", lang)}
+            </button>
+          )}
         </div>
       ) : viewMode === "editorial" ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -295,6 +334,7 @@ export const JournalPage: React.FC<{
           ))}
         </div>
       )}
+      <ExistingPageBlocksSection pageId="journal" position="bottom" lang={lang} />
     </div>
   );
 };

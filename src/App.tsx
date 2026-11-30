@@ -50,6 +50,9 @@ const IssueDetailPage = lazy(() =>
 const KnowledgePage = lazy(() => import("./pages/KnowledgePage").then((m) => ({ default: m.KnowledgePage })));
 const AboutPage = lazy(() => import("./pages/AboutPage").then((m) => ({ default: m.AboutPage })));
 const ContactPage = lazy(() => import("./pages/ContactPage").then((m) => ({ default: m.ContactPage })));
+const PrivacyPolicyPage = lazy(() =>
+  import("./pages/PrivacyPolicyPage").then((m) => ({ default: m.PrivacyPolicyPage }))
+);
 const PublicSurveyPage = lazy(() =>
   import("./pages/PublicSurveyPage").then((m) => ({ default: m.PublicSurveyPage }))
 );
@@ -395,6 +398,7 @@ function AppContent() {
               {route.kind === "knowledge" && <KnowledgePage data={data} lang={lang} />}
               {route.kind === "about" && <AboutPage data={data} lang={lang} />}
               {route.kind === "contact" && <ContactPage data={data} lang={lang} />}
+              {route.kind === "privacy" && <PrivacyPolicyPage data={data} lang={lang} />}
               {route.kind === "survey" && (
                 <PublicSurveyPage formId={route.formId} lang={lang} />
               )}

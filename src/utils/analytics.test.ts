@@ -11,6 +11,7 @@ import {
   filterAndSortRepos,
   formatBytesCompact,
   getRelatedArticles,
+  safeMediaUrl,
   safeUrl,
   searchDocuments,
   slugify,
@@ -44,7 +45,9 @@ import {
   toLegacyRoute,
 } from "./router";
 import {
+  buildSurveyAnalyticsSummary,
   exportSurveySubmissionsCsv,
+  generateSampleSurveySubmissions,
   getSurveyFormByIdOrSlug,
   listSurveyForms,
   listSurveySubmissions,
@@ -52,11 +55,25 @@ import {
   submitSurveyResponse,
 } from "./surveyForms";
 import {
+  applyBlockVisualStyle,
+  copyBlockVisualStyle,
+  createBlockHistory,
+  createEmptyBlock,
+  createPageFromTemplate,
+  duplicatePageBlock,
   getCustomPageByIdOrSlug,
+  getExistingPageByUniqueId,
+  getExistingPageConfig,
   getHomePageLayoutSettings,
+  insertBlockAtIndex,
   listCustomPages,
+  pushBlockHistory,
+  redoBlockHistory,
+  reorderBlocksByDrag,
   saveCustomPage,
+  saveExistingPageConfig,
   saveHomePageLayoutSettings,
+  undoBlockHistory,
 } from "./pageBuilder";
 import {
   calculateIssueStats,
@@ -65,7 +82,24 @@ import {
   selectArticlesForIssue,
 } from "./issues";
 import { generatePdfBytes } from "./pdfMaker";
-import { analyzeSeoAudit, applyPageSeoMetadata, generateRobotsTxt, generateSitemapXml } from "./seoEngine";
+import {
+  analyzeSeoAudit,
+  applyPageSeoMetadata,
+  buildGeneratedSvgFaviconDataUrl,
+  buildStructuredDataJsonLd,
+  evaluateAgenticAiReadiness,
+  generateLlmsFullTxt,
+  generateLlmsTxt,
+  generateRobotsTxt,
+  generateSitemapXml,
+  inferFaviconMimeType,
+} from "./seoEngine";
+import {
+  analyzeTitleStrength,
+  generateSeoSuggestions,
+  mergeSuggestedKeywords,
+  suggestArticleSeoMeta,
+} from "./seoDataset";
 import { extractTableOfContents, parseMarkdownBlocks, tokenizeInlineMarkdown } from "./markdown";
 import {
   applyDesignThemeToDocument,
@@ -98,6 +132,8 @@ import {
   authenticateGitHubTokenForAdmin,
   base64ToUtf8,
   buildGitHubRawUrl,
+  createGitHubRelease,
+  generateReleaseChangelog,
   readGitHubRepoFile,
   resolveGitHubSyncTargetFromSettings,
   sanitizeRepoStoragePath,
@@ -3024,6 +3060,392 @@ test("router: parses (id?1234) and unique id queries correctly", () => {
   const routeArbitraryId = parseAppRoute("#id?13456");
   assert.ok(routeArbitraryId.kind === "survey" || routeArbitraryId.kind === "custom-page");
 });
+
+test("survey analytics: aggregates timeline, choice percentages, numeric stats, and CSV escaping", () => {
+  const form = {
+    id: "7788",
+    slug: "arch-check",
+    title: { en: "Architecture Check", ar: "فحص المعمارية" },
+    description: { en: "Quick check", ar: "فحص" },
+    status: "active" as const,
+    allowMultiple: true,
+    createdAt: "2026-11-20T10:00:00Z",
+    updatedAt: "2026-11-20T10:00:00Z",
+    fields: [
+      { id: "q_role", type: "select" as const, label: { en: "Role", ar: "الدور" }, required: true, options: ["Frontend", "Backend"] },
+      { id: "q_rating", type: "rating" as const, label: { en: "Score", ar: "التقييم" }, required: true },
+      { id: "q_notes", type: "textarea" as const, label: { en: "Notes", ar: "ملاحظات" }, required: false },
+    ],
+  };
+
+  const subs = [
+    {
+      id: "s1",
+      formId: "7788",
+      submittedAt: "2026-11-21T08:00:00Z",
+      answers: { q_role: "Frontend", q_rating: 5, q_notes: 'Great "zero-backend", fast' } as Record<string, string | number | boolean | string[]>,
+    },
+    {
+      id: "s2",
+      formId: "7788",
+      submittedAt: "2026-11-21T14:00:00Z",
+      answers: { q_role: "Frontend", q_rating: 3 } as Record<string, string | number | boolean | string[]>,
+    },
+    {
+      id: "s3",
+      formId: "7788",
+      submittedAt: "2026-11-22T09:00:00Z",
+      answers: { q_role: "Backend", q_rating: 4, q_notes: "Clean UI" } as Record<string, string | number | boolean | string[]>,
+    },
+  ];
+
+  const summary = buildSurveyAnalyticsSummary(form, subs);
+  assert.equal(summary.totalResponses, 3);
+  assert.equal(summary.timeline.length, 2);
+  assert.deepEqual(summary.timeline[0], { date: "2026-11-21", label: "11-21", count: 2 });
+  assert.deepEqual(summary.timeline[1], { date: "2026-11-22", label: "11-22", count: 1 });
+
+  const roleQ = summary.questionBreakdowns.find((q) => q.fieldId === "q_role");
+  assert.equal(roleQ?.kind, "choice");
+  assert.equal(roleQ?.options?.find((o) => o.value === "Frontend")?.count, 2);
+  assert.equal(roleQ?.options?.find((o) => o.value === "Frontend")?.percentage, 67);
+
+  const ratingQ = summary.questionBreakdowns.find((q) => q.fieldId === "q_rating");
+  assert.equal(ratingQ?.kind, "numeric");
+  assert.equal(ratingQ?.numericStats?.avg, 4);
+  assert.equal(ratingQ?.numericStats?.min, 3);
+  assert.equal(ratingQ?.numericStats?.max, 5);
+
+  const csv = exportSurveySubmissionsCsv(form, subs);
+  assert.ok(csv.startsWith("\uFEFF"));
+  assert.ok(csv.includes('"Great ""zero-backend"", fast"'));
+
+  const seeded = generateSampleSurveySubmissions(form);
+  assert.equal(seeded.length, 6);
+});
+
+test("favicon & og:image helpers: SVG favicon data URIs, MIME detection, and uploaded image previews", () => {
+  const svgFavicon = buildGeneratedSvgFaviconDataUrl({
+    letter: "AK",
+    bg: "#0f172a",
+    fg: "#ffffff",
+    accent: "#2563eb",
+    shape: "rounded",
+  });
+  assert.ok(svgFavicon.startsWith("data:image/svg+xml,"));
+  assert.equal(safeMediaUrl(svgFavicon), svgFavicon);
+  assert.equal(inferFaviconMimeType(svgFavicon), "image/svg+xml");
+  assert.equal(inferFaviconMimeType("/favicon.ico"), "image/x-icon");
+  assert.equal(inferFaviconMimeType("data:image/png;base64,AAA"), "image/png");
+
+  const uploadedOg = resolveLinkPreviewImage(
+    "data:image/png;base64,iVBORw0KGgo=",
+    "/og-cover.jpg",
+    "https://abdokamelayed.github.io"
+  );
+  assert.equal(uploadedOg.displaySrc, "data:image/png;base64,iVBORw0KGgo=");
+  assert.equal(uploadedOg.absoluteUrl, "https://abdokamelayed.github.io/og-cover.jpg");
+});
+
+test("page studio & existing page unique IDs: resolves #(id?1001), #(id?13456), templates, and block duplication", () => {
+  assert.equal(getExistingPageByUniqueId("1001"), "about");
+  assert.equal(getExistingPageByUniqueId("1000"), "home");
+
+  const aboutCfg = getExistingPageConfig("about");
+  saveExistingPageConfig({
+    ...aboutCfg,
+    uniqueId: "1001",
+    customTitle: { en: "About Custom Title", ar: "عنوان مخصص" },
+  });
+  const savedTitle = getExistingPageConfig("about").customTitle;
+  assert.equal(typeof savedTitle === "object" && savedTitle !== null ? savedTitle.en : savedTitle, "About Custom Title");
+
+  const routeAbout = parseAppRoute("#(id?1001)");
+  assert.equal(routeAbout.kind, "about");
+
+  const tplPage = createPageFromTemplate("consulting-portal", "13456", "1234");
+  assert.equal(tplPage.id, "13456");
+  assert.ok(tplPage.blocks.length >= 4);
+  saveCustomPage(tplPage);
+
+  const routeCustom13456 = parseAppRoute("#(id?13456)");
+  assert.equal(routeCustom13456.kind, "custom-page");
+  if (routeCustom13456.kind === "custom-page") {
+    assert.equal(routeCustom13456.pageId, "13456");
+  }
+
+  const orig = tplPage.blocks[0];
+  const dup = duplicatePageBlock(orig);
+  assert.notEqual(dup.id, orig.id);
+  assert.equal(dup.kind, orig.kind);
+});
+
+test("router & existing pages: resolves #/privacy, #(id?1007), and #(id?1008)", () => {
+  assert.equal(parseAppRoute("#/privacy").kind, "privacy");
+  assert.equal(parseAppRoute("#(id?1007)").kind, "privacy");
+  assert.equal(parseAppRoute("#(id?1008)").kind, "work");
+  assert.equal(getExistingPageByUniqueId("1007"), "privacy");
+  assert.equal(getExistingPageByUniqueId("1008"), "work");
+});
+
+test("seoDataset & Agentic SEO engine: evaluates titles, suggests meta/keywords, builds llms.txt, AI robots.txt, and @graph Schema.org", () => {
+  const optimal = analyzeTitleStrength("Abdo Kamel — Software Engineer | ABDO Digital Hub", "en");
+  assert.equal(optimal.status, "optimal");
+  assert.ok(optimal.score >= 82);
+
+  const tooShort = analyzeTitleStrength("ABDO", "en");
+  assert.equal(tooShort.status, "short");
+
+  const mockData = {
+    website: {
+      id: "w",
+      siteName: "Abdo Kamel — Software Engineer | ABDO Digital Hub",
+      shortTitle: "ABDO",
+      domain: "https://abdokamelayed.github.io",
+      defaultLanguage: "en",
+      supportedLanguages: ["en", "ar"],
+      defaultTheme: "light",
+      defaultGlassMode: false,
+      primaryAccent: "#0f172a",
+      secondaryAccent: "#2563eb",
+      seoKeywords: ["software engineer", "typescript systems", "zero-backend web app", "automation engineering"],
+      seoDescription: {
+        en: "Explore Abdo Kamel's engineering builds, live GitHub repositories, technical essays, and structured knowledge guides.",
+        ar: "استكشف منصة عبدو كامل الرقمية للمشاريع الهندسية والمقالات التقنية وأرشيف GitHub المباشر.",
+      },
+      createdAt: "",
+      updatedAt: "2026-11-30",
+      status: "active",
+      source: "test",
+      version: "1.0.0",
+    },
+    profileSettings: {
+      id: "p",
+      fullName: { en: "Abdo Kamel", ar: "عبدو كامل" },
+      roleTitle: { en: "Software Engineer & Systems Builder", ar: "مهندس برمجيات" },
+      githubUsername: "AbdoKamelAyed",
+      avatarUrl: "/avatar.jpg",
+      shortBio: { en: "Builds resilient static systems.", ar: "يبني أنظمة ويب مرنة." },
+      mission: { en: "Ship clean tools.", ar: "بناء أدوات نظيفة." },
+      careerDirection: { en: "", ar: "" },
+      technicalInterests: ["TypeScript", "Automation"],
+      selectedAchievements: [],
+      contact: { email: "abdo@example.com", github: "https://github.com/AbdoKamelAyed", linkedin: "", website: "", otherLinks: [] },
+      createdAt: "",
+      updatedAt: "2026-11-30",
+      status: "active",
+      source: "test",
+    },
+    projects: [
+      {
+        id: "p1",
+        slug: "abdo-hub",
+        name: { en: "ABDO Hub", ar: "منصة عبدو" },
+        shortDescription: { en: "Personal Digital Hub", ar: "منصة شخصية" },
+        fullDescription: { en: "Zero-backend architecture.", ar: "معمارية بدون خادم." },
+        category: "web-applications",
+        status: "Active",
+        featured: true,
+        sortOrder: 1,
+        techStack: ["TypeScript", "React"],
+        createdAt: "",
+        updatedAt: "2026-11-30",
+        source: "manual",
+      },
+    ],
+    articles: [
+      {
+        id: "a1",
+        slug: "zero-backend-seo",
+        type: "articles",
+        category: "architecture",
+        title: { en: "Zero-Backend SEO Systems", ar: "أنظمة SEO بدون خادم" },
+        subtitle: { en: "Static sites engineered for search & AI agents", ar: "مواقع ساكنة مهيأة للبحث" },
+        content: { en: "Content", ar: "محتوى" },
+        publishedAt: "2026-11-30",
+        categories: ["articles"],
+        tags: ["seo", "llms-txt"],
+        readingTimeMinutes: 3,
+        featured: true,
+        createdAt: "",
+        updatedAt: "2026-11-30",
+        status: "published",
+        source: "manual",
+      },
+    ],
+    knowledge: [],
+    issues: [],
+  } as unknown as HubDatasets;
+
+  const suggestions = generateSeoSuggestions(mockData, "en");
+  assert.ok(suggestions.titles.length >= 3);
+  assert.ok(suggestions.descriptionsEn.length >= 2);
+  assert.ok(suggestions.descriptionsAr.length >= 2);
+  assert.ok(suggestions.keywordClusters.length >= 3);
+
+  const merged = mergeSuggestedKeywords("React, TypeScript", ["typescript", "Agentic AI"]);
+  assert.equal(merged, "React, TypeScript, Agentic AI");
+
+  const artMeta = suggestArticleSeoMeta(mockData.articles[0], mockData, "en");
+  assert.ok(artMeta.seoTitle.includes("ABDO"));
+  assert.ok(artMeta.keywords.includes("seo"));
+
+  const readiness = evaluateAgenticAiReadiness(mockData, "en");
+  assert.equal(readiness.score, readiness.maxScore);
+
+  const llms = generateLlmsTxt(mockData, "en");
+  assert.ok(llms.includes("llms-full.txt"));
+  assert.ok(llms.includes("#/privacy"));
+  assert.ok(llms.includes("OAI-SearchBot"));
+
+  const llmsFull = generateLlmsFullTxt(mockData, "en");
+  assert.ok(llmsFull.includes("### Complete Project Catalog"));
+  assert.ok(llmsFull.includes("ABDO Hub"));
+
+  const robots = generateRobotsTxt("https://abdokamelayed.github.io");
+  assert.ok(robots.includes("User-agent: GPTBot"));
+  assert.ok(robots.includes("User-agent: ClaudeBot"));
+  assert.ok(robots.includes("User-agent: PerplexityBot"));
+
+  const sitemap = generateSitemapXml(mockData);
+  assert.ok(sitemap.includes("#/privacy"));
+  assert.ok(sitemap.includes("#/work"));
+
+  const ld = buildStructuredDataJsonLd(mockData, { section: "privacy" }, "en") as {
+    "@graph": Array<Record<string, unknown>>;
+  };
+  assert.ok(Array.isArray(ld["@graph"]));
+  const person = ld["@graph"].find((n) => n["@type"] === "Person");
+  assert.ok(Array.isArray(person?.knowsAbout) && (person.knowsAbout as string[]).length >= 4);
+  const webSite = ld["@graph"].find((n) => n["@type"] === "WebSite");
+  assert.ok(webSite?.potentialAction);
+  const webPage = ld["@graph"].find((n) => n["@type"] === "PrivacyPolicy");
+  assert.ok(webPage?.speakable);
+});
+
+test("Elementor Page Builder: creates 5 new widget types, tracks Undo/Redo history, copies/pastes styles, and reorders by drag", () => {
+  const cols = createEmptyBlock("columns");
+  const pricing = createEmptyBlock("pricing");
+  const tabs = createEmptyBlock("tabs");
+  const progress = createEmptyBlock("progress");
+  const banner = createEmptyBlock("banner");
+
+  assert.equal(cols.kind, "columns");
+  assert.equal(pricing.kind, "pricing");
+  assert.equal(tabs.kind, "tabs");
+  assert.equal(progress.kind, "progress");
+  assert.equal(banner.kind, "banner");
+
+  // Undo / Redo history stack
+  const h0 = createBlockHistory([cols]);
+  const h1 = pushBlockHistory(h0, [cols, pricing]);
+  assert.equal(h1.past.length, 1);
+  assert.equal(h1.present.length, 2);
+
+  const undone = undoBlockHistory(h1);
+  assert.equal(undone.present.length, 1);
+  assert.equal(undone.future.length, 1);
+
+  const redone = redoBlockHistory(undone);
+  assert.equal(redone.present.length, 2);
+
+  // Copy & Paste visual style preserves target anchorId
+  const styledSource = {
+    ...cols,
+    style: {
+      containerWidth: "wide" as const,
+      backgroundType: "gradient" as const,
+      gradientFrom: "#111827",
+      gradientTo: "#1d4ed8",
+      anchorId: "source-anchor",
+    },
+  };
+  const copied = copyBlockVisualStyle(styledSource);
+  assert.equal(copied.anchorId, undefined);
+  const targetBlock = { ...pricing, style: { anchorId: "pricing-anchor" } };
+  const pasted = applyBlockVisualStyle(targetBlock, copied);
+  assert.equal(pasted.style?.backgroundType, "gradient");
+  assert.equal(pasted.style?.anchorId, "pricing-anchor");
+
+  // Drag reorder & insert at index
+  const reordered = reorderBlocksByDrag([cols, pricing, tabs], 0, 2);
+  assert.deepEqual(reordered.map((b) => b.id), [pricing.id, tabs.id, cols.id]);
+
+  const inserted = insertBlockAtIndex([cols, tabs], banner, 1);
+  assert.deepEqual(inserted.map((b) => b.id), [cols.id, banner.id, tabs.id]);
+});
+
+test("GitHub Releases publisher: generates markdown changelog, validates inputs, and posts to Releases REST API", async () => {
+  const changelog = generateReleaseChangelog(
+    {
+      website: { siteName: "ABDO Hub", designThemeId: "blueprint" },
+      projects: [{ id: "p1", name: { en: "Core Hub", ar: "" }, category: "web" }],
+      articles: [{ id: "a1", title: { en: "Release Dispatch", ar: "" }, publishedAt: "2026-11-30" }],
+      issues: [],
+    } as unknown as HubDatasets,
+    "v2.4.0"
+  );
+  assert.ok(changelog.includes("## Release v2.4.0"));
+  assert.ok(changelog.includes("Core Hub"));
+
+  await assert.rejects(
+    () =>
+      createGitHubRelease({
+        token: "",
+        owner: "AbdoKamelAyed",
+        repo: "abdokamelayed.github.io",
+        tagName: "v1.0.0",
+      }),
+    /Token is required/i
+  );
+
+  let capturedUrl = "";
+  let capturedMethod = "";
+  let capturedBody = "";
+  const mockFetch = (async (url: string, init?: RequestInit) => {
+    capturedUrl = url;
+    capturedMethod = init?.method || "GET";
+    capturedBody = String(init?.body || "");
+    return new Response(
+      JSON.stringify({
+        id: 901,
+        tag_name: "v2.4.0",
+        name: "v2.4.0 — SEO & Builder",
+        body: "Notes",
+        draft: false,
+        prerelease: false,
+        target_commitish: "main",
+        html_url: "https://github.com/AbdoKamelAyed/abdokamelayed.github.io/releases/tag/v2.4.0",
+        published_at: "2026-11-30T00:00:00Z",
+        created_at: "2026-11-30T00:00:00Z",
+        author: { login: "AbdoKamelAyed" },
+      }),
+      { status: 201, headers: { "Content-Type": "application/json" } }
+    );
+  }) as unknown as typeof fetch;
+
+  const created = await createGitHubRelease({
+    token: "ghp_test1234567890",
+    owner: "AbdoKamelAyed",
+    repo: "abdokamelayed.github.io",
+    tagName: "v2.4.0",
+    name: "v2.4.0 — SEO & Builder",
+    body: changelog,
+    fetchImpl: mockFetch,
+  });
+
+  assert.equal(
+    capturedUrl,
+    "https://api.github.com/repos/AbdoKamelAyed/abdokamelayed.github.io/releases"
+  );
+  assert.equal(capturedMethod, "POST");
+  assert.ok(capturedBody.includes('"tag_name":"v2.4.0"'));
+  assert.equal(created.id, 901);
+  assert.equal(created.tagName, "v2.4.0");
+  assert.equal(created.authorLogin, "AbdoKamelAyed");
+});
+
+
 
 
 

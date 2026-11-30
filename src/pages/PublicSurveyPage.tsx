@@ -330,7 +330,7 @@ export const PublicSurveyPage: React.FC<PublicSurveyPageProps> = ({ formId, lang
                 <Star className={`w-5 h-5 ${ratingVal >= star ? "fill-amber-500" : ""}`} />
               </button>
             ))}
-            <span className="text-xs font-mono text-[var(--hub-text-muted)] ml-2">
+            <span className="text-xs font-mono text-[var(--hub-text-muted)] ms-2 tabular-nums">
               {ratingVal > 0 ? `${ratingVal} / 5` : L("Unrated", "غير مقيّم", lang)}
             </span>
           </div>
@@ -405,15 +405,14 @@ export const PublicSurveyPage: React.FC<PublicSurveyPageProps> = ({ formId, lang
             {lang === "ar" ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
             {L("Home", "الرئيسية", lang)}
           </a>
-          <div className="flex items-center gap-2 font-mono">
-            <span className="px-2 py-0.5 rounded bg-[var(--hub-subtle)] border border-[var(--hub-border)]">
-              (id?{form.id})
-            </span>
+          <div className="flex items-center gap-3 font-mono">
+            <span>id?{form.id}</span>
+            <span aria-hidden="true">·</span>
             <button
               type="button"
               onClick={handleCopyLink}
               title="Copy direct survey link"
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-[var(--hub-border)] hover:bg-[var(--hub-subtle)] transition-colors"
+              className="inline-flex items-center gap-1 hover:text-[var(--hub-text)] transition-colors cursor-pointer"
             >
               {copiedLink ? (
                 <>
@@ -434,14 +433,17 @@ export const PublicSurveyPage: React.FC<PublicSurveyPageProps> = ({ formId, lang
         <div className="hub-card p-6 sm:p-8 space-y-6">
           {/* Header */}
           <div className="space-y-2 border-b border-[var(--hub-border)] pb-5">
-            <div className="flex items-center gap-2">
-              <span className="px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider rounded bg-[var(--hub-accent)]/10 text-[var(--hub-accent)] border border-[var(--hub-accent)]/20">
+            <div className="flex items-center gap-2 text-xs font-mono">
+              <span className="font-semibold text-[var(--hub-secondary)]">
                 {L("Survey Form", "استبيان", lang)}
               </span>
               {form.status === "closed" && (
-                <span className="px-2 py-0.5 text-[11px] font-semibold rounded bg-amber-500/10 text-amber-600 border border-amber-500/20">
-                  {L("Closed", "مغلق", lang)}
-                </span>
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="font-semibold text-amber-600 dark:text-amber-400">
+                    {L("Closed", "مغلق", lang)}
+                  </span>
+                </>
               )}
             </div>
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--hub-text)]">
@@ -522,12 +524,12 @@ export const PublicSurveyPage: React.FC<PublicSurveyPageProps> = ({ formId, lang
                   className="space-y-1.5 pt-1"
                 >
                   <label className="block text-sm font-medium text-[var(--hub-text)]">
-                    <span className="font-mono text-xs text-[var(--hub-text-muted)] mr-1.5">
+                    <span className="font-mono text-xs text-[var(--hub-text-muted)] me-1.5 tabular-nums">
                       {idx + 1}.
                     </span>
                     {loc(field.label, lang)}
                     {field.required && (
-                      <span className="text-red-500 ml-1" title="Required">
+                      <span className="text-red-500 ms-1" title="Required">
                         *
                       </span>
                     )}
@@ -564,7 +566,7 @@ export const PublicSurveyPage: React.FC<PublicSurveyPageProps> = ({ formId, lang
                     : ""}
                 </span>
                 <ActionButton
-                  type="submit"
+                  type="button"
                   variant="primary"
                   onClick={handleSubmit}
                   loadingText={L("Submitting...", "جاري الإرسال...", lang)}

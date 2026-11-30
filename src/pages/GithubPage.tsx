@@ -209,7 +209,22 @@ export const GithubPage: React.FC<{ data: HubDatasets; lang: Lang }> = ({ data, 
         </div>
 
         {repos.length === 0 ? (
-          <p className="text-sm text-[var(--hub-text-muted)]">{t("common.empty", lang)}</p>
+          <div className="rounded-2xl border border-[var(--hub-border)] hub-surface p-8 text-center space-y-3">
+            <p className="text-sm text-[var(--hub-text-muted)]">{t("common.empty", lang)}</p>
+            {(query || language !== "all" || state !== "all") && (
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery("");
+                  setLanguage("all");
+                  setState("all");
+                }}
+                className="px-3.5 py-1.5 rounded-lg border border-[var(--hub-border)] text-xs font-semibold hover:border-[var(--hub-secondary)] cursor-pointer"
+              >
+                {L("Clear Filters", "مسح التصفية", lang)}
+              </button>
+            )}
+          </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {repos.map((r) => (

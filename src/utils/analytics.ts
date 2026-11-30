@@ -32,7 +32,10 @@ export function safeMediaUrl(url: string | null | undefined): string {
   if (!url || typeof url !== "string") return "";
   const trimmed = url.trim();
   if (trimmed.startsWith("idb://")) return trimmed;
-  if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(trimmed)) {
+  if (/^data:image\/(png|jpeg|jpg|webp|gif|svg\+xml);base64,[A-Za-z0-9+/=]+$/i.test(trimmed)) {
+    return trimmed;
+  }
+  if (/^data:image\/svg\+xml,[A-Za-z0-9%._~+\-!'()*]+$/i.test(trimmed)) {
     return trimmed;
   }
   return safeUrl(trimmed);

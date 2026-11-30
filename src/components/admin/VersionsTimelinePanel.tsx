@@ -7,6 +7,7 @@ import {
   GitCommitHorizontal,
   History,
   Plus,
+  Rocket,
   RotateCcw,
   Search,
   ShieldCheck,
@@ -15,6 +16,11 @@ import {
 } from "lucide-react";
 import type { HubDatasets, Lang } from "../../types/hub";
 import { saveLocalDraft, savePublishedDataset, updateDatasetCache } from "../../services/dataService";
+import {
+  createGitHubRelease,
+  generateReleaseChangelog,
+  resolveGitHubSyncTargetFromSettings,
+} from "../../services/githubStorageService";
 import type { AdminAuditEntry } from "../../utils/adminAuth";
 import { formatDateTime, L } from "../../utils/i18n";
 import {
@@ -90,6 +96,8 @@ export const VersionsTimelinePanel: React.FC<{
   lang: Lang;
   adminUsername: string;
   auditLog: AdminAuditEntry[];
+  githubToken?: string;
+  onOpenGithubTab?: () => void;
   onUpdateData: (updater: (prev: HubDatasets) => HubDatasets) => void;
   onApplyWebsiteTheme: (website: HubDatasets["website"]) => void;
   onAudit: (action: string, target: string) => void;
@@ -99,6 +107,8 @@ export const VersionsTimelinePanel: React.FC<{
   lang,
   adminUsername,
   auditLog,
+  githubToken,
+  onOpenGithubTab,
   onUpdateData,
   onApplyWebsiteTheme,
   onAudit,
@@ -115,6 +125,57 @@ export const VersionsTimelinePanel: React.FC<{
   const [searchQuery, setSearchQuery] = useState("");
   const [expandedDiffId, setExpandedDiffId] = useState<string | null>(null);
   const [confirmRestoreId, setConfirmRestoreId] = useState<string | null>(null);
+  const [publishingTagId, setPublishingTagId] = useState<string | null>(null);
+
+  const syncTarget = useMemo(
+    () =>
+      resolveGitHubSyncTargetFromSettings({
+        storageOwner: data.githubSyncSettings.storageOwner,
+        username: data.githubSyncSettings.username,
+        profileUsername: data.profileSettings.githubUsername,
+        storageRepo: data.githubSyncSettings.storageRepo,
+        storageBranch: data.githubSyncSettings.storageBranch,
+      }),
+    [data.githubSyncSettings, data.profileSettings.githubUsername]
+  );
+
+  const handlePublishTagToGitHub = async (tag: string, titleNote: string, keyId: string) => {
+    if (!githubToken?.trim()) {
+      onNotify(
+        L(
+          "Unlock your GitHub Token Vault in the GitHub Sync module first to publish releases.",
+          "افتح خزنة رمز GitHub من قسم المزامنة أولاً لنشر الإصدار.",
+          lang
+        )
+      );
+      onOpenGithubTab?.();
+      return;
+    }
+    setPublishingTagId(keyId);
+    try {
+      const release = await createGitHubRelease({
+        token: githubToken.trim(),
+        owner: syncTarget.owner,
+        repo: syncTarget.repo,
+        tagName: tag,
+        name: titleNote ? `${tag} — ${titleNote}` : tag,
+        body: generateReleaseChangelog(data, tag),
+        targetCommitish: syncTarget.branch,
+      });
+      onAudit("Published GitHub Release", `${syncTarget.owner}/${syncTarget.repo}@${release.tagName}`);
+      onNotify(
+        L(
+          `Published GitHub release ${release.tagName} to ${syncTarget.owner}/${syncTarget.repo}.`,
+          `تم نشر الإصدار ${release.tagName} على ${syncTarget.owner}/${syncTarget.repo}.`,
+          lang
+        )
+      );
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : "Failed to publish GitHub release.");
+    } finally {
+      setPublishingTagId(null);
+    }
+  };
 
   const allEntries = useMemo(
     () => buildVersionsTimeline({ data, snapshots, auditLog, lang }),
@@ -369,14 +430,36 @@ export const VersionsTimelinePanel: React.FC<{
             />
           </div>
 
-          <button
-            type="submit"
-            data-testid="create-version-snapshot-btn"
-            className="h-10 px-4 rounded-lg bg-[var(--hub-primary)] text-[var(--hub-bg)] text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
-          >
-            <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>{L("Save Version Snapshot", "حفظ نقطة الإصدار", lang)}</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="submit"
+              data-testid="create-version-snapshot-btn"
+              className="h-10 px-4 rounded-lg bg-[var(--hub-primary)] text-[var(--hub-bg)] text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+            >
+              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{L("Save Version Snapshot", "حفظ نقطة الإصدار", lang)}</span>
+            </button>
+            <button
+              type="button"
+              data-testid="versions-publish-github-release-btn"
+              disabled={publishingTagId === "top-form"}
+              onClick={() =>
+                handlePublishTagToGitHub(
+                  versionTagInput.trim() || suggestNextVersionTag(data.website.version),
+                  noteInput.trim() || "Hub Release",
+                  "top-form"
+                )
+              }
+              className="h-10 px-3.5 rounded-lg border border-[var(--hub-border)] text-xs font-semibold inline-flex items-center justify-center gap-1.5 hover:border-[var(--hub-secondary)] text-[var(--hub-secondary)] cursor-pointer whitespace-nowrap"
+            >
+              <Rocket className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>
+                {publishingTagId === "top-form"
+                  ? L("Publishing...", "جارٍ النشر...", lang)
+                  : L("Push Release to GitHub", "نشر إلى GitHub", lang)}
+              </span>
+            </button>
+          </div>
         </div>
       </form>
 
@@ -540,6 +623,19 @@ export const VersionsTimelinePanel: React.FC<{
                               </button>
                             </div>
                           )}
+                          <button
+                            type="button"
+                            disabled={publishingTagId === snap.id}
+                            onClick={() => handlePublishTagToGitHub(snap.versionTag, snap.label, snap.id)}
+                            className="px-2.5 py-1 rounded-lg border border-[var(--hub-border)] text-xs font-medium inline-flex items-center gap-1.5 hover:border-[var(--hub-secondary)] text-[var(--hub-secondary)] cursor-pointer"
+                          >
+                            <Rocket className="w-3 h-3" aria-hidden="true" />
+                            <span>
+                              {publishingTagId === snap.id
+                                ? L("Publishing...", "جارٍ النشر...", lang)
+                                : L("Push to GitHub Releases", "نشر إلى GitHub", lang)}
+                            </span>
+                          </button>
                         </div>
 
                         <button

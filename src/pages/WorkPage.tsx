@@ -1,19 +1,28 @@
 import React from "react";
 import type { HubDatasets, Lang } from "../types/hub";
 import { L, loc, t } from "../utils/i18n";
+import { getExistingPageConfig } from "../utils/pageBuilder";
+import { ExistingPageBlocksSection } from "./PublicCustomPageView";
 
 export const WorkPage: React.FC<{ data: HubDatasets; lang: Lang }> = ({ data, lang }) => {
   const exp = data.experience;
+  const pageConfig = getExistingPageConfig("work");
+  const badgeOverride = pageConfig.customBadge ? loc(pageConfig.customBadge, lang) : "";
+  const titleOverride = pageConfig.customTitle ? loc(pageConfig.customTitle, lang) : "";
+  const subtitleOverride = pageConfig.customSubtitle ? loc(pageConfig.customSubtitle, lang) : "";
 
   return (
     <div className="space-y-12">
       <header className="border-b border-[var(--hub-border)] pb-6 flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-2">
+          {badgeOverride && (
+            <div className="text-xs font-mono text-[var(--hub-secondary)]">{badgeOverride}</div>
+          )}
           <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight">
-            {t("work.title", lang)}
+            {titleOverride || t("work.title", lang)}
           </h1>
           <p className="text-base text-[var(--hub-text-muted)] max-w-3xl">
-            {t("work.subtitle", lang)}
+            {subtitleOverride || t("work.subtitle", lang)}
           </p>
         </div>
         <a
@@ -23,6 +32,8 @@ export const WorkPage: React.FC<{ data: HubDatasets; lang: Lang }> = ({ data, la
           {t("nav.now", lang)} →
         </a>
       </header>
+
+      <ExistingPageBlocksSection pageId="work" position="top" lang={lang} />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         <section className="lg:col-span-7 min-w-0 overflow-hidden rounded-2xl border border-[var(--hub-border)] hub-surface p-5 sm:p-6 space-y-5">
@@ -88,6 +99,8 @@ export const WorkPage: React.FC<{ data: HubDatasets; lang: Lang }> = ({ data, la
           </section>
         </aside>
       </div>
+
+      <ExistingPageBlocksSection pageId="work" position="bottom" lang={lang} />
     </div>
   );
 };

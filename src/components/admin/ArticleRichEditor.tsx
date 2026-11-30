@@ -475,7 +475,7 @@ export const ArticleRichEditor: React.FC<{
           </select>
         </div>
 
-        <ul className="divide-y divide-[var(--hub-border)] max-h-[600px] overflow-y-auto pr-1">
+        <ul className="divide-y divide-[var(--hub-border)] max-h-[600px] overflow-y-auto pe-1">
           {filteredList.map((a) => {
             const active = editingId === a.id;
             return (

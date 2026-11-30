@@ -8,6 +8,8 @@ import {
   listSurveySubmissions,
   deleteSurveySubmission,
   exportSurveySubmissionsCsv,
+  buildSurveyAnalyticsSummary,
+  generateSampleSurveySubmissions,
   type SurveyFormField,
   type SurveyFormRecord,
   type SurveyFieldType,
@@ -21,15 +23,10 @@ import {
   Check,
   ExternalLink,
   Download,
-  Eye,
-  CheckCircle2,
-  AlertCircle,
-  HelpCircle,
-  Settings2,
-  Users,
-  Star,
-  Hash,
-  ChevronDown,
+  BarChart3,
+  TrendingUp,
+  PieChart,
+  Sparkles,
   ArrowUp,
   ArrowDown,
 } from "lucide-react";
@@ -64,8 +61,10 @@ const FIELD_TYPES: { type: SurveyFieldType; label: string; icon: string }[] = [
 export const SurveyFormsCreatorPanel: React.FC<SurveyFormsCreatorPanelProps> = ({ lang, onAudit }) => {
   const [forms, setForms] = useState<SurveyFormRecord[]>(() => listSurveyForms());
   const [selectedFormId, setSelectedFormId] = useState<string>(() => forms[0]?.id || "1234");
-  const [activeTab, setActiveTab] = useState<"fields" | "settings" | "responses">("fields");
+  const [activeTab, setActiveTab] = useState<"fields" | "settings" | "responses" | "analytics">("fields");
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [submissionsRev, setSubmissionsRev] = useState(0);
+  const [formNotice, setFormNotice] = useState<string | null>(null);
 
   const selectedForm = useMemo(
     () => forms.find((f) => f.id === selectedFormId) || forms[0] || null,
@@ -74,7 +73,12 @@ export const SurveyFormsCreatorPanel: React.FC<SurveyFormsCreatorPanelProps> = (
 
   const submissions = useMemo(
     () => (selectedForm ? listSurveySubmissions(selectedForm.id) : []),
-    [selectedForm]
+    [selectedForm, submissionsRev]
+  );
+
+  const analyticsSummary = useMemo(
+    () => (selectedForm ? buildSurveyAnalyticsSummary(selectedForm, submissions) : null),
+    [selectedForm, submissions]
   );
 
   const handleCopyLink = (formId: string) => {
@@ -147,9 +151,10 @@ export const SurveyFormsCreatorPanel: React.FC<SurveyFormsCreatorPanelProps> = (
 
   const handleDeleteForm = (formId: string) => {
     if (forms.length <= 1) {
-      alert("At least one survey form must remain.");
+      setFormNotice(L("At least one active survey form must remain.", "يجب الإبقاء على نموذج استبيان واحد على الأقل.", lang));
       return;
     }
+    setFormNotice(null);
     const next = deleteSurveyForm(formId);
     setForms(next);
     if (selectedFormId === formId) {
@@ -309,6 +314,22 @@ export const SurveyFormsCreatorPanel: React.FC<SurveyFormsCreatorPanelProps> = (
         </button>
       </div>
 
+      {formNotice && (
+        <div
+          role="status"
+          className="px-3.5 py-2.5 rounded-lg border border-amber-500/40 bg-amber-500/10 text-xs font-medium text-amber-700 dark:text-amber-300 flex items-center justify-between gap-2"
+        >
+          <span>{formNotice}</span>
+          <button
+            type="button"
+            onClick={() => setFormNotice(null)}
+            className="text-xs underline cursor-pointer"
+          >
+            {L("Dismiss", "إغلاق", lang)}
+          </button>
+        </div>
+      )}
+
       {/* Form Selector Bar */}
       <div className="flex flex-wrap items-center gap-2">
         {forms.map((f) => (
@@ -392,8 +413,9 @@ export const SurveyFormsCreatorPanel: React.FC<SurveyFormsCreatorPanelProps> = (
               </a>
               <button
                 type="button"
+                data-testid="survey-export-csv-btn"
                 onClick={handleExportCsv}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--hub-accent)]/10 text-[var(--hub-accent)] border border-[var(--hub-accent)]/20 text-xs font-semibold hover:opacity-90"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--hub-accent)]/10 text-[var(--hub-accent)] border border-[var(--hub-accent)]/20 text-xs font-semibold hover:opacity-90 whitespace-nowrap cursor-pointer"
                 title="Export all survey responses to CSV"
               >
                 <Download className="w-3.5 h-3.5" />
@@ -413,12 +435,12 @@ export const SurveyFormsCreatorPanel: React.FC<SurveyFormsCreatorPanelProps> = (
             </div>
           </div>
 
-          {/* Sub-tabs: Fields | Settings | Responses */}
-          <div className="flex items-center gap-2 border-b border-[var(--hub-border)]">
+          {/* Sub-tabs: Fields | Settings | Responses | Analytics */}
+          <div className="flex flex-wrap items-center gap-2 border-b border-[var(--hub-border)]">
             <button
               type="button"
               onClick={() => setActiveTab("fields")}
-              className={`px-4 py-2 text-xs font-semibold border-b-2 transition-all ${
+              className={`px-4 py-2 text-xs font-semibold border-b-2 transition-all whitespace-nowrap cursor-pointer ${
                 activeTab === "fields"
                   ? "border-[var(--hub-accent)] text-[var(--hub-accent)]"
                   : "border-transparent text-[var(--hub-text-muted)] hover:text-[var(--hub-text)]"
@@ -429,7 +451,7 @@ export const SurveyFormsCreatorPanel: React.FC<SurveyFormsCreatorPanelProps> = (
             <button
               type="button"
               onClick={() => setActiveTab("settings")}
-              className={`px-4 py-2 text-xs font-semibold border-b-2 transition-all ${
+              className={`px-4 py-2 text-xs font-semibold border-b-2 transition-all whitespace-nowrap cursor-pointer ${
                 activeTab === "settings"
                   ? "border-[var(--hub-accent)] text-[var(--hub-accent)]"
                   : "border-transparent text-[var(--hub-text-muted)] hover:text-[var(--hub-text)]"
@@ -440,13 +462,26 @@ export const SurveyFormsCreatorPanel: React.FC<SurveyFormsCreatorPanelProps> = (
             <button
               type="button"
               onClick={() => setActiveTab("responses")}
-              className={`px-4 py-2 text-xs font-semibold border-b-2 transition-all ${
+              className={`px-4 py-2 text-xs font-semibold border-b-2 transition-all whitespace-nowrap cursor-pointer ${
                 activeTab === "responses"
                   ? "border-[var(--hub-accent)] text-[var(--hub-accent)]"
                   : "border-transparent text-[var(--hub-text-muted)] hover:text-[var(--hub-text)]"
               }`}
             >
               {L(`Responses (${submissions.length})`, `الاستجابات (${submissions.length})`, lang)}
+            </button>
+            <button
+              type="button"
+              data-testid="survey-tab-analytics"
+              onClick={() => setActiveTab("analytics")}
+              className={`px-4 py-2 text-xs font-semibold border-b-2 transition-all inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+                activeTab === "analytics"
+                  ? "border-[var(--hub-accent)] text-[var(--hub-accent)]"
+                  : "border-transparent text-[var(--hub-text-muted)] hover:text-[var(--hub-text)]"
+              }`}
+            >
+              <BarChart3 className="w-3.5 h-3.5" />
+              <span>{L("Graphical Summary", "الملخص البياني", lang)}</span>
             </button>
           </div>
 
@@ -511,7 +546,7 @@ export const SurveyFormsCreatorPanel: React.FC<SurveyFormsCreatorPanelProps> = (
                         <button
                           type="button"
                           onClick={() => handleRemoveField(field.id)}
-                          className="p-1 rounded hover:bg-red-500/10 text-red-500 ml-2"
+                          className="p-1 rounded hover:bg-red-500/10 text-red-500 ms-2"
                           title="Remove field"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -789,7 +824,7 @@ export const SurveyFormsCreatorPanel: React.FC<SurveyFormsCreatorPanelProps> = (
                               onClick={() => {
                                 deleteSurveySubmission(sub.id);
                                 onAudit("Deleted Survey Submission", `ID: ${sub.id}`);
-                                setForms(listSurveyForms()); // trigger re-render
+                                setSubmissionsRev((r) => r + 1);
                               }}
                               className="text-red-500 hover:text-red-700 p-1"
                               title="Delete response"
@@ -802,6 +837,303 @@ export const SurveyFormsCreatorPanel: React.FC<SurveyFormsCreatorPanelProps> = (
                     </tbody>
                   </table>
                 </div>
+              )}
+            </div>
+          )}
+
+          {/* TAB 4: GRAPHICAL SUMMARY & ANALYTICS */}
+          {activeTab === "analytics" && analyticsSummary && (
+            <div data-testid="survey-analytics-section" className="space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h4 className="text-sm font-bold flex items-center gap-2">
+                    <PieChart className="w-4 h-4 text-[var(--hub-accent)]" />
+                    <span>{L("Graphical Response Summary", "الملخص البياني للاستجابات", lang)}</span>
+                  </h4>
+                  <p className="text-xs text-[var(--hub-text-muted)] mt-0.5">
+                    {L(
+                      "Submission trends over time and question-level distribution charts.",
+                      "اتجاه الإرسال بمرور الوقت وتوزيع الإجابات لكل سؤال.",
+                      lang
+                    )}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    data-testid="survey-generate-demo-btn"
+                    onClick={() => {
+                      generateSampleSurveySubmissions(selectedForm);
+                      setSubmissionsRev((r) => r + 1);
+                      onAudit("Seeded Sample Survey Responses", `Form: ${selectedForm.id}`);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--hub-border)] text-xs font-medium hover:bg-[var(--hub-subtle)] whitespace-nowrap cursor-pointer"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-[var(--hub-accent)]" />
+                    <span>{L("Seed 6 Sample Responses", "توليد 6 استجابات تجريبية", lang)}</span>
+                  </button>
+                  {submissions.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleExportCsv}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--hub-border)] text-xs font-semibold hover:bg-[var(--hub-subtle)] whitespace-nowrap cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>{L("Export CSV", "تصدير CSV", lang)}</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* KPI Overview Strip */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+                <div className="rounded-xl border border-[var(--hub-border)] hub-subtle p-4">
+                  <div className="text-xs text-[var(--hub-text-muted)]">{L("Total Responses", "إجمالي الاستجابات", lang)}</div>
+                  <div className="mt-1 text-2xl font-bold font-mono tabular-nums">
+                    {analyticsSummary.totalResponses}
+                  </div>
+                </div>
+                <div className="rounded-xl border border-[var(--hub-border)] hub-subtle p-4">
+                  <div className="text-xs text-[var(--hub-text-muted)]">{L("Avg. Field Completion", "متوسط إكمال الحقول", lang)}</div>
+                  <div className="mt-1 text-2xl font-bold font-mono tabular-nums">
+                    {analyticsSummary.avgCompletionRate}%
+                  </div>
+                </div>
+                <div className="rounded-xl border border-[var(--hub-border)] hub-subtle p-4">
+                  <div className="text-xs text-[var(--hub-text-muted)]">{L("Active Days", "أيام الاستقبال", lang)}</div>
+                  <div className="mt-1 text-2xl font-bold font-mono tabular-nums">
+                    {analyticsSummary.timeline.length}
+                  </div>
+                </div>
+                <div className="rounded-xl border border-[var(--hub-border)] hub-subtle p-4">
+                  <div className="text-xs text-[var(--hub-text-muted)]">{L("Latest Submission", "أحدث استجابة", lang)}</div>
+                  <div className="mt-1 text-xs font-mono font-semibold truncate">
+                    {analyticsSummary.latestSubmittedAt
+                      ? new Date(analyticsSummary.latestSubmittedAt).toLocaleDateString()
+                      : L("None yet", "لا يوجد", lang)}
+                  </div>
+                </div>
+              </div>
+
+              {analyticsSummary.totalResponses === 0 ? (
+                <div className="p-8 text-center hub-subtle rounded-xl border border-[var(--hub-border)] space-y-3">
+                  <BarChart3 className="w-8 h-8 text-[var(--hub-text-muted)] mx-auto opacity-60" />
+                  <p className="text-xs text-[var(--hub-text-muted)] max-w-md mx-auto">
+                    {L(
+                      "No responses have been submitted yet. Share #(id?" +
+                        selectedForm.id +
+                        ") or seed sample responses to inspect the charts.",
+                      "لا توجد استجابات بعد. شارك الرابط أو ولّد استجابات تجريبية لمعاينة الرسوم البيانية.",
+                      lang
+                    )}
+                  </p>
+                </div>
+              ) : (
+                <>
+                  {/* Submission Frequency Over Time SVG Bar Chart */}
+                  <div className="rounded-xl border border-[var(--hub-border)] bg-[var(--hub-bg)] p-5 space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h5 className="text-xs font-bold uppercase tracking-wider text-[var(--hub-text-muted)] flex items-center gap-1.5">
+                        <TrendingUp className="w-3.5 h-3.5 text-[var(--hub-accent)]" />
+                        <span>{L("Submission Frequency Over Time", "معدل الاستجابات عبر الزمن", lang)}</span>
+                      </h5>
+                      <span className="text-[11px] font-mono text-[var(--hub-text-muted)] tabular-nums">
+                        {analyticsSummary.timeline.length} {L("days tracked", "أيام مسجلة", lang)}
+                      </span>
+                    </div>
+
+                    <div data-testid="survey-timeline-chart" className="w-full overflow-x-auto">
+                      {(() => {
+                        const pts = analyticsSummary.timeline;
+                        const maxVal = Math.max(1, ...pts.map((p) => p.count));
+                        const chartW = Math.max(460, pts.length * 64);
+                        const chartH = 170;
+                        const padLeft = 32;
+                        const padBottom = 28;
+                        const padTop = 20;
+                        const plotW = chartW - padLeft - 16;
+                        const plotH = chartH - padTop - padBottom;
+                        const barSlot = plotW / Math.max(1, pts.length);
+                        const barW = Math.min(36, Math.max(16, barSlot * 0.56));
+
+                        return (
+                          <svg
+                            viewBox={`0 0 ${chartW} ${chartH}`}
+                            className="w-full max-w-3xl h-44"
+                            role="img"
+                            aria-label="Submission frequency over time bar chart"
+                          >
+                            {[0, 0.5, 1].map((frac) => {
+                              const y = padTop + plotH * (1 - frac);
+                              const tickVal = Math.round(maxVal * frac);
+                              return (
+                                <g key={frac}>
+                                  <line
+                                    x1={padLeft}
+                                    y1={y}
+                                    x2={chartW - 12}
+                                    y2={y}
+                                    stroke="currentColor"
+                                    strokeOpacity={0.12}
+                                    strokeDasharray="3 3"
+                                  />
+                                  <text
+                                    x={padLeft - 6}
+                                    y={y + 3}
+                                    textAnchor="end"
+                                    className="fill-[var(--hub-text-muted)] text-[10px] font-mono"
+                                  >
+                                    {tickVal}
+                                  </text>
+                                </g>
+                              );
+                            })}
+                            {pts.map((pt, idx) => {
+                              const h = (pt.count / maxVal) * plotH;
+                              const x = padLeft + idx * barSlot + (barSlot - barW) / 2;
+                              const y = padTop + plotH - h;
+                              return (
+                                <g key={pt.date}>
+                                  <rect
+                                    x={x}
+                                    y={y}
+                                    width={barW}
+                                    height={Math.max(3, h)}
+                                    rx={4}
+                                    className="fill-[var(--hub-secondary)]"
+                                  />
+                                  <text
+                                    x={x + barW / 2}
+                                    y={y - 5}
+                                    textAnchor="middle"
+                                    className="fill-[var(--hub-text)] text-[10px] font-mono font-semibold"
+                                  >
+                                    {pt.count}
+                                  </text>
+                                  <text
+                                    x={x + barW / 2}
+                                    y={chartH - 8}
+                                    textAnchor="middle"
+                                    className="fill-[var(--hub-text-muted)] text-[10px] font-mono"
+                                  >
+                                    {pt.label}
+                                  </text>
+                                </g>
+                              );
+                            })}
+                          </svg>
+                        );
+                      })()}
+                    </div>
+                  </div>
+
+                  {/* Per-Question Answer Breakdown Grid */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {analyticsSummary.questionBreakdowns.map((q, qIdx) => (
+                      <div
+                        key={q.fieldId}
+                        className="rounded-xl border border-[var(--hub-border)] bg-[var(--hub-bg)] p-5 space-y-3"
+                      >
+                        <div className="flex items-start justify-between gap-2 border-b border-[var(--hub-border)] pb-2.5">
+                          <div className="min-w-0">
+                            <span className="text-[11px] font-mono text-[var(--hub-text-muted)]">
+                              Q{qIdx + 1} · {q.fieldType}
+                            </span>
+                            <h6 className="text-sm font-semibold text-[var(--hub-text)] break-words">
+                              {loc(q.label, lang)}
+                            </h6>
+                          </div>
+                          <span className="text-[11px] font-mono tabular-nums text-[var(--hub-text-muted)] shrink-0">
+                            {q.answeredCount}/{analyticsSummary.totalResponses} ({q.responseRate}%)
+                          </span>
+                        </div>
+
+                        {q.kind === "choice" && q.options && (
+                          <div className="space-y-2.5">
+                            {q.options.map((opt) => (
+                              <div key={opt.value} className="space-y-1">
+                                <div className="flex items-center justify-between gap-2 text-xs">
+                                  <span className="truncate font-medium">{opt.value}</span>
+                                  <span className="font-mono tabular-nums text-[var(--hub-text-muted)] shrink-0">
+                                    {opt.count} ({opt.percentage}%)
+                                  </span>
+                                </div>
+                                <div className="h-2 rounded-full bg-[var(--hub-subtle)] overflow-hidden">
+                                  <div
+                                    className="h-full rounded-full bg-[var(--hub-secondary)] transition-all duration-300"
+                                    style={{ width: `${Math.min(100, opt.percentage)}%` }}
+                                  />
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        {q.kind === "numeric" && q.numericStats && (
+                          <div className="space-y-3">
+                            <div className="grid grid-cols-3 gap-2 text-center rounded-lg hub-subtle p-2.5 border border-[var(--hub-border)]">
+                              <div>
+                                <div className="text-[10px] text-[var(--hub-text-muted)]">{L("Average", "المتوسط", lang)}</div>
+                                <div className="text-sm font-bold font-mono tabular-nums text-[var(--hub-secondary)]">
+                                  {q.numericStats.avg}
+                                </div>
+                              </div>
+                              <div>
+                                <div className="text-[10px] text-[var(--hub-text-muted)]">{L("Min", "الأدنى", lang)}</div>
+                                <div className="text-sm font-bold font-mono tabular-nums">{q.numericStats.min}</div>
+                              </div>
+                              <div>
+                                <div className="text-[10px] text-[var(--hub-text-muted)]">{L("Max", "الأعلى", lang)}</div>
+                                <div className="text-sm font-bold font-mono tabular-nums">{q.numericStats.max}</div>
+                              </div>
+                            </div>
+
+                            <div className="space-y-1.5">
+                              {q.numericStats.distribution.map((bucket) => (
+                                <div key={bucket.bucket} className="flex items-center gap-2 text-xs">
+                                  <span className="w-8 font-mono text-[var(--hub-text-muted)] shrink-0">
+                                    {bucket.bucket}
+                                  </span>
+                                  <div className="flex-1 h-2 rounded-full bg-[var(--hub-subtle)] overflow-hidden">
+                                    <div
+                                      className="h-full rounded-full bg-[var(--hub-secondary)]"
+                                      style={{ width: `${bucket.percentage}%` }}
+                                    />
+                                  </div>
+                                  <span className="w-16 text-end font-mono tabular-nums text-[11px] text-[var(--hub-text-muted)] shrink-0">
+                                    {bucket.count} ({bucket.percentage}%)
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {q.kind === "text" && (
+                          <div className="space-y-1.5">
+                            {q.sampleAnswers && q.sampleAnswers.length > 0 ? (
+                              <ul className="space-y-1.5 text-xs text-[var(--hub-text-muted)]">
+                                {q.sampleAnswers.map((ans, aIdx) => (
+                                  <li
+                                    key={aIdx}
+                                    className="p-2 rounded-lg hub-subtle border border-[var(--hub-border)] break-words"
+                                  >
+                                    "{ans}"
+                                  </li>
+                                ))}
+                              </ul>
+                            ) : (
+                              <p className="text-xs text-[var(--hub-text-muted)]">
+                                {L("No text answers yet.", "لا توجد إجابات نصية بعد.", lang)}
+                              </p>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </>
               )}
             </div>
           )}

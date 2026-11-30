@@ -10,8 +10,14 @@ import {
   formatReadingTimeLabel,
 } from "../utils/printMetadata";
 import { PrintCoverPage } from "../components/PrintCoverPage";
+import { getExistingPageConfig } from "../utils/pageBuilder";
+import { ExistingPageBlocksSection } from "./PublicCustomPageView";
 
 export const KnowledgePage: React.FC<{ data: HubDatasets; lang: Lang }> = ({ data, lang }) => {
+  const pageConfig = getExistingPageConfig("knowledge");
+  const badgeOverride = pageConfig.customBadge ? loc(pageConfig.customBadge, lang) : "";
+  const titleOverride = pageConfig.customTitle ? loc(pageConfig.customTitle, lang) : "";
+  const subtitleOverride = pageConfig.customSubtitle ? loc(pageConfig.customSubtitle, lang) : "";
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
   const [entryType, setEntryType] = useState("all");
@@ -124,11 +130,14 @@ export const KnowledgePage: React.FC<{ data: HubDatasets; lang: Lang }> = ({ dat
 
         <header className="border-b border-[var(--hub-border)] pb-6 flex flex-wrap items-end justify-between gap-4">
           <div className="space-y-2">
+            {badgeOverride && (
+              <div className="text-xs font-mono text-[var(--hub-secondary)]">{badgeOverride}</div>
+            )}
             <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight">
-              {t("knowledge.title", lang)}
+              {titleOverride || t("knowledge.title", lang)}
             </h1>
             <p className="text-base text-[var(--hub-text-muted)] max-w-3xl">
-              {t("knowledge.subtitle", lang)}
+              {subtitleOverride || t("knowledge.subtitle", lang)}
             </p>
           </div>
           <button
@@ -141,6 +150,10 @@ export const KnowledgePage: React.FC<{ data: HubDatasets; lang: Lang }> = ({ dat
             <span>{L("Print Archive", "طباعة الأرشيف", lang)}</span>
           </button>
         </header>
+
+        <div className="print:hidden">
+          <ExistingPageBlocksSection pageId="knowledge" position="top" lang={lang} />
+        </div>
 
         <div className="print:hidden grid grid-cols-1 sm:grid-cols-3 gap-3">
           <input
@@ -175,8 +188,21 @@ export const KnowledgePage: React.FC<{ data: HubDatasets; lang: Lang }> = ({ dat
         </div>
 
         {filtered.length === 0 ? (
-          <div className="rounded-2xl border border-[var(--hub-border)] hub-surface p-8 text-center text-sm text-[var(--hub-text-muted)]">
-            {t("common.empty", lang)}
+          <div className="rounded-2xl border border-[var(--hub-border)] hub-surface p-8 text-center space-y-3">
+            <p className="text-sm text-[var(--hub-text-muted)]">{t("common.empty", lang)}</p>
+            {(query || category !== "all" || entryType !== "all") && (
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery("");
+                  setCategory("all");
+                  setEntryType("all");
+                }}
+                className="px-3.5 py-1.5 rounded-lg border border-[var(--hub-border)] text-xs font-semibold hover:border-[var(--hub-secondary)] cursor-pointer"
+              >
+                {L("Clear Filters", "مسح التصفية", lang)}
+              </button>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -251,6 +277,9 @@ export const KnowledgePage: React.FC<{ data: HubDatasets; lang: Lang }> = ({ dat
             })}
           </div>
         )}
+        <div className="print:hidden">
+          <ExistingPageBlocksSection pageId="knowledge" position="bottom" lang={lang} />
+        </div>
       </div>
     </div>
   );

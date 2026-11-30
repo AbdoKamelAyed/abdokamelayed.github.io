@@ -379,6 +379,7 @@ export interface WebsiteSettings {
   shortTitle: string;
   domain: string;
   defaultAuthor?: string;
+  faviconUrl?: string;
   ogImage?: string;
   twitterHandle?: string;
   seoKeywords?: string[];

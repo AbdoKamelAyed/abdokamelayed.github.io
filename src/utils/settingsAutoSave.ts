@@ -26,6 +26,7 @@ export interface SettingsAutoSaveSnapshotInput {
   secondaryAccent: string;
   seoEn: string;
   seoAr: string;
+  faviconUrl?: string;
   ogImage: string;
   twitterHandle: string;
   seoKeywordsInput: string;
@@ -68,6 +69,7 @@ export function computeSettingsSnapshotFingerprint(input: SettingsAutoSaveSnapsh
     input.secondaryAccent,
     input.seoEn,
     input.seoAr,
+    input.faviconUrl || "",
     input.ogImage,
     input.twitterHandle,
     input.seoKeywordsInput,

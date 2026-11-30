@@ -13,6 +13,7 @@ export type HubRouteSection =
   | "knowledge"
   | "about"
   | "contact"
+  | "privacy"
   | "survey"
   | "custom-page"
   | "admin"
@@ -170,6 +171,15 @@ export function buildBreadcrumbs(
         id: "contact",
         label: t("nav.contact", lang),
         href: "#/contact",
+        current: true,
+      });
+      break;
+
+    case "privacy":
+      items.push({
+        id: "privacy",
+        label: t("nav.privacy", lang),
+        href: "#/privacy",
         current: true,
       });
       break;

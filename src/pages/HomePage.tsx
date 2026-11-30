@@ -35,6 +35,23 @@ export const HomePage: React.FC<{
   const heroSubtitle = (homeSettings.customHeroSubtitle && loc(homeSettings.customHeroSubtitle, lang)) || loc(p.shortBio, lang);
   const heroLocation = homeSettings.customLocationBadge || gh.profile.location || loc(p.location, lang) || L("Egypt", "مصر", lang);
 
+  const heroMetaParts = useMemo(() => {
+    const raw = [
+      heroLocation,
+      gh.profile.company || "Suefco",
+    ]
+      .flatMap((s) => String(s || "").split(/[·•|]+/))
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const seen = new Set<string>();
+    return raw.filter((token) => {
+      const key = token.toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }, [heroLocation, gh.profile.company]);
+
   const valOrNA = (v: number | null | undefined) =>
     v === null || v === undefined ? t("common.na", lang) : String(v);
 
@@ -47,10 +64,12 @@ export const HomePage: React.FC<{
             <AuthorAvatar src={p.avatarUrl} name={loc(p.fullName, lang)} sizeClass="w-12 h-12" />
             <p className="text-xs font-mono tracking-wide text-[var(--hub-text-muted)] flex flex-wrap items-center gap-2 min-w-0 break-words">
               <span dir="ltr">@{p.githubUsername || "AbdoKamelAyed"}</span>
-              <span aria-hidden="true">·</span>
-              <span>{heroLocation}</span>
-              <span aria-hidden="true">·</span>
-              <span>{gh.profile.company || "Suefco"}</span>
+              {heroMetaParts.map((part) => (
+                <React.Fragment key={part}>
+                  <span aria-hidden="true">·</span>
+                  <span>{part}</span>
+                </React.Fragment>
+              ))}
             </p>
           </div>
           <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight leading-[1.12] break-words [overflow-wrap:anywhere]">
@@ -61,26 +80,32 @@ export const HomePage: React.FC<{
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 pt-2">
-          <a
-            href="#/projects"
-            className="px-5 py-2.5 rounded-lg text-sm font-semibold bg-[var(--hub-primary)] text-[var(--hub-bg)] hover:opacity-90 transition-opacity whitespace-nowrap"
-          >
-            {L("Explore Projects", "استعراض المشاريع", lang)}
-          </a>
-          <a
-            href="#/journal"
-            className="px-5 py-2.5 rounded-lg text-sm font-semibold border border-[var(--hub-border)] hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
-          >
-            {t("journal.title", lang)}
-          </a>
-          <a
-            href="#/now"
-            className="px-5 py-2.5 rounded-lg text-sm font-semibold border border-[var(--hub-border)] hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
-          >
-            {t("nav.now", lang)}
-          </a>
-        </div>
+        {homeSettings.showExploreCtas !== false && (
+          <div className="flex flex-wrap items-center gap-3 pt-2">
+            <a
+              href={
+                (homeSettings.primaryCtaHref && (safeUrl(homeSettings.primaryCtaHref) || (homeSettings.primaryCtaHref.startsWith("#") ? homeSettings.primaryCtaHref : ""))) ||
+                "#/projects"
+              }
+              className="px-5 py-2.5 rounded-lg text-sm font-semibold bg-[var(--hub-primary)] text-[var(--hub-bg)] hover:opacity-90 transition-opacity whitespace-nowrap"
+            >
+              {(homeSettings.primaryCtaText && loc(homeSettings.primaryCtaText, lang)) ||
+                L("Explore Projects", "استعراض المشاريع", lang)}
+            </a>
+            <a
+              href="#/journal"
+              className="px-5 py-2.5 rounded-lg text-sm font-semibold border border-[var(--hub-border)] hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+            >
+              {t("journal.title", lang)}
+            </a>
+            <a
+              href="#/now"
+              className="px-5 py-2.5 rounded-lg text-sm font-semibold border border-[var(--hub-border)] hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+            >
+              {t("nav.now", lang)}
+            </a>
+          </div>
+        )}
       </section>
 
       {/* Dynamic Section Ordering */}

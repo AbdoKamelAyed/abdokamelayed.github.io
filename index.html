@@ -3,11 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="shortcut icon" href="/favicon.svg" />
     <title>ABDO — Personal Digital Hub &amp; GitHub Intelligence</title>
     <meta
       name="description"
       content="Explore Abdo Kamel's developer portfolio, live GitHub intelligence archive, engineering case studies, editorial journal, and structured knowledge base."
     />
+    <meta
+      name="keywords"
+      content="Abdo Kamel, software engineer, typescript, react architecture, automation systems, developer portfolio, github intelligence, technical journal"
+    />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta name="author" content="Abdo Kamel" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="ABDO — Personal Digital Hub" />
     <meta property="og:title" content="ABDO — Personal Digital Hub &amp; GitHub Intelligence" />
@@ -28,6 +36,7 @@
     />
     <meta name="twitter:image" content="https://abdokamelayed.github.io/og-cover.jpg" />
     <link rel="canonical" href="https://abdokamelayed.github.io/" />
+    <link rel="alternate" type="text/plain" title="LLMs.txt Agentic Index" href="https://abdokamelayed.github.io/llms.txt" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -37,13 +46,33 @@
     <script type="application/ld+json" id="structured-data">
       {
         "@context": "https://schema.org",
-        "@type": "Person",
-        "name": "Abdo Kamel",
-        "alternateName": "AbdoKamelAyed",
-        "url": "https://abdokamelayed.github.io/",
-        "sameAs": [
-          "https://github.com/AbdoKamelAyed",
-          "https://twitter.com/abdokamelayed"
+        "@graph": [
+          {
+            "@type": "Person",
+            "@id": "https://abdokamelayed.github.io/#person",
+            "name": "Abdo Kamel",
+            "alternateName": "AbdoKamelAyed",
+            "jobTitle": "Software Engineer & Systems Builder",
+            "url": "https://abdokamelayed.github.io/",
+            "knowsAbout": [
+              "Software Engineering",
+              "TypeScript",
+              "React Architecture",
+              "Industrial Automation",
+              "Zero-Backend Web Systems"
+            ],
+            "sameAs": [
+              "https://github.com/AbdoKamelAyed",
+              "https://twitter.com/abdokamelayed"
+            ]
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://abdokamelayed.github.io/#website",
+            "url": "https://abdokamelayed.github.io/",
+            "name": "ABDO — Personal Digital Hub & GitHub Intelligence",
+            "publisher": { "@id": "https://abdokamelayed.github.io/#person" }
+          }
         ]
       }
     </script>
