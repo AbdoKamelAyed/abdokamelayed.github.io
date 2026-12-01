@@ -2439,8 +2439,8 @@ export const SiteSettingsPanel: React.FC<{
                     <Link2 className="w-4 h-4 text-[var(--hub-secondary)]" />
                     <span>
                       {L(
-                        "Short URL Version Engine (#(id?17899))",
-                        "محرك الروابط القصيرة وإصداراتها (#(id?17899))",
+                        "Short URL Version Engine (#id?17899)",
+                        "محرك الروابط القصيرة وإصداراتها (#id?17899)",
                         lang
                       )}
                     </span>
@@ -2522,8 +2522,8 @@ export const SiteSettingsPanel: React.FC<{
                                     onAudit("Switched Short URL Version", `${rec.targetKey} -> ${ver.versionTag}`);
                                     onNotify(
                                       L(
-                                        `Active link switched to ${ver.versionTag} (#(id?${ver.code})).`,
-                                        `تم التبديل إلى الإصدار ${ver.versionTag} (#(id?${ver.code})).`,
+                                        `Active link switched to ${ver.versionTag} (#id?${ver.code}).`,
+                                        `تم التبديل إلى الإصدار ${ver.versionTag} (#id?${ver.code}).`,
                                         lang
                                       )
                                     );
@@ -2592,8 +2592,8 @@ export const SiteSettingsPanel: React.FC<{
                               onAudit("Created Short URL Version", `${rec.targetKey} -> ${newest.code}`);
                               onNotify(
                                 L(
-                                  `Added & activated ${newest.versionTag}: #(id?${newest.code})`,
-                                  `تم إنشاء وتفعيل ${newest.versionTag}: #(id?${newest.code})`,
+                                  `Added & activated ${newest.versionTag}: #id?${newest.code}`,
+                                  `تم إنشاء وتفعيل ${newest.versionTag}: #id?${newest.code}`,
                                   lang
                                 )
                               );

@@ -53,8 +53,8 @@ export const PublicCustomPageView: React.FC<PublicCustomPageViewProps> = ({ page
   const [copiedLink, setCopiedLink] = useState(false);
 
   const directUrl = useMemo(() => {
-    if (typeof window === "undefined") return `#(id?${pageId})`;
-    return `${window.location.origin}${window.location.pathname}#(id?${pageId})`;
+    if (typeof window === "undefined") return `#id?${pageId}`;
+    return `${window.location.origin}${window.location.pathname}#id?${pageId}`;
   }, [pageId]);
 
   const handleCopyLink = () => {
@@ -1107,7 +1107,7 @@ const EmbeddedSurveyBlock: React.FC<{
             {L("Survey Form", "استبيان", lang)} · id?{form.id}
           </span>
           <a
-            href={isPreview ? undefined : `#(id?${form.id})`}
+            href={isPreview ? undefined : `#id?${form.id}`}
             onClick={isPreview ? (e) => e.preventDefault() : undefined}
             className="text-xs text-[var(--hub-text-muted)] hover:text-[var(--hub-secondary)] inline-flex items-center gap-1 whitespace-nowrap"
           >

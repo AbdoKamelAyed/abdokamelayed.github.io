@@ -52,7 +52,7 @@ function buildFirestoreVisitPayload(event: VisitEventRecord) {
 
   const payload: Record<string, unknown> = {
     id: cleanId,
-    path: (event.path || "#(id?1000)").slice(0, 200),
+    path: (event.path || "#id?1000").slice(0, 200),
     section: (event.section || "home").slice(0, 40),
     title: (event.title || event.path || "Visit").slice(0, 200),
     timestamp: (event.timestamp || new Date().toISOString()).slice(0, 40),
@@ -90,7 +90,7 @@ function mapDocToVisitEvent(raw: Record<string, unknown>, fallbackId: string): V
       : new Date().toISOString();
   return {
     id: typeof raw.id === "string" ? raw.id : fallbackId,
-    path: typeof raw.path === "string" ? raw.path : "#(id?1000)",
+    path: typeof raw.path === "string" ? raw.path : "#id?1000",
     section: raw.section,
     targetId: typeof raw.targetId === "string" ? raw.targetId : undefined,
     title: typeof raw.title === "string" ? raw.title : raw.section,

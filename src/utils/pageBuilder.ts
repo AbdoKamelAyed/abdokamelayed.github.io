@@ -503,7 +503,7 @@ export const DEFAULT_SEED_CUSTOM_PAGES: CustomPageRecord[] = [
           primaryButtonText: { en: "Start Survey Below", ar: "بدء الاستبيان أدناه" },
           primaryButtonHref: "#survey_section",
           secondaryButtonText: { en: "Explore Projects", ar: "استعراض المشاريع" },
-          secondaryButtonHref: "#(id?1004)",
+          secondaryButtonHref: "#id?1004",
         } as PageBlockHero,
       },
       {
@@ -712,9 +712,9 @@ export function createEmptyBlock(kind: PageBlockKind, defaultSurveyId = "1234"):
           },
           layout: "centered",
           primaryButtonText: { en: "Explore Work", ar: "استعراض الأعمال" },
-          primaryButtonHref: "#(id?1004)",
+          primaryButtonHref: "#id?1004",
           secondaryButtonText: { en: "Get in Touch", ar: "تواصل معي" },
-          secondaryButtonHref: "#(id?1003)",
+          secondaryButtonHref: "#id?1003",
         } as PageBlockHero,
       };
 
@@ -749,7 +749,7 @@ export function createEmptyBlock(kind: PageBlockKind, defaultSurveyId = "1234"):
           imageUrl: "/og-cover.jpg",
           imagePosition: "right",
           ctaText: { en: "Read Case Study", ar: "اقرأ دراسة الحالة" },
-          ctaHref: "#(id?1005)",
+          ctaHref: "#id?1005",
         } as PageBlockSplit,
       };
 
@@ -893,8 +893,8 @@ export function createEmptyBlock(kind: PageBlockKind, defaultSurveyId = "1234"):
               id: `q_${Date.now()}_2`,
               question: { en: "How do unique page IDs like id?13456 work?", ar: "كيف تعمل الروابط بالمعرفات الفريدة مثل id?13456؟" },
               answer: {
-                en: "Every custom page, existing page, and survey has a customizable unique ID accessible directly via #(id?13456).",
-                ar: "كل صفحة مخصصة أو قائمة أو استبيان يمتلك معرفاً فريداً يمكن فتحه مباشرة عبر #(id?13456).",
+                en: "Every custom page, existing page, and survey has a customizable unique ID accessible directly via #id?13456.",
+                ar: "كل صفحة مخصصة أو قائمة أو استبيان يمتلك معرفاً فريداً يمكن فتحه مباشرة عبر #id?13456.",
               },
             },
           ],
@@ -914,7 +914,7 @@ export function createEmptyBlock(kind: PageBlockKind, defaultSurveyId = "1234"):
             ar: "تواصل معي أو اطلع على أحدث المقالات الهندسية.",
           },
           buttonText: { en: "Explore Projects", ar: "استعراض المشاريع" },
-          buttonHref: "#(id?1004)",
+          buttonHref: "#id?1004",
         } as PageBlockCta,
       };
 
@@ -927,7 +927,7 @@ export function createEmptyBlock(kind: PageBlockKind, defaultSurveyId = "1234"):
         content: {
           mediaType: "code",
           codeLanguage: "typescript",
-          codeSnippet: `export function resolvePageUrl(id: string) {\n  return \`#(id?\${id})\`;\n}`,
+          codeSnippet: `export function resolvePageUrl(id: string) {\n  return \`#id?\${id}\`;\n}`,
           caption: { en: "Sample TypeScript implementation", ar: "نموذج كود TypeScript" },
         } as PageBlockMedia,
       };
@@ -975,7 +975,7 @@ export function createEmptyBlock(kind: PageBlockKind, defaultSurveyId = "1234"):
                 ar: "عرض ساكن معياري مع تخزين محلي مشفر.",
               },
               ctaText: { en: "View Projects", ar: "عرض المشاريع" },
-              ctaHref: "#(id?1004)",
+              ctaHref: "#id?1004",
             },
             {
               id: `col_${Date.now()}_2`,
@@ -985,7 +985,7 @@ export function createEmptyBlock(kind: PageBlockKind, defaultSurveyId = "1234"):
                 ar: "تعديلات مباشرة مع توليد تلقائي لملاحظات الإصدار.",
               },
               ctaText: { en: "GitHub Hub", ar: "بيانات GitHub" },
-              ctaHref: "#(id?1009)",
+              ctaHref: "#id?1009",
             },
           ],
         } as PageBlockColumns,
@@ -1015,7 +1015,7 @@ export function createEmptyBlock(kind: PageBlockKind, defaultSurveyId = "1234"):
                 ar: "فحص الكود\nتقرير الأداء\nقائمة تحسين محركات البحث",
               },
               ctaText: { en: "Request Audit", ar: "طلب مراجعة" },
-              ctaHref: "#(id?1003)",
+              ctaHref: "#id?1003",
             },
             {
               id: `pr_${Date.now()}_2`,
@@ -1028,7 +1028,7 @@ export function createEmptyBlock(kind: PageBlockKind, defaultSurveyId = "1234"):
                 ar: "واجهة مخصصة ودعم العربية\nأتمتة GitHub\nاختبارات كاملة",
               },
               ctaText: { en: "Start Project", ar: "ابدأ مشروعك" },
-              ctaHref: "#(id?1003)",
+              ctaHref: "#id?1003",
               highlighted: true,
             },
           ],
@@ -1097,7 +1097,7 @@ export function createEmptyBlock(kind: PageBlockKind, defaultSurveyId = "1234"):
             ar: "متاح لمراجعة المعمارية، بناء أدوات React، وتطوير المنصات ثنائية اللغة.",
           },
           actionText: { en: "Get in Touch", ar: "تواصل الآن" },
-          actionHref: "#(id?1003)",
+          actionHref: "#id?1003",
         } as PageBlockBanner,
       };
   }

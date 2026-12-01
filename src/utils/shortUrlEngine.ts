@@ -163,8 +163,8 @@ export function getSectionShortId(section: string): string {
 
 export function buildShortIdHref(shortIdOrCode: string | null | undefined): string {
   const cleaned = cleanShortToken(shortIdOrCode);
-  if (!cleaned) return "#(id?1000)";
-  return `#(id?${encodeURIComponent(cleaned)})`;
+  if (!cleaned) return "#id?1000";
+  return `#id?${encodeURIComponent(cleaned)}`;
 }
 
 export function buildSectionRouteHref(section: PublicSectionKey | string): string {

@@ -829,11 +829,11 @@ test("buildSearchIndex and searchDocuments rank title hits first and support mul
   // Category filtering works for knowledge & issues
   const knowHits = searchDocuments(index, "simplicity", "knowledge");
   assert.equal(knowHits.length, 1);
-  assert.equal(knowHits[0].route.startsWith("#(id?"), true);
+  assert.equal(knowHits[0].route.startsWith("#id?"), true);
 
   const issueHits = searchDocuments(index, "november", "issue");
   assert.equal(issueHits.length, 1);
-  assert.equal(issueHits[0].route.startsWith("#(id?"), true);
+  assert.equal(issueHits[0].route.startsWith("#id?"), true);
 });
 
 test("buildBreadcrumbs builds dynamic bilingual hierarchy trails for sections, projects, articles, and journal issues", () => {
@@ -867,14 +867,14 @@ test("buildBreadcrumbs builds dynamic bilingual hierarchy trails for sections, p
 
   // Top-level section
   assert.deepEqual(buildBreadcrumbs({ section: "projects" }, hub, "en"), [
-    { id: "home", label: "Home", href: "#(id?1000)", current: false },
-    { id: "projects", label: "Projects", href: "#(id?1004)", current: true },
+    { id: "home", label: "Home", href: "#id?1000", current: false },
+    { id: "projects", label: "Projects", href: "#id?1004", current: true },
   ]);
 
   // Project detail resolves localized title
   assert.deepEqual(buildBreadcrumbs({ section: "projects", param: "abdo-hub" }, hub, "en"), [
-    { id: "home", label: "Home", href: "#(id?1000)", current: false },
-    { id: "projects", label: "Projects", href: "#(id?1004)", current: false },
+    { id: "home", label: "Home", href: "#id?1000", current: false },
+    { id: "projects", label: "Projects", href: "#id?1004", current: false },
     {
       id: "project-abdo-hub",
       label: "ABDO Hub",
@@ -885,8 +885,8 @@ test("buildBreadcrumbs builds dynamic bilingual hierarchy trails for sections, p
 
   // Article detail
   assert.deepEqual(buildBreadcrumbs({ section: "journal", param: "zero-backend-pages" }, hub, "en"), [
-    { id: "home", label: "Home", href: "#(id?1000)", current: false },
-    { id: "journal", label: "Journal", href: "#(id?1005)", current: false },
+    { id: "home", label: "Home", href: "#id?1000", current: false },
+    { id: "journal", label: "Journal", href: "#id?1005", current: false },
     {
       id: "article-zero-backend-pages",
       label: "Zero-Backend Architecture",
@@ -897,15 +897,15 @@ test("buildBreadcrumbs builds dynamic bilingual hierarchy trails for sections, p
 
   // Journal Issues index & nested Issue Edition in Arabic (RTL)
   assert.deepEqual(buildBreadcrumbs({ section: "journal", param: "issues" }, hub, "ar"), [
-    { id: "home", label: "الرئيسية", href: "#(id?1000)", current: false },
-    { id: "journal", label: "المدونة", href: "#(id?1005)", current: false },
-    { id: "journal-issues", label: "الأعداد والإصدارات", href: "#(id?1010)", current: true },
+    { id: "home", label: "الرئيسية", href: "#id?1000", current: false },
+    { id: "journal", label: "المدونة", href: "#id?1005", current: false },
+    { id: "journal-issues", label: "الأعداد والإصدارات", href: "#id?1010", current: true },
   ]);
 
   assert.deepEqual(buildBreadcrumbs({ section: "journal", param: "issues", subParam: "week-48" }, hub, "ar"), [
-    { id: "home", label: "الرئيسية", href: "#(id?1000)", current: false },
-    { id: "journal", label: "المدونة", href: "#(id?1005)", current: false },
-    { id: "journal-issues", label: "الأعداد والإصدارات", href: "#(id?1010)", current: false },
+    { id: "home", label: "الرئيسية", href: "#id?1000", current: false },
+    { id: "journal", label: "المدونة", href: "#id?1005", current: false },
+    { id: "journal-issues", label: "الأعداد والإصدارات", href: "#id?1010", current: false },
     {
       id: "issue-week-48",
       label: "ED. 03 — نشرة الأنظمة",
@@ -1182,7 +1182,7 @@ test("GitHub dataset path mapping, splitRepoPath, and UTF-8 base64 round-trip cl
 });
 
 test("Central router parses public, nested, admin workspace, and not-found routes cleanly", () => {
-  assert.deepEqual(parseAppRoute(""), { kind: "home", path: "#(id?1000)" });
+  assert.deepEqual(parseAppRoute(""), { kind: "home", path: "#id?1000" });
   assert.deepEqual(parseAppRoute("#/projects/abdo%20hub"), {
     kind: "project-detail",
     slugOrId: "abdo hub",
@@ -1776,8 +1776,8 @@ test("buildWorkingNowItems prioritizes custom focus items, active projects, curr
   assert.equal(items.some((i) => i.title === "astro-notes" && i.kind === "repository"), true);
   assert.equal(buildWorkingNowItems(sample, "en", 2).length, 2);
 
-  assert.deepEqual(parseAppRoute("#/now"), { kind: "now", path: "#(id?1002)" });
-  assert.equal(toLegacyRoute({ kind: "now", path: "#(id?1002)" }).section, "now");
+  assert.deepEqual(parseAppRoute("#/now"), { kind: "now", path: "#id?1002" });
+  assert.equal(toLegacyRoute({ kind: "now", path: "#id?1002" }).section, "now");
 });
 
 test("applyArticleFontScale scopes typography CSS variable without mutating root html fontSize", () => {
@@ -1898,13 +1898,13 @@ test("seoEngine generates sitemap with #/now and injects absolute og:image & twi
     } as unknown as HubDatasets;
 
     const xml = generateSitemapXml(sample);
-    assert.equal(xml.includes("https://abdokamelayed.github.io/#(id?1002)"), true);
+    assert.equal(xml.includes("https://abdokamelayed.github.io/#id?1002"), true);
 
     applyPageSeoMetadata(sample, { section: "now", param: null, subParam: null }, "en");
     assert.equal(metas.get("og:image"), "https://abdokamelayed.github.io/og-cover.jpg");
     assert.equal(metas.get("twitter:image"), "https://abdokamelayed.github.io/og-cover.jpg");
-    assert.equal(metas.get("og:url"), "https://abdokamelayed.github.io/#(id?1002)");
-    assert.equal(links.get("canonical"), "https://abdokamelayed.github.io/#(id?1002)");
+    assert.equal(metas.get("og:url"), "https://abdokamelayed.github.io/#id?1002");
+    assert.equal(links.get("canonical"), "https://abdokamelayed.github.io/#id?1002");
     const finalLd = String(scriptElRef ? (scriptElRef as { textContent?: string }).textContent || "" : "");
     assert.equal(finalLd.includes("https://abdokamelayed.github.io/og-cover.jpg"), true);
   } finally {
@@ -3065,15 +3065,17 @@ test("page builder: custom pages list and lookup by unique id", () => {
   assert.ok(newP.find((x) => x.id === "portal-test"));
 });
 
-test("router: parses (id?1234) and unique id queries correctly", () => {
-  assert.equal(buildSurveyRouteHref("1234"), "#(id?1234)");
-  assert.equal(buildCustomPageRouteHref("9999"), "#(id?9999)");
+test("router: parses id?1234, legacy #(id?1234), and unique id queries correctly", () => {
+  assert.equal(buildSurveyRouteHref("1234"), "#id?1234");
+  assert.equal(buildCustomPageRouteHref("9999"), "#id?9999");
 
   const routeParen = parseAppRoute("#(id?1234)");
   assert.ok(routeParen.kind === "survey" || routeParen.kind === "custom-page");
+  assert.equal(routeParen.path, "#id?1234");
 
   const routeBare = parseAppRoute("#id?1234");
   assert.ok(routeBare.kind === "survey" || routeBare.kind === "custom-page");
+  assert.equal(routeBare.path, "#id?1234");
 
   const routeForms = parseAppRoute("#/forms?id=1234");
   assert.equal(routeForms.kind, "survey");
@@ -3177,7 +3179,7 @@ test("favicon & og:image helpers: SVG favicon data URIs, MIME detection, and upl
   assert.equal(uploadedOg.absoluteUrl, "https://abdokamelayed.github.io/og-cover.jpg");
 });
 
-test("page studio & existing page unique IDs: resolves #(id?1001), #(id?13456), templates, and block duplication", () => {
+test("page studio & existing page unique IDs: resolves #id?1001, #id?13456, templates, and block duplication", () => {
   assert.equal(getExistingPageByUniqueId("1001"), "about");
   assert.equal(getExistingPageByUniqueId("1000"), "home");
 
@@ -3190,7 +3192,7 @@ test("page studio & existing page unique IDs: resolves #(id?1001), #(id?13456), 
   const savedTitle = getExistingPageConfig("about").customTitle;
   assert.equal(typeof savedTitle === "object" && savedTitle !== null ? savedTitle.en : savedTitle, "About Custom Title");
 
-  const routeAbout = parseAppRoute("#(id?1001)");
+  const routeAbout = parseAppRoute("#id?1001");
   assert.equal(routeAbout.kind, "about");
 
   const tplPage = createPageFromTemplate("consulting-portal", "13456", "1234");
@@ -3198,7 +3200,7 @@ test("page studio & existing page unique IDs: resolves #(id?1001), #(id?13456), 
   assert.ok(tplPage.blocks.length >= 4);
   saveCustomPage(tplPage);
 
-  const routeCustom13456 = parseAppRoute("#(id?13456)");
+  const routeCustom13456 = parseAppRoute("#id?13456");
   assert.equal(routeCustom13456.kind, "custom-page");
   if (routeCustom13456.kind === "custom-page") {
     assert.equal(routeCustom13456.pageId, "13456");
@@ -3210,10 +3212,10 @@ test("page studio & existing page unique IDs: resolves #(id?1001), #(id?13456), 
   assert.equal(dup.kind, orig.kind);
 });
 
-test("router & existing pages: resolves #/privacy, #(id?1007), and #(id?1008)", () => {
+test("router & existing pages: resolves #/privacy, #id?1007, and #id?1008", () => {
   assert.equal(parseAppRoute("#/privacy").kind, "privacy");
-  assert.equal(parseAppRoute("#(id?1007)").kind, "privacy");
-  assert.equal(parseAppRoute("#(id?1008)").kind, "work");
+  assert.equal(parseAppRoute("#id?1007").kind, "privacy");
+  assert.equal(parseAppRoute("#id?1008").kind, "work");
   assert.equal(getExistingPageByUniqueId("1007"), "privacy");
   assert.equal(getExistingPageByUniqueId("1008"), "work");
 });
@@ -3325,7 +3327,7 @@ test("seoDataset & Agentic SEO engine: evaluates titles, suggests meta/keywords,
 
   const llms = generateLlmsTxt(mockData, "en");
   assert.ok(llms.includes("llms-full.txt"));
-  assert.ok(llms.includes("#(id?1007)"));
+  assert.ok(llms.includes("#id?1007"));
   assert.ok(llms.includes("OAI-SearchBot"));
 
   const llmsFull = generateLlmsFullTxt(mockData, "en");
@@ -3338,8 +3340,8 @@ test("seoDataset & Agentic SEO engine: evaluates titles, suggests meta/keywords,
   assert.ok(robots.includes("User-agent: PerplexityBot"));
 
   const sitemap = generateSitemapXml(mockData);
-  assert.ok(sitemap.includes("#(id?1007)"));
-  assert.ok(sitemap.includes("#(id?1008)"));
+  assert.ok(sitemap.includes("#id?1007"));
+  assert.ok(sitemap.includes("#id?1008"));
 
   const ld = buildStructuredDataJsonLd(mockData, { section: "privacy" }, "en") as {
     "@graph": Array<Record<string, unknown>>;
@@ -3496,21 +3498,21 @@ test("Cross-browser & external-site visit tracking detects browsers, preserves e
   const fromRefUrl = extractTrafficSource({
     referrer: "",
     currentHost: "abdokamelayed.github.io",
-    pageUrl: "https://abdokamelayed.github.io/?ref=reddit.com#(id?17899)",
+    pageUrl: "https://abdokamelayed.github.io/?ref=reddit.com#id?17899",
   });
   assert.equal(fromRefUrl.referrerHost, "reddit.com");
 
   const fromHashParam = extractTrafficSource({
     referrer: "",
     currentHost: "abdokamelayed.github.io",
-    pageUrl: "https://abdokamelayed.github.io/#(id?17899)?utm_source=linkedin.com",
+    pageUrl: "https://abdokamelayed.github.io/#id?17899?utm_source=linkedin.com",
   });
   assert.equal(fromHashParam.referrerHost, "linkedin.com");
 
   const fromDocRef = extractTrafficSource({
     referrer: "https://news.ycombinator.com/item?id=1234",
     currentHost: "abdokamelayed.github.io",
-    pageUrl: "https://abdokamelayed.github.io/#(id?17899)",
+    pageUrl: "https://abdokamelayed.github.io/#id?17899",
   });
   assert.equal(fromDocRef.referrerHost, "news.ycombinator.com");
 
@@ -3518,7 +3520,7 @@ test("Cross-browser & external-site visit tracking detects browsers, preserves e
   let chromeStore = createEmptyVisitStore();
   chromeStore = recordVisitEvent(chromeStore, {
     id: "ev-chrome-1",
-    path: "#(id?17899)",
+    path: "#id?17899",
     section: "article-detail",
     targetId: "17899",
     title: "Architecture Article",
@@ -3532,7 +3534,7 @@ test("Cross-browser & external-site visit tracking detects browsers, preserves e
   // Same-session double mount within 2s is ignored
   const afterDup = recordVisitEvent(chromeStore, {
     id: "ev-chrome-dup",
-    path: "#(id?17899)",
+    path: "#id?17899",
     section: "article-detail",
     targetId: "17899",
     title: "Architecture Article",
@@ -3548,7 +3550,7 @@ test("Cross-browser & external-site visit tracking detects browsers, preserves e
   const merged = mergeVisitEventsIntoStore(afterDup, [
     {
       id: "ev-firefox-1",
-      path: "#(id?17899)",
+      path: "#id?17899",
       section: "article-detail",
       targetId: "17899",
       title: "Architecture Article",
@@ -3611,7 +3613,7 @@ test("Article og:image uses article cover or embedded image (never default /og-c
   const safePreview = resolveLinkPreviewImage("idb://stale", "/assets/cover.png", "https://abdokamelayed.github.io");
   assert.equal(safePreview.absoluteUrl, "https://abdokamelayed.github.io/assets/cover.png");
 
-  // Full applyPageSeoMetadata check on article #(id?17899)
+  // Full applyPageSeoMetadata check on article #id?17899
   const metas = new Map<string, string>();
   const removed = new Set<string>();
   const origDoc = (globalThis as Record<string, unknown>).document;
@@ -3708,7 +3710,7 @@ test("Article og:image uses article cover or embedded image (never default /og-c
       metas.get("twitter:image"),
       "https://abdokamelayed.github.io/assets/article-17899-cover.jpg"
     );
-    assert.equal(metas.get("og:url"), "https://abdokamelayed.github.io/#(id?17899)");
+    assert.equal(metas.get("og:url"), "https://abdokamelayed.github.io/#id?17899");
     assert.equal(removed.has("og:image:width"), true);
     assert.equal(removed.has("og:image:height"), true);
   } finally {
@@ -3716,7 +3718,7 @@ test("Article og:image uses article cover or embedded image (never default /og-c
   }
 });
 
-test("Site-wide #(id?<shortId>) routing and Short URL Version Engine resolve ?id=17899, #(id?17899), and versioned short aliases", () => {
+test("Site-wide #id?<shortId> routing and Short URL Version Engine resolve ?id=17899, #id?17899, legacy #(id?17899), and versioned short aliases", () => {
   const sampleData = {
     articles: [
       {
@@ -3769,20 +3771,23 @@ test("Site-wide #(id?<shortId>) routing and Short URL Version Engine resolve ?id
   const afterDel = deleteShortUrlVersion(articleRec.targetKey, "v3");
   assert.equal(afterDel?.versions.some((v) => v.versionTag === "v3"), false);
 
-  // Router formats: #(id?17899), id?17899, ?id=17899, #(id?1004)
+  // Router formats: #id?17899, ?id=17899, #id?1004, and legacy #(id?17899)
   assert.equal(CANONICAL_SECTION_SHORT_IDS.projects, "1004");
-  assert.equal(buildSectionRouteHref("projects"), "#(id?1004)");
-  assert.equal(resolveAbsoluteShareUrl("https://abdokamelayed.github.io/", "#(id?17899)"), "https://abdokamelayed.github.io/#(id?17899)");
+  assert.equal(buildSectionRouteHref("projects"), "#id?1004");
+  assert.equal(resolveAbsoluteShareUrl("https://abdokamelayed.github.io/", "#id?17899"), "https://abdokamelayed.github.io/#id?17899");
 
-  assert.deepEqual(parseAppRoute("#(id?1004)"), { kind: "projects", path: "#(id?1004)" });
-  const rShort = parseAppRoute("#(id?17899)", "");
-  assert.deepEqual(rShort, { kind: "article-detail", slugOrId: "17899", path: "#(id?17899)" });
+  assert.deepEqual(parseAppRoute("#id?1004"), { kind: "projects", path: "#id?1004" });
+  const rShort = parseAppRoute("#id?17899", "");
+  assert.deepEqual(rShort, { kind: "article-detail", slugOrId: "17899", path: "#id?17899" });
+
+  const rLegacyParen = parseAppRoute("#(id?17899)", "");
+  assert.deepEqual(rLegacyParen, { kind: "article-detail", slugOrId: "17899", path: "#id?17899" });
 
   const rQuery = parseAppRoute("", "?id=17899");
-  assert.deepEqual(rQuery, { kind: "article-detail", slugOrId: "17899", path: "#(id?17899)" });
+  assert.deepEqual(rQuery, { kind: "article-detail", slugOrId: "17899", path: "#id?17899" });
 
   const rBare = parseAppRoute("#id?20001", "");
-  assert.deepEqual(rBare, { kind: "project-detail", slugOrId: "20001", path: "#(id?20001)" });
+  assert.deepEqual(rBare, { kind: "project-detail", slugOrId: "20001", path: "#id?20001" });
 });
 
 test("GitHub Pages sub-repository isolation: NavigationRoute allowlist never intercepts /<repo>/ paths", () => {

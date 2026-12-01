@@ -123,7 +123,7 @@ export default defineConfig(() => {
 
           // Emit static OpenGraph/Twitter crawler pages at dist/id/<shortId>/index.html
           // so social media bots see each article's real og:image (never generic og-cover.jpg)
-          // while browsers immediately route into /#(id?<shortId>).
+          // while browsers immediately route into /#id?<shortId>.
           const baseIndexPath = path.resolve(distDir, 'index.html');
           if (!fs.existsSync(baseIndexPath)) return;
           const templateHtml = fs.readFileSync(baseIndexPath, 'utf8');
@@ -195,7 +195,7 @@ export default defineConfig(() => {
             imageUrl: string;
             ogType: 'article' | 'website';
           }) => {
-            const canonicalUrl = `${siteOrigin}/#(id?${encodeURIComponent(spec.shortId)})`;
+            const canonicalUrl = `${siteOrigin}/#id?${encodeURIComponent(spec.shortId)}`;
             const safeTitle = escapeAttr(spec.title);
             const safeDesc = escapeAttr(spec.description);
             const safeImg = escapeAttr(spec.imageUrl);
@@ -217,7 +217,7 @@ export default defineConfig(() => {
               .replace(/<meta\s+name="twitter:image"[^>]*>/i, `<meta name="twitter:image" content="${safeImg}" />`)
               .replace(/<link\s+rel="canonical"[^>]*>/i, `<link rel="canonical" href="${safeUrlAttr}" />`);
 
-            const redirectScript = `<script>if(typeof window!=="undefined"){window.location.replace("/#(id?${encodeURIComponent(spec.shortId)})"+window.location.search);}</script>\n  </head>`;
+            const redirectScript = `<script>if(typeof window!=="undefined"){window.location.replace("/#id?${encodeURIComponent(spec.shortId)}"+window.location.search);}</script>\n  </head>`;
             html = html.replace(/<\/head>/i, redirectScript);
 
             const targets = [spec.shortId, spec.slug].filter((x): x is string => Boolean(x && x.trim()));

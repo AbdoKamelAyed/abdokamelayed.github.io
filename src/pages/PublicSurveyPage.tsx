@@ -36,8 +36,8 @@ export const PublicSurveyPage: React.FC<PublicSurveyPageProps> = ({ formId, lang
   const [copiedLink, setCopiedLink] = useState(false);
 
   const directUrl = useMemo(() => {
-    if (typeof window === "undefined") return `#(id?${formId})`;
-    return `${window.location.origin}${window.location.pathname}#(id?${formId})`;
+    if (typeof window === "undefined") return `#id?${formId}`;
+    return `${window.location.origin}${window.location.pathname}#id?${formId}`;
   }, [formId]);
 
   const handleCopyLink = () => {

@@ -184,7 +184,7 @@ export const PageBuilderPanel: React.FC<PageBuilderPanelProps> = ({ lang, onAudi
     return activeCustomPage?.id || "1234";
   }, [target, homeSettings, activeExistingConfig, activeCustomPage]);
 
-  const activePublicHref = useMemo(() => `#(id?${activeUniqueId})`, [activeUniqueId]);
+  const activePublicHref = useMemo(() => `#id?${activeUniqueId}`, [activeUniqueId]);
 
   const selectedBlock = useMemo(() => {
     if (selectedBlockId === "root") return null;
@@ -353,8 +353,8 @@ export const PageBuilderPanel: React.FC<PageBuilderPanelProps> = ({ lang, onAudi
     setSelectedBlockId("root");
     setShowNewPageDrawer(false);
     setNewPageCustomId(String(Date.now() + 17).slice(-5));
-    onAudit("Created Page from Template", `${newPageTemplate} (id?${created.id})`);
-    flashSaved(L(`Created page #(id?${created.id})`, `تم إنشاء الصفحة #(id?${created.id})`, lang));
+    onAudit("Created Page from Template", `${newPageTemplate} · id?${created.id}`);
+    flashSaved(L(`Created page #id?${created.id}`, `تم إنشاء الصفحة #id?${created.id}`, lang));
   };
 
   const handleDeleteCustomPage = (pageId: string) => {
@@ -421,7 +421,7 @@ export const PageBuilderPanel: React.FC<PageBuilderPanelProps> = ({ lang, onAudi
         setCustomPages(next);
         setTarget({ type: "custom", id: clean.id });
         setSelectedBlockId("root");
-        flashSaved(L(`Imported #(id?${clean.id})`, `تم استيراد #(id?${clean.id})`, lang));
+        flashSaved(L(`Imported #id?${clean.id}`, `تم استيراد #id?${clean.id}`, lang));
       }
     } catch {
       // Ignore invalid JSON file
@@ -438,7 +438,7 @@ export const PageBuilderPanel: React.FC<PageBuilderPanelProps> = ({ lang, onAudi
       setCustomPages(saveCustomPage(activeCustomPage));
     }
     onAudit("Saved Page Studio Changes", `id?${activeUniqueId}`);
-    flashSaved(L(`Saved #(id?${activeUniqueId})`, `تم حفظ #(id?${activeUniqueId})`, lang));
+    flashSaved(L(`Saved #id?${activeUniqueId}`, `تم حفظ #id?${activeUniqueId}`, lang));
   };
 
   const handleMoveHomeBuiltInSection = (index: number, dir: "up" | "down") => {
@@ -696,7 +696,7 @@ export const PageBuilderPanel: React.FC<PageBuilderPanelProps> = ({ lang, onAudi
                   className="w-28 px-2.5 py-1 text-xs font-mono font-bold rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)]"
                 />
                 <ActionButton type="button" variant="primary" size="sm" onClick={handleCreateFromTemplate}>
-                  {L("Create #(id?" + (newPageCustomId || "13456") + ")", "إنشاء الصفحة", lang)}
+                  {L("Create #id?" + (newPageCustomId || "13456"), "إنشاء الصفحة", lang)}
                 </ActionButton>
               </div>
             </div>
@@ -1382,7 +1382,7 @@ export const PageBuilderPanel: React.FC<PageBuilderPanelProps> = ({ lang, onAudi
                   <div className="space-y-3">
                     <div>
                       <label className="text-[11px] font-semibold text-[var(--hub-text-muted)] block mb-1">
-                        {L("Unique ID (accessible via #(id?...))", "المعرف الفريد", lang)}
+                        {L("Unique ID (accessible via #id?...)", "المعرف الفريد", lang)}
                       </label>
                       <input
                         type="text"
@@ -1532,7 +1532,7 @@ export const PageBuilderPanel: React.FC<PageBuilderPanelProps> = ({ lang, onAudi
                   <div className="space-y-3">
                     <div>
                       <label className="text-[11px] font-semibold text-[var(--hub-text-muted)] block mb-1">
-                        {L("Unique ID (accessible via #(id?...))", "المعرف الفريد", lang)}
+                        {L("Unique ID (accessible via #id?...)", "المعرف الفريد", lang)}
                       </label>
                       <input
                         type="text"

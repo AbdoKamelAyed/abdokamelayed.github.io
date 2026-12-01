@@ -114,7 +114,7 @@ export const AdminVisitInsightsPanel: React.FC<AdminVisitInsightsPanelProps> = (
             {analytics.avgDailyVisits}
           </div>
           <div className="text-[11px] text-[var(--hub-text-muted)] mt-0.5">
-            {analytics.topRoutes[0]?.path || "#(id?1000)"} {L("top route", "أكثر مسار", lang)}
+            {analytics.topRoutes[0]?.path || "#id?1000"} {L("top route", "أكثر مسار", lang)}
           </div>
         </div>
       </div>

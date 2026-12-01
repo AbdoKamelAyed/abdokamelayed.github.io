@@ -63,7 +63,7 @@ test("firestore.rules enforces Eight Pillars and matches firebase-blueprint.json
 test("Dirty Dozen adversarial payloads are rejected by blueprint contract", () => {
   const validBase = {
     id: "vis_test_1",
-    path: "#(id?17899)",
+    path: "#id?17899",
     section: "article-detail",
     targetId: "17899",
     title: "Designing a Zero-Backend Personal Digital Hub",

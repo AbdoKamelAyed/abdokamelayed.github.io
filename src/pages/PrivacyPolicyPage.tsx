@@ -129,8 +129,8 @@ export const PrivacyPolicyPage: React.FC<{ data: HubDatasets; lang: Lang }> = ({
           </h2>
           <p className="text-sm text-[var(--hub-text-muted)] leading-relaxed">
             {L(
-              "When you submit feedback through a survey link (such as #(id?1234)), only the fields you explicitly fill out are recorded along with a submission timestamp. No IP addresses, geolocation coordinates, or hidden hardware identifiers are collected.",
-              "عند إرسال نموذج استبيان (مثل #(id?1234))، تُسجّل الحقول التي أدخلتها فقط مع الطابع الزمني للإرسال. لا يتم جمع عناوين IP أو الموقع الجغرافي أو معرفات الجهاز.",
+              "When you submit feedback through a survey link (such as #id?1234), only the fields you explicitly fill out are recorded along with a submission timestamp. No IP addresses, geolocation coordinates, or hidden hardware identifiers are collected.",
+              "عند إرسال نموذج استبيان (مثل #id?1234)، تُسجّل الحقول التي أدخلتها فقط مع الطابع الزمني للإرسال. لا يتم جمع عناوين IP أو الموقع الجغرافي أو معرفات الجهاز.",
               lang
             )}
           </p>

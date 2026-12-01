@@ -70,21 +70,21 @@
         var searchParams = new URLSearchParams(search);
         var qId = searchParams.get("id");
         if (qId) {
-          window.location.replace("/#(id?" + encodeURIComponent(qId) + ")");
+          window.location.replace("/#id?" + encodeURIComponent(qId));
           return;
         }
         if (/^id$/i.test(path) && search.length > 1) {
           var rawToken = search.slice(1).split("&")[0].replace(/^id=/i, "");
-          window.location.replace("/#(id?" + encodeURIComponent(decodeURIComponent(rawToken)) + ")");
+          window.location.replace("/#id?" + encodeURIComponent(decodeURIComponent(rawToken)));
           return;
         }
         if (/^id\/([^/]+)$/i.test(path)) {
           var seg = path.replace(/^id\//i, "");
-          window.location.replace("/#(id?" + encodeURIComponent(decodeURIComponent(seg)) + ")");
+          window.location.replace("/#id?" + encodeURIComponent(decodeURIComponent(seg)));
           return;
         }
         if (!path) {
-          window.location.replace("/#(id?1000)" + search);
+          window.location.replace("/#id?1000" + search);
           return;
         }
         var firstSeg = path.split("/")[0].toLowerCase();
@@ -124,7 +124,7 @@
       </p>
       <div class="actions">
         <a id="repo-link" class="btn primary" href="https://github.com/AbdoKamelAyed" target="_blank" rel="noopener noreferrer">Open Repository on GitHub</a>
-        <a class="btn" href="/#(id?1000)">Go to ABDO Hub</a>
+        <a class="btn" href="/#id?1000">Go to ABDO Hub</a>
       </div>
     </main>
     <script>

@@ -260,14 +260,14 @@ export function parseAppRoute(hash: string, searchQuery?: string): AppRoute {
     }
   }
 
-  // 1. Direct pattern matching for #(id?17899), #(survey?1234), #(page?1234)
-  const parenMatch = rawHash.match(/\((?:id|survey|form|page)\?([^)&]+)(?:&[^)]*)?\)/i);
+  // 1. Legacy parenthesized pattern matching: #(id?17899), #(survey?1234), #(page?1234)
+  const parenMatch = rawHash.match(/\((?:id|survey|form|page)\?([^)&?]+)(?:[&?][^)]*)?\)/i);
   if (parenMatch) {
     return resolveIdTokenToRoute(parenMatch[1].trim(), rawHash);
   }
 
-  // 2. Pattern matching for #id?17899 or #?17899
-  const bareIdMatch = rawHash.match(/^#(?:(?:id|survey|form|page)\?|\?)([A-Za-z0-9_-]+)/i);
+  // 2. Canonical pattern matching for #id?17899, #/id?17899, or #?17899 (excluding #/page?id=... and #/forms?id=...)
+  const bareIdMatch = rawHash.match(/^#\/?(?:(?:id|survey|form|page)\?(?!id=)|\?)([A-Za-z0-9_-]+)/i);
   if (bareIdMatch) {
     return resolveIdTokenToRoute(bareIdMatch[1].trim(), rawHash);
   }

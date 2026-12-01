@@ -84,7 +84,7 @@ export const SurveyFormsCreatorPanel: React.FC<SurveyFormsCreatorPanelProps> = (
   const handleCopyLink = (formId: string) => {
     const origin = typeof window !== "undefined" ? window.location.origin : "";
     const path = typeof window !== "undefined" ? window.location.pathname : "";
-    const link = `${origin}${path}#(id?${formId})`;
+    const link = `${origin}${path}#id?${formId}`;
     if (typeof navigator !== "undefined" && navigator.clipboard) {
       navigator.clipboard.writeText(link).then(() => {
         setCopiedId(formId);
@@ -365,7 +365,7 @@ export const SurveyFormsCreatorPanel: React.FC<SurveyFormsCreatorPanelProps> = (
             <div className="space-y-1">
               <div className="flex items-center gap-2">
                 <span className="px-2 py-0.5 rounded font-mono text-xs font-bold bg-[var(--hub-accent)]/10 text-[var(--hub-accent)] border border-[var(--hub-accent)]/20">
-                  (id?{selectedForm.id})
+                  id?{selectedForm.id}
                 </span>
                 <span className="text-xs text-[var(--hub-text-muted)] font-mono">
                   #{selectedForm.slug}
@@ -388,7 +388,7 @@ export const SurveyFormsCreatorPanel: React.FC<SurveyFormsCreatorPanelProps> = (
                 type="button"
                 onClick={() => handleCopyLink(selectedForm.id)}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--hub-border)] text-xs font-medium hover:bg-[var(--hub-subtle)]"
-                title="Copy direct survey link: #(id?1234)"
+                title="Copy direct survey link: #id?1234"
               >
                 {copiedId === selectedForm.id ? (
                   <>
@@ -403,7 +403,7 @@ export const SurveyFormsCreatorPanel: React.FC<SurveyFormsCreatorPanelProps> = (
                 )}
               </button>
               <a
-                href={`#(id?${selectedForm.id})`}
+                href={`#id?${selectedForm.id}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--hub-subtle)] border border-[var(--hub-border)] text-xs font-medium hover:text-[var(--hub-accent)]"
@@ -653,8 +653,8 @@ export const SurveyFormsCreatorPanel: React.FC<SurveyFormsCreatorPanelProps> = (
                     className="w-full px-3 py-2 text-xs font-mono font-bold rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)]"
                   />
                   <span className="text-[10px] text-[var(--hub-text-muted)] mt-1 block">
-                    {L("Direct URL structure: #(id?", "بنية الرابط المباشر: #(id?", lang)}
-                    {selectedForm.id})
+                    {L("Direct URL structure: #id?", "بنية الرابط المباشر: #id?", lang)}
+                    {selectedForm.id}
                   </span>
                 </div>
                 <div>
@@ -921,9 +921,9 @@ export const SurveyFormsCreatorPanel: React.FC<SurveyFormsCreatorPanelProps> = (
                   <BarChart3 className="w-8 h-8 text-[var(--hub-text-muted)] mx-auto opacity-60" />
                   <p className="text-xs text-[var(--hub-text-muted)] max-w-md mx-auto">
                     {L(
-                      "No responses have been submitted yet. Share #(id?" +
+                      "No responses have been submitted yet. Share #id?" +
                         selectedForm.id +
-                        ") or seed sample responses to inspect the charts.",
+                        " or seed sample responses to inspect the charts.",
                       "لا توجد استجابات بعد. شارك الرابط أو ولّد استجابات تجريبية لمعاينة الرسوم البيانية.",
                       lang
                     )}

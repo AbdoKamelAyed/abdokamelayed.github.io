@@ -316,7 +316,7 @@ export function recordVisitEvent(
   const ts = input.timestamp || new Date().toISOString();
   const parsedMs = Date.parse(ts);
   const nowMs = Number.isNaN(parsedMs) ? Date.now() : parsedMs;
-  const cleanPath = (input.path || "#(id?1000)").trim() || "#(id?1000)";
+  const cleanPath = (input.path || "#id?1000").trim() || "#id?1000";
   const sessionId = (input.sessionId || "anon").trim().replace(/[^a-zA-Z0-9_-]/g, "") || "anon";
 
   // Deduplicate rapid double-mounts from the SAME sessionId + same path within 2 seconds,

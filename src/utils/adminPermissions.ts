@@ -147,7 +147,7 @@ export const ADMIN_WORKSPACE_MODULES: AdminWorkspaceModuleDef[] = [
     href: "#/admin/forms",
     label: { en: "Survey & Forms", ar: "الاستبيانات والنماذج" },
     description: {
-      en: "Create minimal survey forms with diverse fields, unique page IDs (id?1234), and inspect responses.",
+      en: "Create minimal survey forms with diverse fields, unique page IDs like id?1234, and inspect responses.",
       ar: "إنشاء استبيانات ونماذج سريعة بحقول متنوعة وروابط فريدة واستعراض الردود.",
     },
     defaultRoles: ["Owner", "Managing Editor"],
