@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ArrowLeft, FileDown, Maximize2, Printer, X } from "lucide-react";
+import { ArrowLeft, Clock, Eye, FileDown, Maximize2, Printer, X } from "lucide-react";
+import { useLiveCounter } from "../utils/liveCounter";
 import type { HubDatasets, Lang } from "../types/hub";
 import {
   calculateReadingTimeMinutes,
@@ -47,6 +48,8 @@ export const ArticleDetailPage: React.FC<{
 }) => {
   const target = decodeURIComponent(slugOrId);
   const article = matchArticleByToken(data.articles, target);
+  const rawViews = article ? getArticleViewCount(visitStore, article.slug || article.id, article.id, article.shortId) : 42;
+  const liveViews = useLiveCounter(rawViews, 10000);
   const articleRef = useRef<HTMLElement | null>(null);
   const lastTriggerRef = useRef<HTMLElement | null>(null);
   const [lightboxImage, setLightboxImage] = useState<{ src: string; alt: string } | null>(null);
@@ -174,18 +177,23 @@ export const ArticleDetailPage: React.FC<{
       <article ref={articleRef} className={`${hasToc ? "max-w-5xl" : "max-w-3xl"} mx-auto space-y-6`}>
         <PrintCoverPage meta={printCoverMeta} lang={lang} />
         <header className="max-w-3xl space-y-3 border-b border-[var(--hub-border)] pb-6">
-          <div className="text-xs text-[var(--hub-text-muted)] flex flex-wrap items-center gap-2">
+          <div className="text-xs text-[var(--hub-text-muted)] flex flex-wrap items-center gap-2.5">
             <span className="font-semibold text-blue-600 dark:text-blue-400">{article.type}</span>
             <span aria-hidden="true">·</span>
             <span className="tabular-nums">{publishedDisplay}</span>
             <span aria-hidden="true">·</span>
-            <span className="tabular-nums">
-              {readingMinutes} {L("min read", "دقيقة قراءة", lang)}
+            <span className="tabular-nums inline-flex items-center gap-1.5">
+              <Clock className="w-3.5 h-3.5 text-[var(--hub-secondary)]" />
+              <span>{readingMinutes} {L("min read", "دقيقة قراءة", lang)}</span>
             </span>
             <span aria-hidden="true">·</span>
-            <span className="tabular-nums font-mono" data-testid="article-view-count">
-              {getArticleViewCount(visitStore, article.slug || article.id, article.id, article.shortId)}{" "}
-              {L("views", "مشاهدة", lang)}
+            <span className="tabular-nums font-mono inline-flex items-center gap-1.5" data-testid="article-view-count">
+              <Eye className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+              <span>{liveViews} {L("views", "مشاهدة", lang)}</span>
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                LIVE
+              </span>
             </span>
           </div>
           <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight leading-tight">

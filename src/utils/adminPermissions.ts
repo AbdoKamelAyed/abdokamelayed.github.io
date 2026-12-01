@@ -15,6 +15,7 @@ export type AdminWorkspaceSection =
   | "github"
   | "builder"
   | "forms"
+  | "sync"
   | "settings"
   | "access";
 
@@ -149,6 +150,17 @@ export const ADMIN_WORKSPACE_MODULES: AdminWorkspaceModuleDef[] = [
     description: {
       en: "Create minimal survey forms with diverse fields, unique page IDs like id?1234, and inspect responses.",
       ar: "إنشاء استبيانات ونماذج سريعة بحقول متنوعة وروابط فريدة واستعراض الردود.",
+    },
+    defaultRoles: ["Owner", "Managing Editor"],
+  },
+  {
+    id: "sync",
+    group: "administration",
+    href: "#/admin/sync",
+    label: { en: "Cloud Sync & Uploads", ar: "مزامنة السحابة والرفع" },
+    description: {
+      en: "Monitor upload progress, sync status, and check all datasets and files across local and Firestore cloud.",
+      ar: "مراقبة تقدم الرفع وحالة المزامنة وفحص جميع البيانات والملفات بين المحلي وسحابة Firestore.",
     },
     defaultRoles: ["Owner", "Managing Editor"],
   },

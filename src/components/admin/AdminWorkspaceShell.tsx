@@ -3,6 +3,7 @@ import {
   Activity,
   ArrowUpRight,
   BookMarked,
+  CloudUpload,
   ExternalLink,
   Eye,
   FileText,
@@ -74,6 +75,7 @@ const SECTION_ICON: Record<AdminWorkspaceSection, React.ReactNode> = {
   projects: <FolderGit2 className="w-4 h-4 shrink-0" />,
   knowledge: <Library className="w-4 h-4 shrink-0" />,
   github: <GitBranch className="w-4 h-4 shrink-0" />,
+  sync: <CloudUpload className="w-4 h-4 shrink-0" />,
   settings: <Settings2 className="w-4 h-4 shrink-0" />,
   access: <UserCheck className="w-4 h-4 shrink-0" />,
 };

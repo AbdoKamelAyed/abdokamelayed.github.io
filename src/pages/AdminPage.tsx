@@ -47,6 +47,7 @@ import { AdminSectionCharts } from "../components/admin/AdminSectionCharts";
 import { AdminVisitInsightsPanel } from "../components/admin/AdminVisitInsightsPanel";
 import { AdminWorkspaceShell } from "../components/admin/AdminWorkspaceShell";
 import { ArticleRichEditor } from "../components/admin/ArticleRichEditor";
+import { DatasetSyncCheckerPanel } from "../components/admin/DatasetSyncCheckerPanel";
 import { GitHubRepoStoragePanel } from "../components/admin/GitHubRepoStoragePanel";
 import { IssueBuilderPanel } from "../components/admin/IssueBuilderPanel";
 import { MediaLibraryPanel } from "../components/admin/MediaLibraryPanel";
@@ -604,12 +605,20 @@ export const AdminPage: React.FC<{
           </section>
         ) : (
           <>
-            {tab !== "overview" && tab !== "visits" && tab !== "versions" && tab !== "builder" && tab !== "forms" && (
+            {tab !== "overview" && tab !== "visits" && tab !== "versions" && tab !== "builder" && tab !== "forms" && tab !== "sync" && (
               <AdminSectionCharts
                 section={tab}
                 data={data}
                 lang={lang}
                 auditLog={auditLog}
+              />
+            )}
+
+            {tab === "sync" && (
+              <DatasetSyncCheckerPanel
+                lang={lang}
+                data={data}
+                onNotify={setStatusBanner}
               />
             )}
 

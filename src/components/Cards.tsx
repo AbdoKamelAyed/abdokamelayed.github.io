@@ -1,5 +1,5 @@
 import React from "react";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Clock, Eye } from "lucide-react";
 import type { ArticleRecord, GitHubRepo, Lang, ProjectRecord } from "../types/hub";
 import { calculateReadingTimeMinutes, safeUrl } from "../utils/analytics";
 import { formatDate, L, loc, t } from "../utils/i18n";
@@ -109,8 +109,9 @@ export const ArticleCard: React.FC<{
             <span aria-hidden="true">·</span>
             <span className="tabular-nums">{formatDate(article.publishedAt, lang)}</span>
             <span aria-hidden="true">·</span>
-            <span className="tabular-nums">
-              {readingMinutes} {L("min read", "دقيقة قراءة", lang)}
+            <span className="tabular-nums inline-flex items-center gap-1.5">
+              <Clock className="w-3.5 h-3.5 text-[var(--hub-secondary)]" />
+              <span>{readingMinutes} {L("min read", "دقيقة قراءة", lang)}</span>
             </span>
           </div>
 
