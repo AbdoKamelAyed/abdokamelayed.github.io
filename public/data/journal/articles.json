@@ -2,8 +2,43 @@
   "id": "journal-articles-collection",
   "items": [
     {
+      "id": "art-test-zero-1796135997288",
+      "slug": "test-zero",
+      "type": "articles",
+      "title": {
+        "en": "Test zero",
+        "ar": "Test zero"
+      },
+      "subtitle": {
+        "en": "",
+        "ar": ""
+      },
+      "content": {
+        "en": "Test zero",
+        "ar": "Test zero"
+      },
+      "coverImage": "/src/assets/images/journal_editorial_cover_1795599465037.jpg",
+      "author": "Abdo Kamel",
+      "authorHandle": "@AbdoKamelAyed",
+      "authorAvatar": "/src/assets/images/author_abdo_portrait_1795606693025.jpg",
+      "authorBio": {
+        "en": "Founder of Suefco, based in Egypt. Building modular web applications, automation workflows, industrial tools, and structured technical documentation.",
+        "ar": "Founder of Suefco, based in Egypt. Building modular web applications, automation workflows, industrial tools, and structured technical documentation."
+      },
+      "publishedAt": "2026-12-01T14:38:00.000Z",
+      "categories": [
+        "articles"
+      ],
+      "tags": [],
+      "readingTimeMinutes": 1,
+      "featured": false,
+      "createdAt": "2026-12-01T14:39:57.287Z",
+      "updatedAt": "2026-12-01T14:40:22.117Z",
+      "status": "published",
+      "source": "manual-editorial"
+    },
+    {
       "id": "art-test-1795701582007",
-      "shortId": "17901",
       "slug": "test",
       "type": "articles",
       "title": {
@@ -40,7 +75,6 @@
     },
     {
       "id": "art-architecture-digital-hub",
-      "shortId": "17899",
       "slug": "designing-a-zero-backend-github-intelligence-hub",
       "type": "development-logs",
       "title": {
@@ -88,7 +122,6 @@
     },
     {
       "id": "art-github-actions-telemetry-pipeline",
-      "shortId": "17902",
       "slug": "normalizing-github-rest-and-graphql-telemetry-in-ci",
       "type": "technical-notes",
       "title": {
@@ -129,7 +162,6 @@
     },
     {
       "id": "art-schema-validation-static-hubs",
-      "shortId": "17903",
       "slug": "strict-json-schema-validation-for-static-portfolios",
       "type": "development-logs",
       "title": {
@@ -167,7 +199,6 @@
     },
     {
       "id": "art-bilingual-rtl-engineering-systems",
-      "shortId": "17904",
       "slug": "designing-bilingual-ltr-rtl-developer-interfaces",
       "type": "articles",
       "title": {
@@ -205,7 +236,7 @@
     }
   ],
   "createdAt": "2026-11-25T00:00:00Z",
-  "updatedAt": "2026-11-29T10:07:10.500Z",
+  "updatedAt": "2026-12-01T14:40:22.117Z",
   "status": "active",
   "source": "manual-editorial"
 }
