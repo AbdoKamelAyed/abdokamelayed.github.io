@@ -3,13 +3,14 @@ import { ArrowUpRight } from "lucide-react";
 import type { ArticleRecord, GitHubRepo, Lang, ProjectRecord } from "../types/hub";
 import { calculateReadingTimeMinutes, safeUrl } from "../utils/analytics";
 import { formatDate, L, loc, t } from "../utils/i18n";
+import { getCanonicalShortHrefForArticle, getCanonicalShortHrefForProject } from "../utils/shortUrlEngine";
 
 export const ProjectCard: React.FC<{
   project: ProjectRecord;
   linkedRepo?: GitHubRepo;
   lang: Lang;
 }> = ({ project, linkedRepo, lang }) => {
-  const href = `#/projects/${encodeURIComponent(project.slug || project.id)}`;
+  const href = getCanonicalShortHrefForProject(project);
   const cover = safeUrl(project.screenshots?.[0]);
 
   return (
@@ -83,7 +84,7 @@ export const ArticleCard: React.FC<{
   article: ArticleRecord;
   lang: Lang;
 }> = ({ article, lang }) => {
-  const href = `#/journal/${encodeURIComponent(article.slug || article.id)}`;
+  const href = getCanonicalShortHrefForArticle(article);
   const cover = safeUrl(article.coverImage);
   const readingMinutes = calculateReadingTimeMinutes(loc(article.content, lang));
 

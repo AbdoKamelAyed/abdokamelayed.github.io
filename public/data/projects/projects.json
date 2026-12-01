@@ -3,6 +3,7 @@
   "items": [
     {
       "id": "proj-abdo-digital-hub",
+      "shortId": "20001",
       "slug": "abdo-personal-digital-hub",
       "name": { "en": "ABDO — Personal Digital Hub", "ar": "عبدو — المنصة الرقمية الشخصية" },
       "shortDescription": {

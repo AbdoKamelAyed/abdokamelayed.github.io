@@ -3,6 +3,7 @@
   "items": [
     {
       "id": "know-gh-linguist-note",
+      "shortId": "40001",
       "title": { "en": "GitHub Linguist Byte Counts vs. Development Time", "ar": "حسابات Linguist للغات البرمجة مقابل وقت التطوير" },
       "category": "references",
       "entryType": "verified-reference",
@@ -21,6 +22,7 @@
     },
     {
       "id": "know-static-admin-boundary",
+      "shortId": "40002",
       "title": { "en": "Static Hosting Security Boundary for Admin Interfaces", "ar": "الحدود الأمنية للوحات الإدارة على الاستضافة الثابتة" },
       "category": "technical-knowledge",
       "entryType": "personal-note",

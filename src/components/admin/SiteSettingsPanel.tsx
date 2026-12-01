@@ -23,6 +23,7 @@ import {
   Users,
   XCircle,
   Image as ImageIcon,
+  Link2,
   RotateCcw,
 } from "lucide-react";
 import type { HubDatasets, Lang } from "../../types/hub";
@@ -75,6 +76,14 @@ import { InternalProfilesEditor } from "./InternalProfilesEditor";
 
 import { maskGitHubToken, purgeLegacyPlaintextGitHubTokens } from "../../utils/tokenVault";
 import { createWorkspaceSnapshot, saveWorkspaceSnapshot } from "../../utils/versionTimeline";
+import {
+  buildShortIdHref,
+  createShortUrlVersion,
+  deleteShortUrlVersion,
+  listAllShortUrlRecords,
+  setActiveShortUrlVersion,
+  type ShortUrlRecord,
+} from "../../utils/shortUrlEngine";
 
 type SettingsSubTab = "theme" | "profiles" | "controls" | "seo" | "security";
 
@@ -237,6 +246,28 @@ export const SiteSettingsPanel: React.FC<{
   const faviconFileInputRef = useRef<HTMLInputElement | null>(null);
   const ogFileInputRef = useRef<HTMLInputElement | null>(null);
   const passStrength = evaluatePassphraseStrength(newPass);
+
+  const [shortUrlRecords, setShortUrlRecords] = useState<ShortUrlRecord[]>(() =>
+    listAllShortUrlRecords(data)
+  );
+  const [shortUrlFilter, setShortUrlFilter] = useState("");
+  const [shortAliasDrafts, setShortAliasDrafts] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    setShortUrlRecords(listAllShortUrlRecords(data));
+  }, [data]);
+
+  const filteredShortUrlRecords = useMemo(() => {
+    const q = shortUrlFilter.trim().toLowerCase();
+    if (!q) return shortUrlRecords;
+    return shortUrlRecords.filter(
+      (rec) =>
+        rec.label.toLowerCase().includes(q) ||
+        rec.canonicalCode.toLowerCase().includes(q) ||
+        rec.entityType.toLowerCase().includes(q) ||
+        rec.versions.some((v) => v.code.toLowerCase().includes(q))
+    );
+  }, [shortUrlRecords, shortUrlFilter]);
 
   const liveSeoData: HubDatasets = useMemo(
     () => ({
@@ -2394,6 +2425,189 @@ export const SiteSettingsPanel: React.FC<{
                     {seoBundleStatus.message}
                   </div>
                 )}
+              </div>
+            </div>
+
+            {/* Short URL Version Engine Studio */}
+            <div
+              data-testid="short-url-engine-studio"
+              className="rounded-xl border border-[var(--hub-border)] hub-subtle p-4 space-y-4"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-sm font-semibold inline-flex items-center gap-1.5">
+                    <Link2 className="w-4 h-4 text-[var(--hub-secondary)]" />
+                    <span>
+                      {L(
+                        "Short URL Version Engine (#(id?17899))",
+                        "محرك الروابط القصيرة وإصداراتها (#(id?17899))",
+                        lang
+                      )}
+                    </span>
+                  </h3>
+                  <p className="text-xs text-[var(--hub-text-muted)]">
+                    {L(
+                      "Manage canonical id?codes, generate ultra-short aliases (v2, v3...), switch active versions, and keep all older links resolving automatically.",
+                      "إدارة الأكواد القصيرة الموحدة وتوليد إصدارات أقصر (v2, v3...) والتبديل بينها مع بقاء جميع الإصدارات السابقة فعالة تلقائياً.",
+                      lang
+                    )}
+                  </p>
+                </div>
+                <input
+                  type="search"
+                  data-testid="short-url-filter-input"
+                  value={shortUrlFilter}
+                  onChange={(e) => setShortUrlFilter(e.target.value)}
+                  placeholder={L("Filter by code, title, or type...", "تصفية بالكود أو العنوان...", lang)}
+                  className="px-3 py-1.5 rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)] text-xs w-full sm:w-64"
+                />
+              </div>
+
+              <div className="space-y-2.5 max-h-96 overflow-y-auto pe-1">
+                {filteredShortUrlRecords.map((rec) => {
+                  const activeEntry =
+                    rec.versions.find((v) => v.versionTag === rec.activeVersion) || rec.versions[0];
+                  const activeHref = buildShortIdHref(activeEntry?.code || rec.canonicalCode);
+                  const draftCode = shortAliasDrafts[rec.targetKey] || "";
+                  return (
+                    <div
+                      key={rec.targetKey}
+                      data-testid={`short-url-row-${rec.canonicalCode}`}
+                      className="rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)] p-3 space-y-2"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 text-xs font-semibold truncate">
+                            <span className="font-mono text-[10px] uppercase px-1.5 py-0.5 rounded bg-[var(--hub-subtle)] text-[var(--hub-secondary)]">
+                              {rec.entityType}
+                            </span>
+                            <span className="truncate">{rec.label}</span>
+                          </div>
+                          <div className="text-[11px] font-mono text-[var(--hub-text-muted)] mt-0.5 truncate" dir="ltr">
+                            {activeHref} · ?id={activeEntry?.code || rec.canonicalCode}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const fullUrl = `${domain.replace(/\/+$/, "")}/${activeHref}`;
+                            navigator.clipboard?.writeText(fullUrl).catch(() => {});
+                            onNotify(L(`Copied ${activeHref}`, `تم نسخ ${activeHref}`, lang));
+                          }}
+                          className="px-2.5 py-1 rounded border border-[var(--hub-border)] text-[11px] font-mono inline-flex items-center gap-1 hover:border-[var(--hub-secondary)] cursor-pointer shrink-0"
+                        >
+                          <Copy className="w-3 h-3" />
+                          <span>{L("Copy", "نسخ", lang)}</span>
+                        </button>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {rec.versions.map((ver) => {
+                          const isCurrent = ver.versionTag === rec.activeVersion;
+                          return (
+                            <span
+                              key={ver.versionTag}
+                              className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-mono ${
+                                isCurrent
+                                  ? "border-[var(--hub-secondary)] bg-[var(--hub-secondary)]/10 text-[var(--hub-secondary)] font-semibold"
+                                  : "border-[var(--hub-border)] text-[var(--hub-text-muted)]"
+                              }`}
+                            >
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const updated = setActiveShortUrlVersion(rec.targetKey, ver.versionTag);
+                                  if (updated) {
+                                    setShortUrlRecords(listAllShortUrlRecords(data));
+                                    onAudit("Switched Short URL Version", `${rec.targetKey} -> ${ver.versionTag}`);
+                                    onNotify(
+                                      L(
+                                        `Active link switched to ${ver.versionTag} (#(id?${ver.code})).`,
+                                        `تم التبديل إلى الإصدار ${ver.versionTag} (#(id?${ver.code})).`,
+                                        lang
+                                      )
+                                    );
+                                  }
+                                }}
+                                className="cursor-pointer hover:underline"
+                                title={L("Activate this version", "تفعيل هذا الإصدار", lang)}
+                              >
+                                {ver.versionTag}: id?{ver.code}
+                              </button>
+                              {ver.versionTag !== "v1" && (
+                                <button
+                                  type="button"
+                                  aria-label={`Remove ${ver.versionTag}`}
+                                  onClick={() => {
+                                    const updated = deleteShortUrlVersion(rec.targetKey, ver.versionTag);
+                                    if (updated) {
+                                      setShortUrlRecords(listAllShortUrlRecords(data));
+                                    }
+                                  }}
+                                  className="text-red-500 hover:text-red-600 cursor-pointer ms-0.5"
+                                >
+                                  ×
+                                </button>
+                              )}
+                            </span>
+                          );
+                        })}
+
+                        <div className="inline-flex items-center gap-1 ms-auto">
+                          <input
+                            type="text"
+                            dir="ltr"
+                            value={draftCode}
+                            onChange={(e) =>
+                              setShortAliasDrafts((prev) => ({
+                                ...prev,
+                                [rec.targetKey]: e.target.value,
+                              }))
+                            }
+                            placeholder={L("custom alias...", "كود مختصر...", lang)}
+                            className="w-28 px-2 py-0.5 rounded border border-[var(--hub-border)] bg-[var(--hub-subtle)] text-[11px] font-mono"
+                          />
+                          <button
+                            type="button"
+                            data-testid={`add-short-version-${rec.canonicalCode}`}
+                            onClick={() => {
+                              const updated = createShortUrlVersion({
+                                targetKey: rec.targetKey,
+                                customCode: draftCode.trim() || undefined,
+                                activate: true,
+                              });
+                              if (!updated) {
+                                onNotify(
+                                  L(
+                                    "Short code already in use by another entity.",
+                                    "هذا الكود المختصر مستخدم بالفعل لعنصر آخر.",
+                                    lang
+                                  )
+                                );
+                                return;
+                              }
+                              setShortAliasDrafts((prev) => ({ ...prev, [rec.targetKey]: "" }));
+                              setShortUrlRecords(listAllShortUrlRecords(data));
+                              const newest = updated.versions[updated.versions.length - 1];
+                              onAudit("Created Short URL Version", `${rec.targetKey} -> ${newest.code}`);
+                              onNotify(
+                                L(
+                                  `Added & activated ${newest.versionTag}: #(id?${newest.code})`,
+                                  `تم إنشاء وتفعيل ${newest.versionTag}: #(id?${newest.code})`,
+                                  lang
+                                )
+                              );
+                            }}
+                            className="px-2 py-0.5 rounded bg-[var(--hub-primary)] text-[var(--hub-bg)] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <Plus className="w-3 h-3" />
+                            <span>{L("New Version", "إصدار جديد", lang)}</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
 

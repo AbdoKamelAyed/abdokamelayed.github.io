@@ -93,6 +93,7 @@ import {
   generateRobotsTxt,
   generateSitemapXml,
   inferFaviconMimeType,
+  resolveArticleBestImageCandidate,
 } from "./seoEngine";
 import {
   analyzeTitleStrength,
@@ -202,12 +203,26 @@ import {
 } from "./githubHeatmap";
 import {
   createEmptyVisitStore,
+  detectVisitorBrowser,
   exportVisitsCsv,
+  extractTrafficSource,
   getAdminVisitAnalytics,
   getArticleViewCount,
   getPublicVisitInsights,
+  mergeVisitEventsIntoStore,
   recordVisitEvent,
 } from "./visitInsights";
+import {
+  buildSectionRouteHref,
+  buildShortIdHref,
+  CANONICAL_SECTION_SHORT_IDS,
+  createShortUrlVersion,
+  deleteShortUrlVersion,
+  deterministicShortId,
+  resolveShortUrlToken,
+  setActiveShortUrlVersion,
+  syncShortUrlDatasets,
+} from "./shortUrlEngine";
 import {
   buildSocialShareLinks,
   resolveAbsoluteShareUrl,
@@ -814,11 +829,11 @@ test("buildSearchIndex and searchDocuments rank title hits first and support mul
   // Category filtering works for knowledge & issues
   const knowHits = searchDocuments(index, "simplicity", "knowledge");
   assert.equal(knowHits.length, 1);
-  assert.equal(knowHits[0].route, "#/knowledge");
+  assert.equal(knowHits[0].route.startsWith("#(id?"), true);
 
   const issueHits = searchDocuments(index, "november", "issue");
   assert.equal(issueHits.length, 1);
-  assert.equal(issueHits[0].route, "#/journal/issues/edition-01");
+  assert.equal(issueHits[0].route.startsWith("#(id?"), true);
 });
 
 test("buildBreadcrumbs builds dynamic bilingual hierarchy trails for sections, projects, articles, and journal issues", () => {
@@ -852,36 +867,51 @@ test("buildBreadcrumbs builds dynamic bilingual hierarchy trails for sections, p
 
   // Top-level section
   assert.deepEqual(buildBreadcrumbs({ section: "projects" }, hub, "en"), [
-    { id: "home", label: "Home", href: "#/", current: false },
-    { id: "projects", label: "Projects", href: "#/projects", current: true },
+    { id: "home", label: "Home", href: "#(id?1000)", current: false },
+    { id: "projects", label: "Projects", href: "#(id?1004)", current: true },
   ]);
 
   // Project detail resolves localized title
   assert.deepEqual(buildBreadcrumbs({ section: "projects", param: "abdo-hub" }, hub, "en"), [
-    { id: "home", label: "Home", href: "#/", current: false },
-    { id: "projects", label: "Projects", href: "#/projects", current: false },
-    { id: "project-abdo-hub", label: "ABDO Hub", href: "#/projects/abdo-hub", current: true },
+    { id: "home", label: "Home", href: "#(id?1000)", current: false },
+    { id: "projects", label: "Projects", href: "#(id?1004)", current: false },
+    {
+      id: "project-abdo-hub",
+      label: "ABDO Hub",
+      href: buildShortIdHref(deterministicShortId("project:p1")),
+      current: true,
+    },
   ]);
 
   // Article detail
   assert.deepEqual(buildBreadcrumbs({ section: "journal", param: "zero-backend-pages" }, hub, "en"), [
-    { id: "home", label: "Home", href: "#/", current: false },
-    { id: "journal", label: "Journal", href: "#/journal", current: false },
-    { id: "article-zero-backend-pages", label: "Zero-Backend Architecture", href: "#/journal/zero-backend-pages", current: true },
+    { id: "home", label: "Home", href: "#(id?1000)", current: false },
+    { id: "journal", label: "Journal", href: "#(id?1005)", current: false },
+    {
+      id: "article-zero-backend-pages",
+      label: "Zero-Backend Architecture",
+      href: buildShortIdHref(deterministicShortId("article:a1")),
+      current: true,
+    },
   ]);
 
   // Journal Issues index & nested Issue Edition in Arabic (RTL)
   assert.deepEqual(buildBreadcrumbs({ section: "journal", param: "issues" }, hub, "ar"), [
-    { id: "home", label: "الرئيسية", href: "#/", current: false },
-    { id: "journal", label: "المدونة", href: "#/journal", current: false },
-    { id: "journal-issues", label: "الأعداد والإصدارات", href: "#/journal/issues", current: true },
+    { id: "home", label: "الرئيسية", href: "#(id?1000)", current: false },
+    { id: "journal", label: "المدونة", href: "#(id?1005)", current: false },
+    { id: "journal-issues", label: "الأعداد والإصدارات", href: "#(id?1010)", current: true },
   ]);
 
   assert.deepEqual(buildBreadcrumbs({ section: "journal", param: "issues", subParam: "week-48" }, hub, "ar"), [
-    { id: "home", label: "الرئيسية", href: "#/", current: false },
-    { id: "journal", label: "المدونة", href: "#/journal", current: false },
-    { id: "journal-issues", label: "الأعداد والإصدارات", href: "#/journal/issues", current: false },
-    { id: "issue-week-48", label: "ED. 03 — نشرة الأنظمة", href: "#/journal/issues/week-48", current: true },
+    { id: "home", label: "الرئيسية", href: "#(id?1000)", current: false },
+    { id: "journal", label: "المدونة", href: "#(id?1005)", current: false },
+    { id: "journal-issues", label: "الأعداد والإصدارات", href: "#(id?1010)", current: false },
+    {
+      id: "issue-week-48",
+      label: "ED. 03 — نشرة الأنظمة",
+      href: buildShortIdHref(deterministicShortId("issue:i1")),
+      current: true,
+    },
   ]);
 
   // Unknown or malformed encoded param falls back cleanly without throwing
@@ -1152,7 +1182,7 @@ test("GitHub dataset path mapping, splitRepoPath, and UTF-8 base64 round-trip cl
 });
 
 test("Central router parses public, nested, admin workspace, and not-found routes cleanly", () => {
-  assert.deepEqual(parseAppRoute(""), { kind: "home", path: "#/" });
+  assert.deepEqual(parseAppRoute(""), { kind: "home", path: "#(id?1000)" });
   assert.deepEqual(parseAppRoute("#/projects/abdo%20hub"), {
     kind: "project-detail",
     slugOrId: "abdo hub",
@@ -1746,8 +1776,8 @@ test("buildWorkingNowItems prioritizes custom focus items, active projects, curr
   assert.equal(items.some((i) => i.title === "astro-notes" && i.kind === "repository"), true);
   assert.equal(buildWorkingNowItems(sample, "en", 2).length, 2);
 
-  assert.deepEqual(parseAppRoute("#/now"), { kind: "now", path: "#/now" });
-  assert.equal(toLegacyRoute({ kind: "now", path: "#/now" }).section, "now");
+  assert.deepEqual(parseAppRoute("#/now"), { kind: "now", path: "#(id?1002)" });
+  assert.equal(toLegacyRoute({ kind: "now", path: "#(id?1002)" }).section, "now");
 });
 
 test("applyArticleFontScale scopes typography CSS variable without mutating root html fontSize", () => {
@@ -1868,13 +1898,13 @@ test("seoEngine generates sitemap with #/now and injects absolute og:image & twi
     } as unknown as HubDatasets;
 
     const xml = generateSitemapXml(sample);
-    assert.equal(xml.includes("https://abdokamelayed.github.io/#/now"), true);
+    assert.equal(xml.includes("https://abdokamelayed.github.io/#(id?1002)"), true);
 
     applyPageSeoMetadata(sample, { section: "now", param: null, subParam: null }, "en");
     assert.equal(metas.get("og:image"), "https://abdokamelayed.github.io/og-cover.jpg");
     assert.equal(metas.get("twitter:image"), "https://abdokamelayed.github.io/og-cover.jpg");
-    assert.equal(metas.get("og:url"), "https://abdokamelayed.github.io/#/now");
-    assert.equal(links.get("canonical"), "https://abdokamelayed.github.io/#/now");
+    assert.equal(metas.get("og:url"), "https://abdokamelayed.github.io/#(id?1002)");
+    assert.equal(links.get("canonical"), "https://abdokamelayed.github.io/#(id?1002)");
     const finalLd = String(scriptElRef ? (scriptElRef as { textContent?: string }).textContent || "" : "");
     assert.equal(finalLd.includes("https://abdokamelayed.github.io/og-cover.jpg"), true);
   } finally {
@@ -3295,7 +3325,7 @@ test("seoDataset & Agentic SEO engine: evaluates titles, suggests meta/keywords,
 
   const llms = generateLlmsTxt(mockData, "en");
   assert.ok(llms.includes("llms-full.txt"));
-  assert.ok(llms.includes("#/privacy"));
+  assert.ok(llms.includes("#(id?1007)"));
   assert.ok(llms.includes("OAI-SearchBot"));
 
   const llmsFull = generateLlmsFullTxt(mockData, "en");
@@ -3308,8 +3338,8 @@ test("seoDataset & Agentic SEO engine: evaluates titles, suggests meta/keywords,
   assert.ok(robots.includes("User-agent: PerplexityBot"));
 
   const sitemap = generateSitemapXml(mockData);
-  assert.ok(sitemap.includes("#/privacy"));
-  assert.ok(sitemap.includes("#/work"));
+  assert.ok(sitemap.includes("#(id?1007)"));
+  assert.ok(sitemap.includes("#(id?1008)"));
 
   const ld = buildStructuredDataJsonLd(mockData, { section: "privacy" }, "en") as {
     "@graph": Array<Record<string, unknown>>;
@@ -3444,6 +3474,342 @@ test("GitHub Releases publisher: generates markdown changelog, validates inputs,
   assert.equal(created.tagName, "v2.4.0");
   assert.equal(created.authorLogin, "AbdoKamelAyed");
 });
+
+test("Cross-browser & external-site visit tracking detects browsers, preserves external referrers, and merges Firefox/Chrome events without dropping concurrent sessions", () => {
+  assert.equal(
+    detectVisitorBrowser("Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:132.0) Gecko/20100101 Firefox/132.0"),
+    "Firefox"
+  );
+  assert.equal(
+    detectVisitorBrowser("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36"),
+    "Chrome"
+  );
+  assert.equal(
+    detectVisitorBrowser("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0"),
+    "Edge"
+  );
+  assert.equal(
+    detectVisitorBrowser("Mozilla/5.0 (Macintosh; Intel Mac OS X 14_6) AppleWebKit/605.1.15 Version/17.6 Safari/605.1.15"),
+    "Safari"
+  );
+
+  const fromRefUrl = extractTrafficSource({
+    referrer: "",
+    currentHost: "abdokamelayed.github.io",
+    pageUrl: "https://abdokamelayed.github.io/?ref=reddit.com#(id?17899)",
+  });
+  assert.equal(fromRefUrl.referrerHost, "reddit.com");
+
+  const fromHashParam = extractTrafficSource({
+    referrer: "",
+    currentHost: "abdokamelayed.github.io",
+    pageUrl: "https://abdokamelayed.github.io/#(id?17899)?utm_source=linkedin.com",
+  });
+  assert.equal(fromHashParam.referrerHost, "linkedin.com");
+
+  const fromDocRef = extractTrafficSource({
+    referrer: "https://news.ycombinator.com/item?id=1234",
+    currentHost: "abdokamelayed.github.io",
+    pageUrl: "https://abdokamelayed.github.io/#(id?17899)",
+  });
+  assert.equal(fromDocRef.referrerHost, "news.ycombinator.com");
+
+  // Simultaneous Chrome and Firefox visits within <2s must BOTH be recorded because sessionId differs
+  let chromeStore = createEmptyVisitStore();
+  chromeStore = recordVisitEvent(chromeStore, {
+    id: "ev-chrome-1",
+    path: "#(id?17899)",
+    section: "article-detail",
+    targetId: "17899",
+    title: "Architecture Article",
+    timestamp: "2026-12-01T10:00:00.000Z",
+    browser: "Chrome",
+    device: "desktop",
+    referrerHost: "github.com",
+    sessionId: "sess-chrome",
+  });
+
+  // Same-session double mount within 2s is ignored
+  const afterDup = recordVisitEvent(chromeStore, {
+    id: "ev-chrome-dup",
+    path: "#(id?17899)",
+    section: "article-detail",
+    targetId: "17899",
+    title: "Architecture Article",
+    timestamp: "2026-12-01T10:00:00.900Z",
+    browser: "Chrome",
+    device: "desktop",
+    referrerHost: "github.com",
+    sessionId: "sess-chrome",
+  });
+  assert.equal(afterDup.totalVisits, 1);
+
+  // Merge an external Firefox visit event recorded at the exact same second
+  const merged = mergeVisitEventsIntoStore(afterDup, [
+    {
+      id: "ev-firefox-1",
+      path: "#(id?17899)",
+      section: "article-detail",
+      targetId: "17899",
+      title: "Architecture Article",
+      timestamp: "2026-12-01T10:00:00.500Z",
+      dateKey: "2026-12-01",
+      browser: "Firefox",
+      device: "desktop",
+      referrerHost: "reddit.com",
+      lang: "en",
+      sessionId: "sess-firefox",
+    },
+  ]);
+
+  assert.equal(merged.totalVisits, 2);
+  assert.equal(merged.browserCounts.Chrome, 1);
+  assert.equal(merged.browserCounts.Firefox, 1);
+  assert.equal(merged.referrerCounts["reddit.com"], 1);
+  assert.equal(getArticleViewCount(merged, "art-architecture-digital-hub", "a1", "17899"), 2);
+
+  // Idempotent re-merge must not double count
+  const remerged = mergeVisitEventsIntoStore(merged, merged.recentEvents);
+  assert.equal(remerged.totalVisits, 2);
+});
+
+test("Article og:image uses article cover or embedded image (never default /og-cover.jpg or idb://) and strips static 1200x630 dims", () => {
+  const embeddedArt = {
+    coverImage: "idb://asset-local-only",
+    content: {
+      en: "Intro paragraph\n\n[[embed:asset-img-1]]\n\nRest of guide.",
+      ar: "",
+    },
+  };
+  const assets = [
+    {
+      id: "asset-img-1",
+      title: { en: "Diagram", ar: "مخطط" },
+      mediaType: "image",
+      url: "/assets/article-diagram.png",
+      createdAt: "2026-12-01",
+    },
+  ] as unknown as MediaAssetRecord[];
+  assert.equal(
+    resolveArticleBestImageCandidate(embeddedArt, assets, "/og-cover.jpg"),
+    "/assets/article-diagram.png"
+  );
+
+  const mdArt = {
+    coverImage: "",
+    content: {
+      en: "Overview ![Architecture](https://cdn.example.com/arch-hero.webp \"Hero\") text",
+      ar: "",
+    },
+  };
+  assert.equal(
+    resolveArticleBestImageCandidate(mdArt, [], "/og-cover.jpg"),
+    "https://cdn.example.com/arch-hero.webp"
+  );
+
+  // idb:// passed into resolveLinkPreviewImage must fall back cleanly instead of https://domain/idb://...
+  const safePreview = resolveLinkPreviewImage("idb://stale", "/assets/cover.png", "https://abdokamelayed.github.io");
+  assert.equal(safePreview.absoluteUrl, "https://abdokamelayed.github.io/assets/cover.png");
+
+  // Full applyPageSeoMetadata check on article #(id?17899)
+  const metas = new Map<string, string>();
+  const removed = new Set<string>();
+  const origDoc = (globalThis as Record<string, unknown>).document;
+
+  const makeMeta = (key: string, val: string) => {
+    metas.set(key, val);
+    return {
+      attributes: { property: key, content: val } as Record<string, string>,
+      setAttribute(k: string, v: string) {
+        this.attributes[k] = v;
+        if (k === "content") metas.set(this.attributes.name || this.attributes.property, v);
+      },
+      remove() {
+        removed.add(key);
+        metas.delete(key);
+      },
+    };
+  };
+
+  const widthEl = makeMeta("og:image:width", "1200");
+  const heightEl = makeMeta("og:image:height", "630");
+  const headNodes: unknown[] = [];
+
+  (globalThis as Record<string, unknown>).document = {
+    title: "",
+    head: { appendChild: (n: unknown) => headNodes.push(n) },
+    querySelector: (selector: string) => {
+      if (selector === 'meta[property="og:image:width"]') return widthEl;
+      if (selector === 'meta[property="og:image:height"]') return heightEl;
+      return null;
+    },
+    getElementById: () => null,
+    createElement: (tag: string) => ({
+      tagName: tag,
+      attributes: {} as Record<string, string>,
+      textContent: "",
+      setAttribute(k: string, v: string) {
+        this.attributes[k] = v;
+        if (tag === "meta" && k === "content") {
+          metas.set(this.attributes.name || this.attributes.property, v);
+        }
+      },
+      remove() {},
+    }),
+  };
+
+  try {
+    const sample = {
+      website: {
+        siteName: "ABDO Hub",
+        domain: "https://abdokamelayed.github.io",
+        ogImage: "/og-cover.jpg",
+        seoDescription: { en: "Hub description", ar: "وصف" },
+        seoKeywords: ["software"],
+        updatedAt: "2026-12-01",
+      },
+      profileSettings: {
+        fullName: { en: "Abdo Kamel", ar: "عبدو" },
+        avatarUrl: "/avatar.jpg",
+        shortBio: { en: "Engineer", ar: "مهندس" },
+        contact: { github: "", linkedin: "" },
+      },
+      articles: [
+        {
+          id: "art-architecture-digital-hub",
+          slug: "architecture-of-static-first-personal-digital-hub",
+          shortId: "17899",
+          title: { en: "Architecture of a Personal Digital Hub", ar: "معمارية المنصة" },
+          subtitle: { en: "Zero-backend publishing architecture.", ar: "معمارية النشر" },
+          content: { en: "Deep dive guide.", ar: "دليل" },
+          coverImage: "/assets/article-17899-cover.jpg",
+          publishedAt: "2026-12-01",
+          updatedAt: "2026-12-01",
+          categories: ["architecture"],
+          tags: ["static"],
+          readingTimeMinutes: 5,
+          featured: true,
+          status: "published",
+          source: "manual",
+        },
+      ],
+      projects: [],
+      issues: [],
+      knowledge: [],
+      mediaAssets: [],
+    } as unknown as HubDatasets;
+
+    applyPageSeoMetadata(sample, { section: "journal", param: "17899" }, "en");
+    assert.equal(
+      metas.get("og:image"),
+      "https://abdokamelayed.github.io/assets/article-17899-cover.jpg"
+    );
+    assert.equal(
+      metas.get("twitter:image"),
+      "https://abdokamelayed.github.io/assets/article-17899-cover.jpg"
+    );
+    assert.equal(metas.get("og:url"), "https://abdokamelayed.github.io/#(id?17899)");
+    assert.equal(removed.has("og:image:width"), true);
+    assert.equal(removed.has("og:image:height"), true);
+  } finally {
+    (globalThis as Record<string, unknown>).document = origDoc;
+  }
+});
+
+test("Site-wide #(id?<shortId>) routing and Short URL Version Engine resolve ?id=17899, #(id?17899), and versioned short aliases", () => {
+  const sampleData = {
+    articles: [
+      {
+        id: "art-1",
+        slug: "architecture-guide",
+        shortId: "17899",
+        title: { en: "Architecture Guide", ar: "دليل" },
+      },
+    ],
+    projects: [
+      {
+        id: "proj-1",
+        slug: "hub-core",
+        shortId: "20001",
+        name: { en: "Hub Core", ar: "النواة" },
+      },
+    ],
+    issues: [],
+    knowledge: [],
+  } as unknown as Partial<HubDatasets>;
+
+  const records = syncShortUrlDatasets(sampleData);
+  const articleRec = records.find((r) => r.entityId === "art-1");
+  assert.ok(articleRec);
+  assert.equal(articleRec.canonicalCode, "17899");
+  assert.ok(articleRec.versions.some((v) => v.versionTag === "v2"));
+
+  // Create custom v3 ultra-short alias and switch active version
+  const updated = createShortUrlVersion({
+    targetKey: articleRec.targetKey,
+    customCode: "arch1",
+    activate: true,
+  });
+  assert.ok(updated);
+  assert.equal(updated.activeVersion, "v3");
+  assert.equal(resolveShortUrlToken("arch1", sampleData)?.shortId, "17899");
+  assert.equal(resolveShortUrlToken("?id=17899", sampleData)?.entityId, "art-1");
+
+  // Duplicate code across different entity is rejected
+  const sectionRec = records.find((r) => r.entityId === "projects");
+  assert.ok(sectionRec);
+  assert.equal(
+    createShortUrlVersion({ targetKey: sectionRec.targetKey, customCode: "arch1" }),
+    null
+  );
+
+  // Switch active version back to v1 and remove v3
+  const backV1 = setActiveShortUrlVersion(articleRec.targetKey, "v1");
+  assert.equal(backV1?.activeVersion, "v1");
+  const afterDel = deleteShortUrlVersion(articleRec.targetKey, "v3");
+  assert.equal(afterDel?.versions.some((v) => v.versionTag === "v3"), false);
+
+  // Router formats: #(id?17899), id?17899, ?id=17899, #(id?1004)
+  assert.equal(CANONICAL_SECTION_SHORT_IDS.projects, "1004");
+  assert.equal(buildSectionRouteHref("projects"), "#(id?1004)");
+  assert.equal(resolveAbsoluteShareUrl("https://abdokamelayed.github.io/", "#(id?17899)"), "https://abdokamelayed.github.io/#(id?17899)");
+
+  assert.deepEqual(parseAppRoute("#(id?1004)"), { kind: "projects", path: "#(id?1004)" });
+  const rShort = parseAppRoute("#(id?17899)", "");
+  assert.deepEqual(rShort, { kind: "article-detail", slugOrId: "17899", path: "#(id?17899)" });
+
+  const rQuery = parseAppRoute("", "?id=17899");
+  assert.deepEqual(rQuery, { kind: "article-detail", slugOrId: "17899", path: "#(id?17899)" });
+
+  const rBare = parseAppRoute("#id?20001", "");
+  assert.deepEqual(rBare, { kind: "project-detail", slugOrId: "20001", path: "#(id?20001)" });
+});
+
+test("GitHub Pages sub-repository isolation: NavigationRoute allowlist never intercepts /<repo>/ paths", () => {
+  const allowlist = [
+    /^\/(?:\?.*)?$/,
+    /^\/index\.html(?:\?.*)?$/,
+    /^\/id(?:\?.*)?$/,
+  ];
+  const matchesFallback = (pathnameAndSearch: string) =>
+    allowlist.some((re) => re.test(pathnameAndSearch));
+
+  // Main hub root URLs MUST match
+  assert.equal(matchesFallback("/"), true);
+  assert.equal(matchesFallback("/?id=17899"), true);
+  assert.equal(matchesFallback("/?utm_source=github.com"), true);
+  assert.equal(matchesFallback("/index.html"), true);
+  assert.equal(matchesFallback("/id?17899"), true);
+
+  // Deployed sub-repos under abdokamelayed.github.io/<repo>/ MUST NEVER match
+  assert.equal(matchesFallback("/Textfzication/"), false);
+  assert.equal(matchesFallback("/Textfzication"), false);
+  assert.equal(matchesFallback("/abdo/"), false);
+  assert.equal(matchesFallback("/Site/index.html"), false);
+  assert.equal(matchesFallback("/sensor-dashboard/subpage?v=2"), false);
+});
+
+
 
 
 

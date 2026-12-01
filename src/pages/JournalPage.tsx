@@ -8,6 +8,7 @@ import { buildIssuePdfInput, generatePdfBytes, triggerPdfDownload } from "../uti
 import { ArticleCard } from "../components/Cards";
 import { ReadingProgressBar } from "../components/ReadingProgressBar";
 import { getExistingPageConfig } from "../utils/pageBuilder";
+import { getCanonicalShortHrefForArticle, getCanonicalShortHrefForIssue } from "../utils/shortUrlEngine";
 import { ExistingPageBlocksSection } from "./PublicCustomPageView";
 
 export const JournalPage: React.FC<{
@@ -204,7 +205,7 @@ export const JournalPage: React.FC<{
               const stats = calculateIssueStats(arts, lang);
               const cover =
                 safeMediaUrl(issue.coverImage) || "/src/assets/images/journal_issue_cover_1795606693391.jpg";
-              const href = `#/journal/issues/${encodeURIComponent(issue.slug || issue.id)}`;
+              const href = getCanonicalShortHrefForIssue(issue);
 
               return (
                 <article
@@ -321,7 +322,7 @@ export const JournalPage: React.FC<{
               <ul className="divide-y divide-[var(--hub-border)]">
                 {group.items.map((art) => (
                   <li key={art.id} className="py-3 flex flex-wrap items-baseline justify-between gap-3">
-                    <a href={`#/journal/${encodeURIComponent(art.slug || art.id)}`} className="font-semibold hover:underline">
+                    <a href={getCanonicalShortHrefForArticle(art)} className="font-semibold hover:underline">
                       {loc(art.title, lang)}
                     </a>
                     <span className="text-xs font-mono tabular-nums text-[var(--hub-text-muted)]">

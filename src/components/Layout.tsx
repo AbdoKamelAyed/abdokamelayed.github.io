@@ -19,6 +19,7 @@ import {
 import type { HubDatasets, Lang } from "../types/hub";
 import type { HubRouteSection } from "../utils/breadcrumbs";
 import { PUBLIC_ROUTE_DEFS } from "../utils/router";
+import { buildSectionRouteHref } from "../utils/shortUrlEngine";
 import { L, t } from "../utils/i18n";
 import { BreadcrumbNav } from "./BreadcrumbNav";
 import { GlobalSearchModal } from "./GlobalSearchModal";
@@ -117,7 +118,7 @@ export const Layout: React.FC<LayoutProps> = ({
       <header className="sticky top-0 z-40 border-b border-[var(--hub-border)] hub-surface">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3 sm:gap-5">
           <a
-            href="#/"
+            href={buildSectionRouteHref("home")}
             className="font-display text-lg font-bold tracking-tight whitespace-nowrap shrink-0 text-[var(--hub-text)]"
           >
             {data.website.shortTitle || "ABDO"}
@@ -260,7 +261,7 @@ export const Layout: React.FC<LayoutProps> = ({
                 );
               })}
               <a
-                href="#/now"
+                href={buildSectionRouteHref("now")}
                 onClick={() => setMobileOpen(false)}
                 className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
                   section === "now"
@@ -272,7 +273,7 @@ export const Layout: React.FC<LayoutProps> = ({
                 <span>{t("nav.now", lang)}</span>
               </a>
               <a
-                href="#/privacy"
+                href={buildSectionRouteHref("privacy")}
                 onClick={() => setMobileOpen(false)}
                 className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
                   section === "privacy"
@@ -314,12 +315,12 @@ export const Layout: React.FC<LayoutProps> = ({
             <a href="https://github.com/AbdoKamelAyed" target="_blank" rel="noopener noreferrer" className="hover:text-[var(--hub-text)]">
               GitHub
             </a>
-            <a href="#/now" className="hover:text-[var(--hub-text)]">{t("nav.now", lang)}</a>
-            <a href="#/projects" className="hover:text-[var(--hub-text)]">{t("nav.projects", lang)}</a>
-            <a href="#/journal" className="hover:text-[var(--hub-text)]">{t("nav.journal", lang)}</a>
-            <a href="#/about" className="hover:text-[var(--hub-text)]">{t("nav.about", lang)}</a>
-            <a href="#/contact" className="hover:text-[var(--hub-text)]">{t("nav.contact", lang)}</a>
-            <a href="#/privacy" className="hover:text-[var(--hub-text)]">{t("nav.privacy", lang)}</a>
+            <a href={buildSectionRouteHref("now")} className="hover:text-[var(--hub-text)]">{t("nav.now", lang)}</a>
+            <a href={buildSectionRouteHref("projects")} className="hover:text-[var(--hub-text)]">{t("nav.projects", lang)}</a>
+            <a href={buildSectionRouteHref("journal")} className="hover:text-[var(--hub-text)]">{t("nav.journal", lang)}</a>
+            <a href={buildSectionRouteHref("about")} className="hover:text-[var(--hub-text)]">{t("nav.about", lang)}</a>
+            <a href={buildSectionRouteHref("contact")} className="hover:text-[var(--hub-text)]">{t("nav.contact", lang)}</a>
+            <a href={buildSectionRouteHref("privacy")} className="hover:text-[var(--hub-text)]">{t("nav.privacy", lang)}</a>
           </div>
         </div>
       </footer>

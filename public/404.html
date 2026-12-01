@@ -3,16 +3,141 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Redirecting — ABDO</title>
+    <title>Page Not Found — ABDO</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, sans-serif;
+        background: #f8fafc;
+        color: #0f172a;
+        display: flex;
+        min-height: 100vh;
+        align-items: center;
+        justify-content: center;
+        padding: 1.5rem;
+      }
+      .card {
+        max-width: 34rem;
+        width: 100%;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 1rem;
+        padding: 1.75rem;
+        box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+      }
+      h1 {
+        margin: 0 0 0.5rem;
+        font-size: 1.25rem;
+      }
+      p {
+        margin: 0 0 1rem;
+        font-size: 0.92rem;
+        line-height: 1.6;
+        color: #475569;
+      }
+      code {
+        background: #f1f5f9;
+        padding: 0.15rem 0.4rem;
+        border-radius: 0.35rem;
+        font-size: 0.85em;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.65rem;
+      }
+      a.btn {
+        display: inline-block;
+        padding: 0.55rem 0.95rem;
+        border-radius: 0.55rem;
+        font-size: 0.85rem;
+        font-weight: 600;
+        text-decoration: none;
+        border: 1px solid #cbd5e1;
+        color: #0f172a;
+        background: #fff;
+      }
+      a.btn.primary {
+        background: #0f172a;
+        color: #fff;
+        border-color: #0f172a;
+      }
+    </style>
     <script>
       (function () {
         var path = window.location.pathname.replace(/^\/+|\/+$/g, "");
-        var target = path ? "/#/" + path : "/";
-        window.location.replace(target);
+        var search = window.location.search || "";
+        var searchParams = new URLSearchParams(search);
+        var qId = searchParams.get("id");
+        if (qId) {
+          window.location.replace("/#(id?" + encodeURIComponent(qId) + ")");
+          return;
+        }
+        if (/^id$/i.test(path) && search.length > 1) {
+          var rawToken = search.slice(1).split("&")[0].replace(/^id=/i, "");
+          window.location.replace("/#(id?" + encodeURIComponent(decodeURIComponent(rawToken)) + ")");
+          return;
+        }
+        if (/^id\/([^/]+)$/i.test(path)) {
+          var seg = path.replace(/^id\//i, "");
+          window.location.replace("/#(id?" + encodeURIComponent(decodeURIComponent(seg)) + ")");
+          return;
+        }
+        if (!path) {
+          window.location.replace("/#(id?1000)" + search);
+          return;
+        }
+        var firstSeg = path.split("/")[0].toLowerCase();
+        var hubRoutes = [
+          "home",
+          "projects",
+          "journal",
+          "now",
+          "work",
+          "github",
+          "knowledge",
+          "about",
+          "contact",
+          "privacy",
+          "privacy-policy",
+          "policy",
+          "admin",
+          "survey",
+          "surveys",
+          "form",
+          "forms",
+          "page",
+          "pages"
+        ];
+        if (hubRoutes.indexOf(firstSeg) !== -1) {
+          window.location.replace("/#/" + path + search);
+        }
       })();
     </script>
   </head>
   <body>
-    <p>Redirecting to <a href="/">ABDO — Personal Digital Hub</a>...</p>
+    <main class="card">
+      <h1>404 — GitHub Pages Path Not Found</h1>
+      <p>
+        The requested path <code id="missing-path"></code> did not resolve to a deployed repository page on GitHub Pages.
+        If you recently enabled GitHub Pages on a repository, verify its build/branch deployment status on GitHub and wait a minute for propagation.
+      </p>
+      <div class="actions">
+        <a id="repo-link" class="btn primary" href="https://github.com/AbdoKamelAyed" target="_blank" rel="noopener noreferrer">Open Repository on GitHub</a>
+        <a class="btn" href="/#(id?1000)">Go to ABDO Hub</a>
+      </div>
+    </main>
+    <script>
+      (function () {
+        var cleanPath = window.location.pathname.replace(/^\/+|\/+$/g, "");
+        var seg = cleanPath.split("/")[0];
+        var el = document.getElementById("missing-path");
+        if (el) el.textContent = "/" + cleanPath;
+        var repoLink = document.getElementById("repo-link");
+        if (repoLink && seg && /^[a-zA-Z0-9._-]+$/.test(seg)) {
+          repoLink.href = "https://github.com/AbdoKamelAyed/" + encodeURIComponent(seg);
+        }
+      })();
+    </script>
   </body>
 </html>

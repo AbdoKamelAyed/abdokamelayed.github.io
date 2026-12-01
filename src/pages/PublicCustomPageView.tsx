@@ -26,6 +26,7 @@ import {
   type PageBlockDivider,
 } from "../utils/pageBuilder";
 import { getSurveyFormByIdOrSlug, submitSurveyResponse, type SurveyFormField } from "../utils/surveyForms";
+import { buildSectionRouteHref } from "../utils/shortUrlEngine";
 import { ActionButton } from "../components/ActionButton";
 import {
   ChevronLeft,
@@ -84,7 +85,7 @@ export const PublicCustomPageView: React.FC<PublicCustomPageViewProps> = ({ page
           </p>
           <div className="pt-2">
             <a
-              href="#/"
+              href={buildSectionRouteHref("home")}
               className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-lg bg-[var(--hub-accent)] text-white hover:opacity-90"
             >
               {L("Return to Home", "العودة للرئيسية", lang)}
@@ -101,7 +102,7 @@ export const PublicCustomPageView: React.FC<PublicCustomPageViewProps> = ({ page
         {/* Top Bar with ID */}
         <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--hub-text-muted)] border-b border-[var(--hub-border)] pb-3">
           <a
-            href="#/"
+            href={buildSectionRouteHref("home")}
             className="inline-flex items-center gap-1 hover:text-[var(--hub-accent)] transition-colors whitespace-nowrap"
           >
             {lang === "ar" ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
@@ -731,7 +732,7 @@ export const RenderCustomPageBlock: React.FC<RenderCustomPageBlockProps> = ({ bl
                   </div>
                   {tier.ctaText && loc(tier.ctaText, lang) && (
                     <a
-                      href={isPreview ? undefined : safeUrl(tier.ctaHref) || tier.ctaHref || "#/contact"}
+                      href={isPreview ? undefined : safeUrl(tier.ctaHref) || tier.ctaHref || buildSectionRouteHref("contact")}
                       onClick={isPreview ? (e) => e.preventDefault() : undefined}
                       className={`w-full text-center px-4 py-2 rounded-lg text-xs font-semibold transition-opacity hover:opacity-90 ${
                         tier.highlighted
@@ -823,7 +824,7 @@ export const RenderCustomPageBlock: React.FC<RenderCustomPageBlockProps> = ({ bl
           </div>
           {c.actionText && loc(c.actionText, lang) && (
             <a
-              href={isPreview ? undefined : safeUrl(c.actionHref) || c.actionHref || "#/contact"}
+              href={isPreview ? undefined : safeUrl(c.actionHref) || c.actionHref || buildSectionRouteHref("contact")}
               onClick={isPreview ? (e) => e.preventDefault() : undefined}
               className="px-4 py-2 rounded-lg bg-[var(--hub-primary)] text-[var(--hub-bg)] text-xs font-semibold hover:opacity-90 shrink-0 whitespace-nowrap"
             >

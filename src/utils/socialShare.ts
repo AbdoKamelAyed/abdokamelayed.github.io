@@ -22,16 +22,37 @@ export function resolveAbsoluteShareUrl(domain: string | undefined, hashPath: st
   if (!cleanHash || cleanHash === "#" || cleanHash === "#/") {
     return `${cleanDomain}/`;
   }
+  if (cleanHash.startsWith("#(") || cleanHash.startsWith("#id?") || cleanHash.startsWith("#?")) {
+    return `${cleanDomain}/${cleanHash}`;
+  }
   const normalizedHash = cleanHash.startsWith("#")
     ? cleanHash
     : `#/${cleanHash.replace(/^\/+/, "")}`;
   return `${cleanDomain}/${normalizedHash}`;
 }
 
+function isPublicCrawleableImageUrl(val: string | null | undefined): string {
+  if (!val || typeof val !== "string") return "";
+  const trimmed = val.trim();
+  if (!trimmed || trimmed.startsWith("idb://")) return "";
+  if (/^data:image\//i.test(trimmed)) return trimmed;
+  if (trimmed.startsWith("/") || trimmed.startsWith("./")) return trimmed;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+      return parsed.href;
+    }
+  } catch {
+    return "";
+  }
+  return "";
+}
+
 /**
  * Resolves a local or remote asset URL to an absolute https:// URL suitable for
  * OpenGraph (`og:image`) and Twitter (`twitter:image`) preview cards, plus a local
- * browser-renderable preview URL.
+ * browser-renderable preview URL. Rejects browser-local `idb://` schemes so crawlers
+ * never receive broken URLs like `https://domain/idb://...`.
  */
 export function resolveLinkPreviewImage(
   candidate: string | null | undefined,
@@ -39,32 +60,38 @@ export function resolveLinkPreviewImage(
   baseDomain: string | undefined
 ): { absoluteUrl: string; displaySrc: string } {
   const cleanDomain = (baseDomain || "https://abdokamelayed.github.io").trim().replace(/\/+$/, "");
-  const picked =
-    safeMediaUrl(candidate) ||
-    safeMediaUrl(fallbackCandidate) ||
+
+  const cleanCandidate = isPublicCrawleableImageUrl(candidate);
+  const cleanFallback = isPublicCrawleableImageUrl(fallbackCandidate);
+
+  const displayPicked =
+    cleanCandidate ||
+    (safeMediaUrl(candidate).startsWith("data:image/") ? safeMediaUrl(candidate) : "") ||
+    cleanFallback ||
     DEFAULT_OG_COVER_PATH;
 
-  if (/^https?:\/\//i.test(picked)) {
-    return { absoluteUrl: picked, displaySrc: picked };
+  if (/^https?:\/\//i.test(displayPicked)) {
+    return { absoluteUrl: displayPicked, displaySrc: displayPicked };
   }
 
-  if (/^data:image\//i.test(picked)) {
-    const fb = safeUrl(fallbackCandidate);
+  if (/^data:image\//i.test(displayPicked)) {
+    const fb = safeUrl(cleanFallback || fallbackCandidate);
+    const fbPublic = isPublicCrawleableImageUrl(fb);
     const fallbackAbs =
-      fb && /^https?:\/\//i.test(fb)
-        ? fb
-        : `${cleanDomain}${fb && fb.startsWith("/") ? fb : DEFAULT_OG_COVER_PATH}`;
+      fbPublic && /^https?:\/\//i.test(fbPublic)
+        ? fbPublic
+        : `${cleanDomain}${fbPublic && fbPublic.startsWith("/") ? fbPublic : DEFAULT_OG_COVER_PATH}`;
     return {
       absoluteUrl: fallbackAbs,
-      displaySrc: picked,
+      displaySrc: displayPicked,
     };
   }
 
-  const normalizedRel = picked.startsWith("./")
-    ? `/${picked.slice(2)}`
-    : picked.startsWith("/")
-    ? picked
-    : `/${picked}`;
+  const normalizedRel = displayPicked.startsWith("./")
+    ? `/${displayPicked.slice(2)}`
+    : displayPicked.startsWith("/")
+    ? displayPicked
+    : `/${displayPicked}`;
 
   return {
     absoluteUrl: `${cleanDomain}${normalizedRel}`,

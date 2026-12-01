@@ -4,6 +4,7 @@ import type { HubDatasets, Lang } from "../types/hub";
 import { L, loc } from "../utils/i18n";
 import { getExistingPageConfig } from "../utils/pageBuilder";
 import { resetVisitStore } from "../utils/visitInsights";
+import { buildSectionRouteHref } from "../utils/shortUrlEngine";
 import { ExistingPageBlocksSection } from "./PublicCustomPageView";
 
 export const PrivacyPolicyPage: React.FC<{ data: HubDatasets; lang: Lang }> = ({ data, lang }) => {
@@ -205,7 +206,7 @@ export const PrivacyPolicyPage: React.FC<{ data: HubDatasets; lang: Lang }> = ({
               <span>{copiedEmail ? L("Copied", "تم النسخ", lang) : L("Copy Email", "نسخ البريد", lang)}</span>
             </button>
             <a
-              href="#/contact"
+              href={buildSectionRouteHref("contact")}
               className="px-3 py-2 rounded-lg border border-[var(--hub-border)] font-medium hover:border-[var(--hub-secondary)]"
             >
               {L("Contact Page →", "صفحة التواصل ←", lang)}

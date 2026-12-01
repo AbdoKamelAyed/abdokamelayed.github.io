@@ -3,6 +3,7 @@
   "items": [
     {
       "id": "art-test-1795701582007",
+      "shortId": "17901",
       "slug": "test",
       "type": "articles",
       "title": {
@@ -39,6 +40,7 @@
     },
     {
       "id": "art-architecture-digital-hub",
+      "shortId": "17899",
       "slug": "designing-a-zero-backend-github-intelligence-hub",
       "type": "development-logs",
       "title": {
@@ -86,6 +88,7 @@
     },
     {
       "id": "art-github-actions-telemetry-pipeline",
+      "shortId": "17902",
       "slug": "normalizing-github-rest-and-graphql-telemetry-in-ci",
       "type": "technical-notes",
       "title": {
@@ -126,6 +129,7 @@
     },
     {
       "id": "art-schema-validation-static-hubs",
+      "shortId": "17903",
       "slug": "strict-json-schema-validation-for-static-portfolios",
       "type": "development-logs",
       "title": {
@@ -163,6 +167,7 @@
     },
     {
       "id": "art-bilingual-rtl-engineering-systems",
+      "shortId": "17904",
       "slug": "designing-bilingual-ltr-rtl-developer-interfaces",
       "type": "articles",
       "title": {

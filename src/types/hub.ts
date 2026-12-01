@@ -24,6 +24,8 @@ export interface CategoryRecord {
 
 export interface ProjectRecord {
   id: string;
+  shortId?: string;
+  shortCode?: string;
   slug: string;
   name: LocalizedText;
   shortDescription: LocalizedText;
@@ -234,6 +236,8 @@ export interface ExperienceDataset {
 
 export interface ArticleRecord {
   id: string;
+  shortId?: string;
+  shortCode?: string;
   slug: string;
   type: string;
   title: LocalizedText;
@@ -283,6 +287,8 @@ export type JournalIssueSelectionMode = "manual" | "topic" | "period";
 
 export interface JournalIssueRecord {
   id: string;
+  shortId?: string;
+  shortCode?: string;
   slug: string;
   issueNumber: string;
   cadence: JournalIssueCadence;
@@ -304,6 +310,8 @@ export interface JournalIssueRecord {
 
 export interface KnowledgeEntry {
   id: string;
+  shortId?: string;
+  shortCode?: string;
   title: LocalizedText;
   category: string;
   entryType: "personal-note" | "verified-reference";

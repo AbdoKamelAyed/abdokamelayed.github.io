@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { Lang, LocalizedText } from "../../types/hub";
 import { L, loc } from "../../utils/i18n";
+import { buildSectionRouteHref } from "../../utils/shortUrlEngine";
 import {
   PAGE_TEMPLATES,
   applyBlockVisualStyle,
@@ -76,14 +77,14 @@ type StudioTarget =
   | { type: "custom"; id: string };
 
 const EXISTING_PAGE_META: { id: ExistingPageId; label: LocalizedText; route: string }[] = [
-  { id: "about", label: { en: "About & Bio", ar: "عن المهندس" }, route: "#/about" },
-  { id: "work", label: { en: "Work & Experience", ar: "الخبرات والأعمال" }, route: "#/work" },
-  { id: "now", label: { en: "Working Now", ar: "ما أعمل عليه الآن" }, route: "#/now" },
-  { id: "contact", label: { en: "Contact", ar: "التواصل" }, route: "#/contact" },
-  { id: "projects", label: { en: "Projects Index", ar: "المشاريع" }, route: "#/projects" },
-  { id: "journal", label: { en: "Journal Index", ar: "المدونة" }, route: "#/journal" },
-  { id: "knowledge", label: { en: "Knowledge Archive", ar: "المعرفة" }, route: "#/knowledge" },
-  { id: "privacy", label: { en: "Privacy Policy", ar: "سياسة الخصوصية" }, route: "#/privacy" },
+  { id: "about", label: { en: "About & Bio", ar: "عن المهندس" }, route: buildSectionRouteHref("about") },
+  { id: "work", label: { en: "Work & Experience", ar: "الخبرات والأعمال" }, route: buildSectionRouteHref("work") },
+  { id: "now", label: { en: "Working Now", ar: "ما أعمل عليه الآن" }, route: buildSectionRouteHref("now") },
+  { id: "contact", label: { en: "Contact", ar: "التواصل" }, route: buildSectionRouteHref("contact") },
+  { id: "projects", label: { en: "Projects Index", ar: "المشاريع" }, route: buildSectionRouteHref("projects") },
+  { id: "journal", label: { en: "Journal Index", ar: "المدونة" }, route: buildSectionRouteHref("journal") },
+  { id: "knowledge", label: { en: "Knowledge Archive", ar: "المعرفة" }, route: buildSectionRouteHref("knowledge") },
+  { id: "privacy", label: { en: "Privacy Policy", ar: "سياسة الخصوصية" }, route: buildSectionRouteHref("privacy") },
 ];
 
 const BLOCK_CATALOG: {
@@ -1507,7 +1508,7 @@ export const PageBuilderPanel: React.FC<PageBuilderPanelProps> = ({ lang, onAudi
                       <input
                         type="text"
                         dir="ltr"
-                        value={homeSettings.primaryCtaHref || "#/projects"}
+                        value={homeSettings.primaryCtaHref || buildSectionRouteHref("projects")}
                         onChange={(e) =>
                           setHomeSettings({ ...homeSettings, primaryCtaHref: e.target.value })
                         }

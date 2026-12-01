@@ -1,5 +1,6 @@
 import type { HubDatasets, Lang } from "../types/hub";
 import { L, loc } from "./i18n";
+import { buildSectionRouteHref, getCanonicalShortHrefForProject } from "./shortUrlEngine";
 
 export interface WorkingNowItem {
   id: string;
@@ -42,7 +43,7 @@ export function buildWorkingNowItems(
       summary: loc(custom.summary, lang),
       status: loc(custom.status, lang) || L("Active", "نشط الآن", lang),
       focusArea: loc(custom.focusArea, lang) || L("Current Focus", "تركيز حالي", lang),
-      href: custom.href || "#/now",
+      href: custom.href || buildSectionRouteHref("now"),
       updatedAt: custom.updatedAt || data.website.updatedAt,
       tags: custom.tags || [],
     });
@@ -64,7 +65,7 @@ export function buildWorkingNowItems(
       summary: loc(proj.shortDescription, lang),
       status: String(proj.status),
       focusArea: proj.category,
-      href: `#/projects/${encodeURIComponent(proj.slug || proj.id)}`,
+      href: getCanonicalShortHrefForProject(proj),
       updatedAt: proj.updatedAt,
       tags: proj.techStack.slice(0, 4),
     });
@@ -85,7 +86,7 @@ export function buildWorkingNowItems(
       summary: loc(role.summary, lang),
       status: role.period,
       focusArea: role.kind,
-      href: "#/work",
+      href: buildSectionRouteHref("work"),
       updatedAt: role.updatedAt,
       tags: role.skills.slice(0, 4),
     });
@@ -116,7 +117,7 @@ export function buildWorkingNowItems(
         ),
       status: L("Active Repo", "مستودع نشط", lang),
       focusArea: repo.primaryLanguage || "Software",
-      href: "#/github",
+      href: buildSectionRouteHref("github"),
       updatedAt: repo.pushedAt || repo.updatedAt,
       tags: repo.topics.length > 0 ? repo.topics.slice(0, 4) : [repo.primaryLanguage || "Code"],
     });

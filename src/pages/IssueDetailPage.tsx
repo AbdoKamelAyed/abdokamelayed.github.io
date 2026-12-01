@@ -6,6 +6,12 @@ import { formatDate, L, loc, t } from "../utils/i18n";
 import { calculateIssueStats, formatCadenceLabel, resolveIssueArticles } from "../utils/issues";
 import { buildIssuePdfInput, generatePdfBytes, triggerPdfDownload } from "../utils/pdfMaker";
 import type { FontScale } from "../utils/typography";
+import {
+  buildSectionRouteHref,
+  getCanonicalShortHrefForArticle,
+  getCanonicalShortHrefForIssue,
+  matchIssueByToken,
+} from "../utils/shortUrlEngine";
 import { ArticleFontSizeControls } from "../components/ArticleFontSizeControls";
 import { AuthorAvatar, AuthorProfileCard } from "../components/AuthorProfileCard";
 import { ReadingProgressBar } from "../components/ReadingProgressBar";
@@ -21,7 +27,7 @@ export const IssueDetailPage: React.FC<{
   onSelectFontScale: (scale: FontScale) => void;
 }> = ({ data, slugOrId, lang, fontScale, onStepFontScale, onSelectFontScale }) => {
   const target = decodeURIComponent(slugOrId);
-  const issue = data.issues.find((i) => i.slug === target || i.id === target);
+  const issue = matchIssueByToken(data.issues, target);
   const [lightboxImage, setLightboxImage] = useState<{ src: string; alt: string } | null>(null);
   const lastTriggerRef = useRef<HTMLElement | null>(null);
   const chaptersRef = useRef<HTMLDivElement | null>(null);
@@ -65,7 +71,7 @@ export const IssueDetailPage: React.FC<{
       <div className="rounded-2xl border border-[var(--hub-border)] hub-surface p-8 space-y-4">
         <h1 className="font-display text-2xl font-bold">{L("Journal issue not found", "العدد غير موجود", lang)}</h1>
         <a
-          href="#/journal/issues"
+          href={buildSectionRouteHref("issues")}
           className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[var(--hub-border)] text-sm font-medium"
         >
           <ArrowLeft className="w-4 h-4" />
@@ -97,7 +103,7 @@ export const IssueDetailPage: React.FC<{
 
       <div className="print:hidden flex flex-wrap items-center justify-between gap-4">
         <a
-          href="#/journal/issues"
+          href={buildSectionRouteHref("issues")}
           className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--hub-text-muted)] hover:text-[var(--hub-text)]"
         >
           <ArrowLeft className="w-4 h-4" />
@@ -209,7 +215,7 @@ export const IssueDetailPage: React.FC<{
             return (
               <li key={art.id} className="py-3 flex flex-wrap items-baseline justify-between gap-3">
                 <a
-                  href={`#/journal/issues/${encodeURIComponent(issue.slug)}`}
+                  href={getCanonicalShortHrefForIssue(issue)}
                   onClick={(e) => {
                     e.preventDefault();
                     document.getElementById(`chapter-${art.id}`)?.scrollIntoView({ behavior: "smooth" });
@@ -251,7 +257,7 @@ export const IssueDetailPage: React.FC<{
                   </span>
                   <div className="flex items-center gap-3 print:hidden">
                     <a
-                      href={`#/journal/${encodeURIComponent(art.slug || art.id)}`}
+                      href={getCanonicalShortHrefForArticle(art)}
                       className="text-[var(--hub-secondary)] hover:underline"
                     >
                       {L("Standalone View →", "فتح منفرداً ←", lang)}
@@ -331,7 +337,7 @@ export const IssueDetailPage: React.FC<{
         <SocialSharePanel
           lang={lang}
           domain={data.website.domain}
-          hashPath={`#/journal/issues/${encodeURIComponent(issue.slug || issue.id)}`}
+          hashPath={getCanonicalShortHrefForIssue(issue)}
           title={`${issue.issueNumber} — ${loc(issue.title, lang)}`}
           summary={loc(issue.subtitle, lang)}
           previewImageCandidate={issue.coverImage}

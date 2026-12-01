@@ -22,6 +22,7 @@ import {
 } from "../services/githubStorageService";
 import { purgeLegacyPlaintextGitHubTokens } from "../utils/tokenVault";
 import { googleDriveSignOut } from "../services/googleDriveService";
+import { buildSectionRouteHref } from "../utils/shortUrlEngine";
 import {
   appendAuditEntry,
   clearAdminSession,
@@ -212,7 +213,7 @@ export const AdminPage: React.FC<{
       <div className="min-h-screen flex flex-col hub-canvas text-[var(--hub-text)]">
         <header className="border-b border-[var(--hub-border)] hub-surface px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <a
-            href="#/"
+            href={buildSectionRouteHref("home")}
             className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--hub-text-muted)] hover:text-[var(--hub-text)]"
           >
             <ArrowLeft className="w-4 h-4 rtl:rotate-180" />

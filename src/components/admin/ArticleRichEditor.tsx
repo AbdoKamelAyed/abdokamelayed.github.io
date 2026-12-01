@@ -27,6 +27,7 @@ import { hasLocalDraft, removeLocalDraft, saveLocalDraft, savePublishedDataset, 
 import { resolveGitHubSyncTargetFromSettings, syncLocalDraftsToGitHubRepo } from "../../services/githubStorageService";
 import { calculateReadingTimeMinutes, countWords, slugify, validateCollectionSchema } from "../../utils/analytics";
 import { formatDateTime, L, loc } from "../../utils/i18n";
+import { getCanonicalShortHrefForArticle } from "../../utils/shortUrlEngine";
 import { AuthorAvatar, DEFAULT_AUTHOR_AVATAR } from "../AuthorProfileCard";
 import { ActionButton } from "../ActionButton";
 import { RichContentView } from "../RichContentView";
@@ -1151,14 +1152,22 @@ export const ArticleRichEditor: React.FC<{
                 </button>
               )}
             </div>
-            {editingId && (
-              <a
-                href={`#/journal/${encodeURIComponent(slug || editingId)}`}
-                className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline"
-              >
-                {L("View Live Article →", "عرض المقال ←", lang)}
-              </a>
-            )}
+            {editingId && (() => {
+              const editingArticle = data.articles.find((a) => a.id === editingId);
+              return (
+                <a
+                  href={getCanonicalShortHrefForArticle({
+                    id: editingId,
+                    slug: slug || editingId,
+                    shortId: editingArticle?.shortId,
+                    shortCode: editingArticle?.shortCode,
+                  })}
+                  className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline"
+                >
+                  {L("View Live Article →", "عرض المقال ←", lang)}
+                </a>
+              );
+            })()}
           </div>
 
           {/* Direct GitHub Target & Session Token Bar */}

@@ -13,6 +13,12 @@ import { buildArticlePdfInput, generatePdfBytes, triggerPdfDownload } from "../u
 import { buildJournalPrintCoverMeta } from "../utils/printMetadata";
 import type { FontScale } from "../utils/typography";
 import { getArticleViewCount, type VisitInsightsStore } from "../utils/visitInsights";
+import {
+  buildSectionRouteHref,
+  getCanonicalShortHrefForArticle,
+  matchArticleByToken,
+} from "../utils/shortUrlEngine";
+import { resolveArticleBestImageCandidate } from "../utils/seoEngine";
 import { ArticleFontSizeControls } from "../components/ArticleFontSizeControls";
 import { AuthorAvatar, AuthorProfileCard } from "../components/AuthorProfileCard";
 import { ArticleCard } from "../components/Cards";
@@ -40,7 +46,7 @@ export const ArticleDetailPage: React.FC<{
   onSelectFontScale,
 }) => {
   const target = decodeURIComponent(slugOrId);
-  const article = data.articles.find((a) => a.slug === target || a.id === target);
+  const article = matchArticleByToken(data.articles, target);
   const articleRef = useRef<HTMLElement | null>(null);
   const lastTriggerRef = useRef<HTMLElement | null>(null);
   const [lightboxImage, setLightboxImage] = useState<{ src: string; alt: string } | null>(null);
@@ -76,7 +82,7 @@ export const ArticleDetailPage: React.FC<{
       <div className="rounded-2xl border border-[var(--hub-border)] hub-surface p-8 space-y-4">
         <h1 className="font-display text-2xl font-bold">{L("Article not found", "المقال غير موجود", lang)}</h1>
         <a
-          href="#/journal"
+          href={buildSectionRouteHref("journal")}
           className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[var(--hub-border)] text-sm font-medium"
         >
           <ArrowLeft className="w-4 h-4" />
@@ -128,7 +134,7 @@ export const ArticleDetailPage: React.FC<{
 
       <div className="print:hidden flex flex-wrap items-center justify-between gap-3">
         <a
-          href="#/journal"
+          href={buildSectionRouteHref("journal")}
           className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--hub-text-muted)] hover:text-[var(--hub-text)]"
         >
           <ArrowLeft className="w-4 h-4" />
@@ -178,7 +184,7 @@ export const ArticleDetailPage: React.FC<{
             </span>
             <span aria-hidden="true">·</span>
             <span className="tabular-nums font-mono" data-testid="article-view-count">
-              {getArticleViewCount(visitStore, article.slug || article.id, article.id)}{" "}
+              {getArticleViewCount(visitStore, article.slug || article.id, article.id, article.shortId)}{" "}
               {L("views", "مشاهدة", lang)}
             </span>
           </div>
@@ -281,10 +287,14 @@ export const ArticleDetailPage: React.FC<{
           <SocialSharePanel
             lang={lang}
             domain={data.website.domain}
-            hashPath={`#/journal/${encodeURIComponent(article.slug || article.id)}`}
+            hashPath={getCanonicalShortHrefForArticle(article)}
             title={loc(article.title, lang)}
             summary={article.seo?.description || loc(article.subtitle, lang)}
-            previewImageCandidate={article.coverImage}
+            previewImageCandidate={resolveArticleBestImageCandidate(
+              article,
+              data.mediaAssets,
+              data.website.ogImage || data.profileSettings.avatarUrl || "/og-cover.jpg"
+            )}
             fallbackPreviewImage={data.website.ogImage || data.profileSettings.avatarUrl}
             tags={article.tags}
             siteName={data.website.siteName}

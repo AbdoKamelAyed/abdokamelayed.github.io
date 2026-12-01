@@ -541,7 +541,7 @@ export const PageBlockInspector: React.FC<{
                     dir="ltr"
                     value={c.primaryButtonHref || ""}
                     onChange={(e) => updateContent({ ...c, primaryButtonHref: e.target.value })}
-                    placeholder="#/projects or #(id?1234)"
+                    placeholder="#(id?1004) or #(id?1234)"
                     className="w-full px-2.5 py-1.5 text-xs font-mono rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)]"
                   />
                 </div>
@@ -559,7 +559,7 @@ export const PageBlockInspector: React.FC<{
                     dir="ltr"
                     value={c.secondaryButtonHref || ""}
                     onChange={(e) => updateContent({ ...c, secondaryButtonHref: e.target.value })}
-                    placeholder="#/contact"
+                    placeholder="#(id?1003)"
                     className="w-full px-2.5 py-1.5 text-xs font-mono rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)]"
                   />
                 </div>
@@ -1435,7 +1435,7 @@ export const PageBlockInspector: React.FC<{
                             panes: c.panes.map((x) => (x.id === pane.id ? { ...x, ctaHref: e.target.value } : x)),
                           })
                         }
-                        placeholder="#/projects"
+                        placeholder="#(id?1004)"
                         className="w-full px-2 py-1 text-[11px] font-mono rounded border border-[var(--hub-border)] bg-[var(--hub-bg)]"
                       />
                     </div>
@@ -1479,7 +1479,7 @@ export const PageBlockInspector: React.FC<{
                               description: { en: "Tailored scope.", ar: "نطاق مخصص." },
                               features: { en: "Item one\nItem two", ar: "بند أول\nبند ثانٍ" },
                               ctaText: { en: "Contact", ar: "تواصل" },
-                              ctaHref: "#/contact",
+                              ctaHref: "#(id?1003)",
                             },
                           ],
                         })
@@ -1547,7 +1547,7 @@ export const PageBlockInspector: React.FC<{
                               tiers: c.tiers.map((x) => (x.id === tier.id ? { ...x, ctaHref: e.target.value } : x)),
                             })
                           }
-                          placeholder="#/contact"
+                          placeholder="#(id?1003)"
                           className="px-2 py-1 text-[11px] font-mono rounded border border-[var(--hub-border)] bg-[var(--hub-bg)]"
                         />
                       </div>
@@ -1810,7 +1810,7 @@ export const PageBlockInspector: React.FC<{
                     dir="ltr"
                     value={c.actionHref || ""}
                     onChange={(e) => updateContent({ ...c, actionHref: e.target.value })}
-                    placeholder="#/contact"
+                    placeholder="#(id?1003)"
                     className="w-full px-2.5 py-1.5 text-xs font-mono rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)]"
                   />
                 </div>

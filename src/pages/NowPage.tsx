@@ -4,6 +4,7 @@ import type { HubDatasets, Lang } from "../types/hub";
 import { formatDate, L, loc, t } from "../utils/i18n";
 import { buildWorkingNowItems, type WorkingNowItem } from "../utils/workingNow";
 import { getExistingPageConfig } from "../utils/pageBuilder";
+import { buildSectionRouteHref } from "../utils/shortUrlEngine";
 import { ExistingPageBlocksSection } from "./PublicCustomPageView";
 
 const KIND_LABELS: Record<WorkingNowItem["kind"], { en: string; ar: string }> = {
@@ -29,7 +30,7 @@ export const NowPage: React.FC<{ data: HubDatasets; lang: Lang }> = ({ data, lan
       <header className="border-b border-[var(--hub-border)] pb-6 space-y-3">
         <div className="inline-flex items-center gap-2 text-xs font-mono text-[var(--hub-secondary)]">
           <Compass className="w-4 h-4" />
-          <span>{badgeOverride || `#/now · ${L("Updated", "آخر تحديث", lang)} ${formatDate(data.website.updatedAt, lang)}`}</span>
+          <span>{badgeOverride || `${buildSectionRouteHref("now")} · ${L("Updated", "آخر تحديث", lang)} ${formatDate(data.website.updatedAt, lang)}`}</span>
         </div>
         <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight">
           {titleOverride || t("now.title", lang)}
@@ -48,7 +49,7 @@ export const NowPage: React.FC<{ data: HubDatasets; lang: Lang }> = ({ data, lan
             <Layers className="w-5 h-5 text-[var(--hub-secondary)]" />
             <span>{L("Active Software Builds & Focus", "المشاريع والتركيز الهندسي الحالي", lang)}</span>
           </h2>
-          <a href="#/projects" className="text-sm font-medium text-[var(--hub-secondary)] hover:underline">
+          <a href={buildSectionRouteHref("projects")} className="text-sm font-medium text-[var(--hub-secondary)] hover:underline">
             {t("common.viewAll", lang)}
           </a>
         </div>
@@ -106,7 +107,7 @@ export const NowPage: React.FC<{ data: HubDatasets; lang: Lang }> = ({ data, lan
               <Cpu className="w-5 h-5 text-[var(--hub-secondary)]" />
               <span>{L("Ongoing Engineering Roles", "الأدوار الهندسية الجارية", lang)}</span>
             </h2>
-            <a href="#/work" className="text-sm font-medium text-[var(--hub-secondary)] hover:underline shrink-0">
+            <a href={buildSectionRouteHref("work")} className="text-sm font-medium text-[var(--hub-secondary)] hover:underline shrink-0">
               {t("nav.work", lang)}
             </a>
           </div>
@@ -136,7 +137,7 @@ export const NowPage: React.FC<{ data: HubDatasets; lang: Lang }> = ({ data, lan
               <GitBranch className="w-5 h-5 text-[var(--hub-secondary)]" />
               <span>{L("Active Repositories", "المستودعات النشطة", lang)}</span>
             </h2>
-            <a href="#/github" className="text-sm font-medium text-[var(--hub-secondary)] hover:underline shrink-0">
+            <a href={buildSectionRouteHref("github")} className="text-sm font-medium text-[var(--hub-secondary)] hover:underline shrink-0">
               {t("nav.github", lang)}
             </a>
           </div>

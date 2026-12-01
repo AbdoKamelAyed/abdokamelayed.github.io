@@ -7,17 +7,21 @@ XML Sitemap: https://abdokamelayed.github.io/sitemap.xml
 Primary Maintainer: Abdo Kamel (Software Engineer & Systems Builder)
 Core Domains: Software Engineering, TypeScript, React Architecture, Industrial Automation, Zero-Backend Web Systems, Bilingual RTL/LTR Interfaces
 
-## Primary Sections
-- [Home & Portfolio Overview](https://abdokamelayed.github.io/): Featured builds, editorial highlights, and developer profile.
-- [Projects Archive](https://abdokamelayed.github.io/#/projects): Interactive repository showcase with engineering stacks and live deployments.
-- [GitHub Intelligence](https://abdokamelayed.github.io/#/github): Live repository metrics, languages, and release momentum.
-- [Experience & Skills](https://abdokamelayed.github.io/#/work): Career timeline, domain expertise, and research areas.
-- [Now Focus](https://abdokamelayed.github.io/#/now): Active engineering priorities and current builds.
-- [Engineering Journal](https://abdokamelayed.github.io/#/journal): Technical essays, architecture notes, and curated issues.
-- [Knowledge Base](https://abdokamelayed.github.io/#/knowledge): Structured architecture patterns, tools, and field references.
-- [About](https://abdokamelayed.github.io/#/about): Biography, principles, and background.
-- [Contact](https://abdokamelayed.github.io/#/contact): Direct communication channels and collaboration inquiry.
-- [Privacy & Data Policy](https://abdokamelayed.github.io/#/privacy): Local-first storage, AES-GCM-256 vault security, and telemetry transparency.
+## Primary Sections (Short ID URLs)
+- [Home & Portfolio Overview](https://abdokamelayed.github.io/#(id?1000)): Featured builds, editorial highlights, and developer profile.
+- [Projects Archive](https://abdokamelayed.github.io/#(id?1004)): Interactive repository showcase with engineering stacks and live deployments.
+- [GitHub Intelligence](https://abdokamelayed.github.io/#(id?1009)): Live repository metrics, languages, and release momentum.
+- [Experience & Skills](https://abdokamelayed.github.io/#(id?1008)): Career timeline, domain expertise, and research areas.
+- [Now Focus](https://abdokamelayed.github.io/#(id?1002)): Active engineering priorities and current builds.
+- [Engineering Journal](https://abdokamelayed.github.io/#(id?1005)): Technical essays, architecture notes, and curated issues.
+- [Knowledge Base](https://abdokamelayed.github.io/#(id?1006)): Structured architecture patterns, tools, and field references.
+- [About](https://abdokamelayed.github.io/#(id?1001)): Biography, principles, and background.
+- [Contact](https://abdokamelayed.github.io/#(id?1003)): Direct communication channels and collaboration inquiry.
+- [Privacy & Data Policy](https://abdokamelayed.github.io/#(id?1007)): Local-first storage, AES-GCM-256 vault security, and telemetry transparency.
+
+## Featured Articles & Entities
+- [Designing a Zero-Backend Personal Digital Hub on GitHub Pages](https://abdokamelayed.github.io/#(id?17899)): Separating automated GitHub API pipelines from curated portfolio narratives.
+- [ABDO — Personal Digital Hub Case Study](https://abdokamelayed.github.io/#(id?20001)): Continuously updated digital archive and GitHub intelligence dashboard.
 
 ## Agent Usage & Citation Policy
 - Search engines and AI answer engines (OAI-SearchBot, GPTBot, ClaudeBot, PerplexityBot, Google-Extended, Applebot-Extended) are permitted to index public pages, articles, projects, and custom portals.

@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import type { HubDatasets, Lang } from "../../types/hub";
 import type { AdminSessionRecord } from "../../utils/adminAuth";
+import { buildSectionRouteHref } from "../../utils/shortUrlEngine";
 import {
   ADMIN_WORKSPACE_MODULES,
   canAccessAdminModule,
@@ -249,7 +250,7 @@ export const AdminWorkspaceShell: React.FC<AdminWorkspaceShellProps> = ({
         </div>
 
         <a
-          href="#/"
+          href={buildSectionRouteHref("home")}
           data-testid="exit-admin-workspace-link"
           className="w-full px-3 py-2 rounded-lg border border-[var(--hub-border)] text-xs font-semibold flex items-center justify-between gap-2 text-[var(--hub-text)] hover:border-[var(--hub-secondary)] whitespace-nowrap"
         >
@@ -423,7 +424,7 @@ export const AdminWorkspaceShell: React.FC<AdminWorkspaceShellProps> = ({
             </div>
 
             <a
-              href="#/"
+              href={buildSectionRouteHref("home")}
               className="hidden sm:inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-[var(--hub-border)] text-xs font-semibold hover:border-[var(--hub-secondary)] whitespace-nowrap"
             >
               <span>{L("Public Hub", "الموقع", lang)}</span>

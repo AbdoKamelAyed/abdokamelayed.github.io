@@ -1,0 +1,123 @@
+{
+  "entities": {
+    "VisitEvent": {
+      "title": "VisitEvent",
+      "description": "Cross-browser and cross-site public page telemetry event with zero PII.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "path": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "section": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "targetId": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "timestamp": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "dateKey": {
+          "type": "string",
+          "maxLength": 16,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "device": {
+          "type": "string",
+          "enum": ["mobile", "tablet", "desktop"],
+          "maxLength": 16
+        },
+        "browser": {
+          "type": "string",
+          "enum": ["Chrome", "Firefox", "Safari", "Edge", "Opera", "Other"],
+          "maxLength": 24
+        },
+        "referrerHost": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "referrerUrl": {
+          "type": "string",
+          "maxLength": 320
+        },
+        "utmSource": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "lang": {
+          "type": "string",
+          "enum": ["en", "ar"],
+          "maxLength": 8
+        },
+        "sessionId": {
+          "type": "string",
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-enforced creation timestamp (request.time)"
+        }
+      },
+      "required": [
+        "id",
+        "path",
+        "section",
+        "title",
+        "timestamp",
+        "dateKey",
+        "device",
+        "browser",
+        "referrerHost",
+        "lang",
+        "sessionId",
+        "createdAt"
+      ]
+    },
+    "AdminDirectoryEntry": {
+      "title": "AdminDirectoryEntry",
+      "description": "Verified administrator UID allowlist document.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "maxLength": 16
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/visit_events/{eventId}": {
+      "schema": { "$ref": "#/entities/VisitEvent" },
+      "description": "Append-only non-PII cross-browser and external-referrer visit telemetry events."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminDirectoryEntry" },
+      "description": "Private administrator identity registry keyed by Firebase Auth UID."
+    }
+  }
+}

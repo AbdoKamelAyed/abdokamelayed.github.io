@@ -2,6 +2,7 @@ import React from "react";
 import type { HubDatasets, Lang } from "../types/hub";
 import { L, loc, t } from "../utils/i18n";
 import { getExistingPageConfig } from "../utils/pageBuilder";
+import { buildSectionRouteHref } from "../utils/shortUrlEngine";
 import { ExistingPageBlocksSection } from "./PublicCustomPageView";
 
 export const WorkPage: React.FC<{ data: HubDatasets; lang: Lang }> = ({ data, lang }) => {
@@ -26,7 +27,7 @@ export const WorkPage: React.FC<{ data: HubDatasets; lang: Lang }> = ({ data, la
           </p>
         </div>
         <a
-          href="#/now"
+          href={buildSectionRouteHref("now")}
           className="px-4 py-2 rounded-lg border border-[var(--hub-border)] text-xs font-semibold hover:border-[var(--hub-secondary)] whitespace-nowrap"
         >
           {t("nav.now", lang)} →

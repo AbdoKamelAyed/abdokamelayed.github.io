@@ -2,6 +2,16 @@ import type { HubDatasets, Lang } from "../types/hub";
 import { L, loc, t } from "./i18n";
 
 import { getAdminModuleLabel, isAdminWorkspaceSection } from "./adminPermissions";
+import {
+  buildSectionRouteHref,
+  buildShortIdHref,
+  getCanonicalShortHrefForArticle,
+  getCanonicalShortHrefForIssue,
+  getCanonicalShortHrefForProject,
+  matchArticleByToken,
+  matchIssueByToken,
+  matchProjectByToken,
+} from "./shortUrlEngine";
 
 export type HubRouteSection =
   | "home"
@@ -49,11 +59,13 @@ export function buildBreadcrumbs(
     return [];
   }
 
+  const homeHref = buildSectionRouteHref("home");
+
   const items: BreadcrumbItem[] = [
     {
       id: "home",
       label: t("nav.home", lang),
-      href: "#/",
+      href: homeHref,
       current: false,
     },
   ];
@@ -66,15 +78,15 @@ export function buildBreadcrumbs(
       items.push({
         id: "projects",
         label: t("nav.projects", lang),
-        href: "#/projects",
+        href: buildSectionRouteHref("projects"),
         current: !param,
       });
       if (param) {
-        const project = data.projects.find((p) => p.slug === param || p.id === param);
+        const project = matchProjectByToken(data.projects || [], param);
         items.push({
           id: `project-${param}`,
           label: project ? loc(project.name, lang) : param,
-          href: `#/projects/${encodeURIComponent(param)}`,
+          href: project ? getCanonicalShortHrefForProject(project) : buildShortIdHref(param),
           current: true,
         });
       }
@@ -85,36 +97,34 @@ export function buildBreadcrumbs(
       items.push({
         id: "journal",
         label: t("nav.journal", lang),
-        href: "#/journal",
+        href: buildSectionRouteHref("journal"),
         current: !param,
       });
       if (param === "issues") {
         items.push({
           id: "journal-issues",
           label: L("Editions & Issues", "الأعداد والإصدارات", lang),
-          href: "#/journal/issues",
+          href: buildSectionRouteHref("issues"),
           current: !subParam,
         });
         if (subParam) {
-          const issue = (data.issues || []).find(
-            (iss) => iss.slug === subParam || iss.id === subParam
-          );
+          const issue = matchIssueByToken(data.issues || [], subParam);
           const issueLabel = issue
             ? `${issue.issueNumber} — ${loc(issue.title, lang)}`
             : subParam;
           items.push({
             id: `issue-${subParam}`,
             label: issueLabel,
-            href: `#/journal/issues/${encodeURIComponent(subParam)}`,
+            href: issue ? getCanonicalShortHrefForIssue(issue) : buildShortIdHref(subParam),
             current: true,
           });
         }
       } else if (param) {
-        const article = data.articles.find((a) => a.slug === param || a.id === param);
+        const article = matchArticleByToken(data.articles || [], param);
         items.push({
           id: `article-${param}`,
           label: article ? loc(article.title, lang) : param,
-          href: `#/journal/${encodeURIComponent(param)}`,
+          href: article ? getCanonicalShortHrefForArticle(article) : buildShortIdHref(param),
           current: true,
         });
       }
@@ -125,7 +135,7 @@ export function buildBreadcrumbs(
       items.push({
         id: "github",
         label: t("nav.github", lang),
-        href: "#/github",
+        href: buildSectionRouteHref("github"),
         current: true,
       });
       break;
@@ -134,7 +144,7 @@ export function buildBreadcrumbs(
       items.push({
         id: "now",
         label: t("nav.now", lang),
-        href: "#/now",
+        href: buildSectionRouteHref("now"),
         current: true,
       });
       break;
@@ -143,7 +153,7 @@ export function buildBreadcrumbs(
       items.push({
         id: "work",
         label: t("nav.work", lang),
-        href: "#/work",
+        href: buildSectionRouteHref("work"),
         current: true,
       });
       break;
@@ -152,7 +162,7 @@ export function buildBreadcrumbs(
       items.push({
         id: "knowledge",
         label: t("nav.knowledge", lang),
-        href: "#/knowledge",
+        href: buildSectionRouteHref("knowledge"),
         current: true,
       });
       break;
@@ -161,7 +171,7 @@ export function buildBreadcrumbs(
       items.push({
         id: "about",
         label: t("nav.about", lang),
-        href: "#/about",
+        href: buildSectionRouteHref("about"),
         current: true,
       });
       break;
@@ -170,7 +180,7 @@ export function buildBreadcrumbs(
       items.push({
         id: "contact",
         label: t("nav.contact", lang),
-        href: "#/contact",
+        href: buildSectionRouteHref("contact"),
         current: true,
       });
       break;
@@ -179,7 +189,7 @@ export function buildBreadcrumbs(
       items.push({
         id: "privacy",
         label: t("nav.privacy", lang),
-        href: "#/privacy",
+        href: buildSectionRouteHref("privacy"),
         current: true,
       });
       break;
@@ -188,7 +198,7 @@ export function buildBreadcrumbs(
       items.push({
         id: "survey",
         label: L("Survey Form", "استبيان", lang),
-        href: param ? `#(id?${encodeURIComponent(param)})` : "#/",
+        href: param ? buildShortIdHref(param) : homeHref,
         current: true,
       });
       break;
@@ -197,7 +207,7 @@ export function buildBreadcrumbs(
       items.push({
         id: "custom-page",
         label: L("Modular Page", "صفحة معيارية", lang),
-        href: param ? `#(id?${encodeURIComponent(param)})` : "#/",
+        href: param ? buildShortIdHref(param) : homeHref,
         current: true,
       });
       break;
@@ -223,7 +233,7 @@ export function buildBreadcrumbs(
       items.push({
         id: "not-found",
         label: L("Not Found", "غير موجود", lang),
-        href: "#/",
+        href: homeHref,
         current: true,
       });
       break;

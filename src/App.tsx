@@ -20,9 +20,17 @@ import {
   trackRouteVisit,
   type VisitInsightsStore,
 } from "./utils/visitInsights";
+import {
+  clearRemoteVisitsIfAuthorized,
+  fetchCrossBrowserVisitsSnapshot,
+  publishVisitEventToFirestore,
+  subscribeToCrossBrowserVisits,
+} from "./services/visitTrackingService";
+import { buildSectionRouteHref, syncShortUrlDatasets } from "./utils/shortUrlEngine";
 import { L } from "./utils/i18n";
 import {
   buildAdminRouteHref,
+  extractQueryIdFromWindowLocation,
   navigateToHash,
   parseAppRoute,
   toLegacyRoute,
@@ -115,7 +123,7 @@ class HubErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState>
               >
                 Retry
               </button>
-              <a href="#/" onClick={() => this.setState({ hasError: false })} className="inline-block px-4 py-2 rounded-lg bg-slate-900 text-white text-sm">
+              <a href={buildSectionRouteHref("home")} onClick={() => this.setState({ hasError: false })} className="inline-block px-4 py-2 rounded-lg bg-slate-900 text-white text-sm">
                 Return Home
               </a>
             </div>
@@ -128,7 +136,12 @@ class HubErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState>
 }
 
 function readCurrentRoute(): AppRoute {
-  return parseAppRoute(window.location.hash);
+  if (typeof window === "undefined") return parseAppRoute("");
+  const qId = extractQueryIdFromWindowLocation();
+  if (!window.location.hash && qId) {
+    return parseAppRoute("", `?id=${encodeURIComponent(qId)}`);
+  }
+  return parseAppRoute(window.location.hash, window.location.search);
 }
 
 function AppContent() {
@@ -169,7 +182,9 @@ function AppContent() {
       setIsLoading(true);
       setLoadFailed(false);
       const loaded = await loadAllDatasets();
+      syncShortUrlDatasets(loaded);
       setData(loaded);
+      setRoute(readCurrentRoute());
 
       const storedPolarity = safeStorageGet(THEME_KEY);
       const siteDef = getDesignThemeById(
@@ -196,6 +211,31 @@ function AppContent() {
   useEffect(() => {
     fetchDatasets();
   }, [fetchDatasets]);
+
+  useEffect(() => {
+    if (!data) return;
+    syncShortUrlDatasets(data);
+  }, [data]);
+
+  useEffect(() => {
+    void fetchCrossBrowserVisitsSnapshot().then((merged) => {
+      setVisitStore(merged);
+    });
+    const unsubscribe = subscribeToCrossBrowserVisits((merged) => {
+      setVisitStore(merged);
+    });
+    const handleManualSync = (ev: Event) => {
+      const detail = (ev as CustomEvent).detail;
+      if (detail && typeof detail.totalVisits === "number") {
+        setVisitStore(detail);
+      }
+    };
+    window.addEventListener("abdo-visits-updated", handleManualSync);
+    return () => {
+      unsubscribe();
+      window.removeEventListener("abdo-visits-updated", handleManualSync);
+    };
+  }, []);
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -236,7 +276,7 @@ function AppContent() {
       route.kind === "article-detail" || route.kind === "project-detail" || route.kind === "issue-detail"
         ? route.slugOrId
         : undefined;
-    const nextStore = trackRouteVisit({
+    const { store: nextStore, recordedEvent } = trackRouteVisit({
       path: route.path,
       section: route.kind,
       targetId,
@@ -250,6 +290,9 @@ function AppContent() {
         ? prev
         : nextStore
     );
+    if (recordedEvent) {
+      void publishVisitEventToFirestore(recordedEvent);
+    }
   }, [data, isLoading, route, legacyRoute, lang]);
 
   if (loadFailed) {
@@ -305,7 +348,10 @@ function AppContent() {
               activeSection={route.adminSection}
               invalidSubSection={route.invalidSubSection}
               visitStore={visitStore}
-              onResetVisits={() => setVisitStore(resetVisitStore())}
+              onResetVisits={() => {
+                setVisitStore(resetVisitStore());
+                void clearRemoteVisitsIfAuthorized();
+              }}
               onNavigateSection={(nextSec) => navigateToHash(buildAdminRouteHref(nextSec))}
               onToggleTheme={() => {
                 const nextPolarity = theme === "dark" ? "light" : "dark";
@@ -423,13 +469,13 @@ function AppContent() {
                   </p>
                   <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
                     <a
-                      href="#/"
+                      href={buildSectionRouteHref("home")}
                       className="px-4 py-2 rounded-lg text-sm font-semibold bg-[var(--hub-primary)] text-[var(--hub-bg)]"
                     >
                       {L("Return Home", "العودة للرئيسية", lang)}
                     </a>
                     <a
-                      href="#/projects"
+                      href={buildSectionRouteHref("projects")}
                       className="px-4 py-2 rounded-lg text-sm font-semibold border border-[var(--hub-border)]"
                     >
                       {L("Explore Projects", "استعراض المشاريع", lang)}

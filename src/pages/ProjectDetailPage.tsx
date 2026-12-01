@@ -3,6 +3,11 @@ import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import type { HubDatasets, Lang } from "../types/hub";
 import { safeUrl } from "../utils/analytics";
 import { formatDate, L, loc, t } from "../utils/i18n";
+import {
+  buildSectionRouteHref,
+  getCanonicalShortHrefForProject,
+  matchProjectByToken,
+} from "../utils/shortUrlEngine";
 import { SocialSharePanel } from "../components/SocialSharePanel";
 
 export const ProjectDetailPage: React.FC<{
@@ -11,14 +16,14 @@ export const ProjectDetailPage: React.FC<{
   lang: Lang;
 }> = ({ data, slugOrId, lang }) => {
   const target = decodeURIComponent(slugOrId);
-  const project = data.projects.find((p) => p.slug === target || p.id === target);
+  const project = matchProjectByToken(data.projects, target);
 
   if (!project) {
     return (
       <div className="rounded-2xl border border-[var(--hub-border)] hub-surface p-8 space-y-4">
         <h1 className="font-display text-2xl font-bold">{L("Project not found", "المشروع غير موجود", lang)}</h1>
         <a
-          href="#/projects"
+          href={buildSectionRouteHref("projects")}
           className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[var(--hub-border)] text-sm font-medium"
         >
           <ArrowLeft className="w-4 h-4" />
@@ -38,7 +43,7 @@ export const ProjectDetailPage: React.FC<{
     <article className="space-y-10">
       <div>
         <a
-          href="#/projects"
+          href={buildSectionRouteHref("projects")}
           className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--hub-text-muted)] hover:text-[var(--hub-text)]"
         >
           <ArrowLeft className="w-4 h-4" />
@@ -230,7 +235,7 @@ export const ProjectDetailPage: React.FC<{
       <SocialSharePanel
         lang={lang}
         domain={data.website.domain}
-        hashPath={`#/projects/${encodeURIComponent(project.slug || project.id)}`}
+        hashPath={getCanonicalShortHrefForProject(project)}
         title={loc(project.name, lang)}
         summary={loc(project.shortDescription, lang)}
         previewImageCandidate={project.screenshots?.[0]}

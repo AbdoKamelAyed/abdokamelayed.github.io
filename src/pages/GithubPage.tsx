@@ -241,10 +241,23 @@ export const GithubPage: React.FC<{ data: HubDatasets; lang: Lang }> = ({ data, 
                       <ArrowUpRight className="w-4 h-4 shrink-0 mt-0.5" />
                     </a>
                   </h3>
-                  <span className="text-xs font-mono text-[var(--hub-text-muted)] shrink-0">
-                    {r.isArchived ? L("Archived", "مؤرشف", lang) : L("Active", "نشط", lang)}
-                    {r.isFork ? ` · ${L("Fork", "متفرع", lang)}` : ""}
-                  </span>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {safeUrl(r.homepage) && (
+                      <a
+                        href={safeUrl(r.homepage)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-emerald-500/35 bg-emerald-500/10 text-[11px] font-mono text-emerald-700 dark:text-emerald-300 hover:underline"
+                      >
+                        <span>{L("Live", "الموقع", lang)}</span>
+                        <ArrowUpRight className="w-3 h-3" />
+                      </a>
+                    )}
+                    <span className="text-xs font-mono text-[var(--hub-text-muted)]">
+                      {r.isArchived ? L("Archived", "مؤرشف", lang) : L("Active", "نشط", lang)}
+                      {r.isFork ? ` · ${L("Fork", "متفرع", lang)}` : ""}
+                    </span>
+                  </div>
                 </div>
 
                 <p className="text-sm text-[var(--hub-text-muted)] break-words">

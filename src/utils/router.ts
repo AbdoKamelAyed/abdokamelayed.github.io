@@ -3,6 +3,15 @@ import {
   type AdminWorkspaceSection,
 } from "./adminPermissions";
 import type { HubRoute, HubRouteSection } from "./breadcrumbs";
+import { getCustomPageByIdOrSlug, getExistingPageByUniqueId } from "./pageBuilder";
+import {
+  buildSectionRouteHref,
+  buildShortIdHref,
+  cleanShortToken,
+  getEntityShortId,
+  resolveShortUrlToken,
+} from "./shortUrlEngine";
+import { getSurveyFormByIdOrSlug } from "./surveyForms";
 
 export type PublicRouteId =
   | "home"
@@ -19,22 +28,23 @@ export type PublicRouteId =
 export interface PublicRouteDef {
   id: PublicRouteId;
   href: string;
+  shortId: string;
   i18nKey: string;
   showInHeader: boolean;
   showInFooter: boolean;
 }
 
 export const PUBLIC_ROUTE_DEFS: PublicRouteDef[] = [
-  { id: "home", href: "#/", i18nKey: "nav.home", showInHeader: true, showInFooter: false },
-  { id: "now", href: "#/now", i18nKey: "nav.now", showInHeader: false, showInFooter: true },
-  { id: "projects", href: "#/projects", i18nKey: "nav.projects", showInHeader: true, showInFooter: true },
-  { id: "github", href: "#/github", i18nKey: "nav.github", showInHeader: true, showInFooter: false },
-  { id: "work", href: "#/work", i18nKey: "nav.work", showInHeader: true, showInFooter: false },
-  { id: "journal", href: "#/journal", i18nKey: "nav.journal", showInHeader: true, showInFooter: true },
-  { id: "knowledge", href: "#/knowledge", i18nKey: "nav.knowledge", showInHeader: true, showInFooter: false },
-  { id: "about", href: "#/about", i18nKey: "nav.about", showInHeader: true, showInFooter: true },
-  { id: "contact", href: "#/contact", i18nKey: "nav.contact", showInHeader: true, showInFooter: true },
-  { id: "privacy", href: "#/privacy", i18nKey: "nav.privacy", showInHeader: false, showInFooter: true },
+  { id: "home", href: buildSectionRouteHref("home"), shortId: "1000", i18nKey: "nav.home", showInHeader: true, showInFooter: false },
+  { id: "now", href: buildSectionRouteHref("now"), shortId: "1002", i18nKey: "nav.now", showInHeader: false, showInFooter: true },
+  { id: "projects", href: buildSectionRouteHref("projects"), shortId: "1004", i18nKey: "nav.projects", showInHeader: true, showInFooter: true },
+  { id: "github", href: buildSectionRouteHref("github"), shortId: "1009", i18nKey: "nav.github", showInHeader: true, showInFooter: false },
+  { id: "work", href: buildSectionRouteHref("work"), shortId: "1008", i18nKey: "nav.work", showInHeader: true, showInFooter: false },
+  { id: "journal", href: buildSectionRouteHref("journal"), shortId: "1005", i18nKey: "nav.journal", showInHeader: true, showInFooter: true },
+  { id: "knowledge", href: buildSectionRouteHref("knowledge"), shortId: "1006", i18nKey: "nav.knowledge", showInHeader: true, showInFooter: false },
+  { id: "about", href: buildSectionRouteHref("about"), shortId: "1001", i18nKey: "nav.about", showInHeader: true, showInFooter: true },
+  { id: "contact", href: buildSectionRouteHref("contact"), shortId: "1003", i18nKey: "nav.contact", showInHeader: true, showInFooter: true },
+  { id: "privacy", href: buildSectionRouteHref("privacy"), shortId: "1007", i18nKey: "nav.privacy", showInHeader: false, showInFooter: true },
 ];
 
 export type AppRoute =
@@ -57,9 +67,6 @@ export type AppRoute =
   | { kind: "admin"; adminSection: AdminWorkspaceSection; invalidSubSection?: string; path: string }
   | { kind: "not-found"; rawHash: string; path: string };
 
-import { getSurveyFormByIdOrSlug } from "./surveyForms";
-import { getCustomPageByIdOrSlug, getExistingPageByUniqueId } from "./pageBuilder";
-
 function safeDecodeSegment(seg: string): string {
   try {
     return decodeURIComponent(seg);
@@ -72,68 +79,197 @@ export function buildAdminRouteHref(section: AdminWorkspaceSection = "overview")
   return section === "overview" ? "#/admin" : `#/admin/${section}`;
 }
 
-export function buildProjectRouteHref(slugOrId: string): string {
-  return `#/projects/${encodeURIComponent(slugOrId)}`;
+export function buildProjectRouteHref(
+  slugOrEntity: string | { id: string; slug?: string; shortId?: string; shortCode?: string }
+): string {
+  if (typeof slugOrEntity === "object" && slugOrEntity !== null) {
+    return buildShortIdHref(getEntityShortId(slugOrEntity, "project"));
+  }
+  const resolved = resolveShortUrlToken(slugOrEntity);
+  if (resolved?.entityType === "project") return resolved.canonicalHref;
+  const cleaned = cleanShortToken(slugOrEntity);
+  if (/^\d{3,6}$/.test(cleaned)) return buildShortIdHref(cleaned);
+  return buildShortIdHref(getEntityShortId({ id: cleaned, slug: cleaned }, "project"));
 }
 
-export function buildArticleRouteHref(slugOrId: string): string {
-  return `#/journal/${encodeURIComponent(slugOrId)}`;
+export function buildArticleRouteHref(
+  slugOrEntity: string | { id: string; slug?: string; shortId?: string; shortCode?: string }
+): string {
+  if (typeof slugOrEntity === "object" && slugOrEntity !== null) {
+    return buildShortIdHref(getEntityShortId(slugOrEntity, "article"));
+  }
+  const resolved = resolveShortUrlToken(slugOrEntity);
+  if (resolved?.entityType === "article") return resolved.canonicalHref;
+  const cleaned = cleanShortToken(slugOrEntity);
+  if (/^\d{3,6}$/.test(cleaned)) return buildShortIdHref(cleaned);
+  return buildShortIdHref(getEntityShortId({ id: cleaned, slug: cleaned }, "article"));
 }
 
-export function buildIssueRouteHref(slugOrId: string): string {
-  return `#/journal/issues/${encodeURIComponent(slugOrId)}`;
+export function buildIssueRouteHref(
+  slugOrEntity: string | { id: string; slug?: string; shortId?: string; shortCode?: string }
+): string {
+  if (typeof slugOrEntity === "object" && slugOrEntity !== null) {
+    return buildShortIdHref(getEntityShortId(slugOrEntity, "issue"));
+  }
+  const resolved = resolveShortUrlToken(slugOrEntity);
+  if (resolved?.entityType === "issue") return resolved.canonicalHref;
+  const cleaned = cleanShortToken(slugOrEntity);
+  if (/^\d{3,6}$/.test(cleaned)) return buildShortIdHref(cleaned);
+  return buildShortIdHref(getEntityShortId({ id: cleaned, slug: cleaned }, "issue"));
 }
 
 export function buildSurveyRouteHref(formId: string): string {
-  return `#(id?${encodeURIComponent(formId)})`;
+  return buildShortIdHref(formId);
 }
 
 export function buildCustomPageRouteHref(pageId: string): string {
-  return `#(id?${encodeURIComponent(pageId)})`;
+  return buildShortIdHref(pageId);
 }
 
-export function parseAppRoute(hash: string): AppRoute {
-  const rawHash = (hash || "").trim();
+function resolveIdTokenToRoute(
+  matchedId: string,
+  rawInput = ""
+): AppRoute {
+  const cleanId = safeDecodeSegment(cleanShortToken(matchedId));
+  const canonicalPath = buildShortIdHref(cleanId);
+  const lowerInput = rawInput.toLowerCase();
 
-  // 1. Direct pattern matching for (id?1234), (survey?1234), (page?1234), id?1234
-  const parenMatch = rawHash.match(/\((?:id|survey|form|page)\?([^)]+)\)/i);
-  if (parenMatch) {
-    const matchedId = safeDecodeSegment(parenMatch[1].trim());
-    if (rawHash.toLowerCase().includes("survey") || rawHash.toLowerCase().includes("form")) {
-      return { kind: "survey", formId: matchedId, path: `#(id?${encodeURIComponent(matchedId)})` };
-    }
-    if (rawHash.toLowerCase().includes("page")) {
-      return { kind: "custom-page", pageId: matchedId, path: `#(id?${encodeURIComponent(matchedId)})` };
-    }
-    const pageExists = getCustomPageByIdOrSlug(matchedId);
-    if (pageExists) {
-      return { kind: "custom-page", pageId: matchedId, path: `#(id?${encodeURIComponent(matchedId)})` };
-    }
-    const existingTarget = getExistingPageByUniqueId(matchedId);
-    if (existingTarget) {
-      return { kind: existingTarget, path: `#(id?${encodeURIComponent(matchedId)})` };
-    }
-    return { kind: "survey", formId: matchedId, path: `#(id?${encodeURIComponent(matchedId)})` };
+  if (lowerInput.includes("survey?") || lowerInput.includes("form?") || lowerInput.includes("/forms?") || lowerInput.includes("/survey?")) {
+    return { kind: "survey", formId: cleanId, path: canonicalPath };
+  }
+  if (lowerInput.includes("page?") || lowerInput.includes("/page?")) {
+    return { kind: "custom-page", pageId: cleanId, path: canonicalPath };
   }
 
-  const bareIdMatch = rawHash.match(/#(?:id|survey|form|page)\?([A-Za-z0-9_-]+)/i);
+  // 1. Check Custom Pages built in Elementor Page Builder
+  if (getCustomPageByIdOrSlug(cleanId)) {
+    return { kind: "custom-page", pageId: cleanId, path: canonicalPath };
+  }
+
+  // 2. Check customized existing page ID overrides
+  const existingTarget = getExistingPageByUniqueId(cleanId);
+  if (existingTarget) {
+    return { kind: existingTarget, path: buildSectionRouteHref(existingTarget) };
+  }
+
+  // 3. Check Short URL Version Engine across articles, projects, issues, knowledge, sections, aliases
+  const shortRes = resolveShortUrlToken(cleanId);
+  if (shortRes) {
+    switch (shortRes.entityType) {
+      case "section": {
+        const sec = shortRes.entityId;
+        if (
+          sec === "home" ||
+          sec === "now" ||
+          sec === "projects" ||
+          sec === "github" ||
+          sec === "work" ||
+          sec === "journal" ||
+          sec === "issues" ||
+          sec === "knowledge" ||
+          sec === "about" ||
+          sec === "contact" ||
+          sec === "privacy"
+        ) {
+          return { kind: sec, path: shortRes.canonicalHref };
+        }
+        return { kind: "home", path: buildSectionRouteHref("home") };
+      }
+      case "article":
+        return {
+          kind: "article-detail",
+          slugOrId: shortRes.shortId,
+          path: shortRes.canonicalHref,
+        };
+      case "project":
+        return {
+          kind: "project-detail",
+          slugOrId: shortRes.shortId,
+          path: shortRes.canonicalHref,
+        };
+      case "issue":
+        return {
+          kind: "issue-detail",
+          slugOrId: shortRes.shortId,
+          path: shortRes.canonicalHref,
+        };
+      case "knowledge":
+        return {
+          kind: "knowledge",
+          path: buildSectionRouteHref("knowledge"),
+        };
+      case "custom-page":
+        return {
+          kind: "custom-page",
+          pageId: shortRes.entityId,
+          path: shortRes.canonicalHref,
+        };
+      case "survey":
+        return {
+          kind: "survey",
+          formId: shortRes.entityId,
+          path: shortRes.canonicalHref,
+        };
+    }
+  }
+
+  // 4. Fallback to Survey Form lookup (e.g., "1234" or new survey IDs)
+  if (getSurveyFormByIdOrSlug(cleanId) || /^\d+$/.test(cleanId)) {
+    return { kind: "survey", formId: cleanId, path: canonicalPath };
+  }
+
+  return { kind: "survey", formId: cleanId, path: canonicalPath };
+}
+
+export function extractQueryIdFromWindowLocation(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const pathname = window.location.pathname || "";
+    const search = window.location.search || "";
+    if (search) {
+      const sp = new URLSearchParams(search);
+      const idParam = sp.get("id");
+      if (idParam && idParam.trim()) return idParam.trim();
+      // Support bare query `?17899` at `/id?17899` or `/?17899`
+      const bareMatch = search.match(/^\?([A-Za-z0-9_-]+)(?:&|$)/);
+      if (bareMatch && (pathname.endsWith("/id") || pathname === "/" || /^\d+$/.test(bareMatch[1]))) {
+        return bareMatch[1];
+      }
+    }
+    const parenPath = pathname.match(/\/\((?:id|survey|form|page)\?([^)]+)\)/i);
+    if (parenPath?.[1]) return parenPath[1].trim();
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+export function parseAppRoute(hash: string, searchQuery?: string): AppRoute {
+  const rawHash = (hash || "").trim();
+
+  // If browser arrived at `/id?17899` or `/?id=17899` with no hash (or bare `#`)
+  if ((!rawHash || rawHash === "#" || rawHash === "#/") && searchQuery) {
+    const sp = new URLSearchParams(searchQuery);
+    const idParam = sp.get("id");
+    if (idParam?.trim()) {
+      return resolveIdTokenToRoute(idParam.trim(), searchQuery);
+    }
+    const bareMatch = searchQuery.match(/^\?([A-Za-z0-9_-]+)(?:&|$)/);
+    if (bareMatch?.[1]) {
+      return resolveIdTokenToRoute(bareMatch[1], searchQuery);
+    }
+  }
+
+  // 1. Direct pattern matching for #(id?17899), #(survey?1234), #(page?1234)
+  const parenMatch = rawHash.match(/\((?:id|survey|form|page)\?([^)&]+)(?:&[^)]*)?\)/i);
+  if (parenMatch) {
+    return resolveIdTokenToRoute(parenMatch[1].trim(), rawHash);
+  }
+
+  // 2. Pattern matching for #id?17899 or #?17899
+  const bareIdMatch = rawHash.match(/^#(?:(?:id|survey|form|page)\?|\?)([A-Za-z0-9_-]+)/i);
   if (bareIdMatch) {
-    const matchedId = safeDecodeSegment(bareIdMatch[1].trim());
-    if (rawHash.toLowerCase().includes("survey") || rawHash.toLowerCase().includes("form")) {
-      return { kind: "survey", formId: matchedId, path: `#(id?${encodeURIComponent(matchedId)})` };
-    }
-    if (rawHash.toLowerCase().includes("page")) {
-      return { kind: "custom-page", pageId: matchedId, path: `#(id?${encodeURIComponent(matchedId)})` };
-    }
-    const pageExists = getCustomPageByIdOrSlug(matchedId);
-    if (pageExists) {
-      return { kind: "custom-page", pageId: matchedId, path: `#(id?${encodeURIComponent(matchedId)})` };
-    }
-    const existingTarget = getExistingPageByUniqueId(matchedId);
-    if (existingTarget) {
-      return { kind: existingTarget, path: `#(id?${encodeURIComponent(matchedId)})` };
-    }
-    return { kind: "survey", formId: matchedId, path: `#(id?${encodeURIComponent(matchedId)})` };
+    return resolveIdTokenToRoute(bareIdMatch[1].trim(), rawHash);
   }
 
   const withoutHash = rawHash.replace(/^#/, "");
@@ -144,17 +280,18 @@ export function parseAppRoute(hash: string): AppRoute {
 
   if (!cleaned || cleaned === "home") {
     if (queryId) {
-      const pageExists = getCustomPageByIdOrSlug(queryId);
-      if (pageExists) {
-        return { kind: "custom-page", pageId: queryId, path: `#(id?${encodeURIComponent(queryId)})` };
-      }
-      const existingTarget = getExistingPageByUniqueId(queryId);
-      if (existingTarget) {
-        return { kind: existingTarget, path: `#(id?${encodeURIComponent(queryId)})` };
-      }
-      return { kind: "survey", formId: queryId, path: `#(id?${encodeURIComponent(queryId)})` };
+      return resolveIdTokenToRoute(queryId, rawHash);
     }
-    return { kind: "home", path: "#/" };
+    return { kind: "home", path: buildSectionRouteHref("home") };
+  }
+
+  if (cleaned.toLowerCase() === "id") {
+    if (queryId) {
+      return resolveIdTokenToRoute(queryId, rawHash);
+    }
+    if (rawQuery && /^[A-Za-z0-9_-]+$/.test(rawQuery.trim())) {
+      return resolveIdTokenToRoute(rawQuery.trim(), rawHash);
+    }
   }
 
   const parts = cleaned.split("/").filter(Boolean);
@@ -170,7 +307,7 @@ export function parseAppRoute(hash: string): AppRoute {
       return {
         kind: "survey",
         formId,
-        path: `#(id?${encodeURIComponent(formId)})`,
+        path: buildShortIdHref(formId),
       };
     }
 
@@ -180,7 +317,7 @@ export function parseAppRoute(hash: string): AppRoute {
       return {
         kind: "custom-page",
         pageId,
-        path: `#(id?${encodeURIComponent(pageId)})`,
+        path: buildShortIdHref(pageId),
       };
     }
 
@@ -188,29 +325,29 @@ export function parseAppRoute(hash: string): AppRoute {
       if (parts.length > 1) {
         return { kind: "not-found", rawHash: hash, path: `#/${cleaned}` };
       }
-      return { kind: "now", path: "#/now" };
+      return { kind: "now", path: buildSectionRouteHref("now") };
 
     case "projects":
       if (second) {
         return {
           kind: "project-detail",
           slugOrId: second,
-          path: buildProjectRouteHref(second),
+          path: `#/projects/${encodeURIComponent(second)}`,
         };
       }
-      return { kind: "projects", path: "#/projects" };
+      return { kind: "projects", path: buildSectionRouteHref("projects") };
 
     case "github":
       if (parts.length > 1) {
         return { kind: "not-found", rawHash: hash, path: `#/${cleaned}` };
       }
-      return { kind: "github", path: "#/github" };
+      return { kind: "github", path: buildSectionRouteHref("github") };
 
     case "work":
       if (parts.length > 1) {
         return { kind: "not-found", rawHash: hash, path: `#/${cleaned}` };
       }
-      return { kind: "work", path: "#/work" };
+      return { kind: "work", path: buildSectionRouteHref("work") };
 
     case "journal":
       if (second === "issues") {
@@ -218,37 +355,37 @@ export function parseAppRoute(hash: string): AppRoute {
           return {
             kind: "issue-detail",
             slugOrId: third,
-            path: buildIssueRouteHref(third),
+            path: `#/journal/issues/${encodeURIComponent(third)}`,
           };
         }
-        return { kind: "issues", path: "#/journal/issues" };
+        return { kind: "issues", path: buildSectionRouteHref("issues") };
       }
       if (second) {
         return {
           kind: "article-detail",
           slugOrId: second,
-          path: buildArticleRouteHref(second),
+          path: `#/journal/${encodeURIComponent(second)}`,
         };
       }
-      return { kind: "journal", path: "#/journal" };
+      return { kind: "journal", path: buildSectionRouteHref("journal") };
 
     case "knowledge":
       if (parts.length > 1) {
         return { kind: "not-found", rawHash: hash, path: `#/${cleaned}` };
       }
-      return { kind: "knowledge", path: "#/knowledge" };
+      return { kind: "knowledge", path: buildSectionRouteHref("knowledge") };
 
     case "about":
       if (parts.length > 1) {
         return { kind: "not-found", rawHash: hash, path: `#/${cleaned}` };
       }
-      return { kind: "about", path: "#/about" };
+      return { kind: "about", path: buildSectionRouteHref("about") };
 
     case "contact":
       if (parts.length > 1) {
         return { kind: "not-found", rawHash: hash, path: `#/${cleaned}` };
       }
-      return { kind: "contact", path: `#/contact` };
+      return { kind: "contact", path: buildSectionRouteHref("contact") };
 
     case "privacy":
     case "privacy-policy":
@@ -256,7 +393,7 @@ export function parseAppRoute(hash: string): AppRoute {
       if (parts.length > 1) {
         return { kind: "not-found", rawHash: hash, path: `#/${cleaned}` };
       }
-      return { kind: "privacy", path: "#/privacy" };
+      return { kind: "privacy", path: buildSectionRouteHref("privacy") };
 
     case "admin": {
       if (!second) {

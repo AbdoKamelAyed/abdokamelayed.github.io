@@ -6,6 +6,7 @@ import { formatDate, L, loc, t } from "../utils/i18n";
 import { getPublicVisitInsights, type VisitInsightsStore } from "../utils/visitInsights";
 import { buildWorkingNowItems } from "../utils/workingNow";
 import { getHomePageLayoutSettings } from "../utils/pageBuilder";
+import { buildSectionRouteHref } from "../utils/shortUrlEngine";
 import { RenderCustomPageBlock } from "./PublicCustomPageView";
 import { AuthorAvatar } from "../components/AuthorProfileCard";
 import { ArticleCard, ProjectCard } from "../components/Cards";
@@ -85,7 +86,7 @@ export const HomePage: React.FC<{
             <a
               href={
                 (homeSettings.primaryCtaHref && (safeUrl(homeSettings.primaryCtaHref) || (homeSettings.primaryCtaHref.startsWith("#") ? homeSettings.primaryCtaHref : ""))) ||
-                "#/projects"
+                buildSectionRouteHref("projects")
               }
               className="px-5 py-2.5 rounded-lg text-sm font-semibold bg-[var(--hub-primary)] text-[var(--hub-bg)] hover:opacity-90 transition-opacity whitespace-nowrap"
             >
@@ -93,13 +94,13 @@ export const HomePage: React.FC<{
                 L("Explore Projects", "استعراض المشاريع", lang)}
             </a>
             <a
-              href="#/journal"
+              href={buildSectionRouteHref("journal")}
               className="px-5 py-2.5 rounded-lg text-sm font-semibold border border-[var(--hub-border)] hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
             >
               {t("journal.title", lang)}
             </a>
             <a
-              href="#/now"
+              href={buildSectionRouteHref("now")}
               className="px-5 py-2.5 rounded-lg text-sm font-semibold border border-[var(--hub-border)] hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
             >
               {t("nav.now", lang)}
@@ -122,7 +123,7 @@ export const HomePage: React.FC<{
                 <h2 id="home-journal-heading" className="font-display text-xl font-semibold">
                   {t("home.latestJournal", lang)}
                 </h2>
-                <a href="#/journal" className="text-sm font-medium text-[var(--hub-secondary)] hover:underline">
+                <a href={buildSectionRouteHref("journal")} className="text-sm font-medium text-[var(--hub-secondary)] hover:underline">
                   {t("common.viewAll", lang)}
                 </a>
               </div>
@@ -149,7 +150,7 @@ export const HomePage: React.FC<{
                 <div className="space-y-1">
                   <div className="inline-flex items-center gap-1.5 text-xs font-mono text-[var(--hub-secondary)]">
                     <Compass className="w-3.5 h-3.5" />
-                    <span>#/now</span>
+                    <span>{buildSectionRouteHref("now")}</span>
                   </div>
                   <h2 id="home-working-now-heading" className="font-display text-xl sm:text-2xl font-bold">
                     {t("home.workingNow", lang)}
@@ -159,7 +160,7 @@ export const HomePage: React.FC<{
                   </p>
                 </div>
                 <a
-                  href="#/now"
+                  href={buildSectionRouteHref("now")}
                   data-testid="home-working-now-page-link"
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[var(--hub-primary)] text-[var(--hub-bg)] text-xs font-semibold hover:opacity-90 transition-opacity whitespace-nowrap"
                 >
@@ -220,7 +221,7 @@ export const HomePage: React.FC<{
                 <h2 id="home-projects-heading" className="font-display text-xl font-semibold">
                   {t("home.featuredProjects", lang)}
                 </h2>
-                <a href="#/projects" className="text-sm font-medium text-[var(--hub-secondary)] hover:underline">
+                <a href={buildSectionRouteHref("projects")} className="text-sm font-medium text-[var(--hub-secondary)] hover:underline">
                   {t("common.viewAll", lang)}
                 </a>
               </div>
@@ -251,7 +252,7 @@ export const HomePage: React.FC<{
                   <h2 id="home-stats-heading" className="font-display text-xl font-semibold">
                     {t("home.githubStats", lang)}
                   </h2>
-                  <a href="#/github" className="text-sm font-medium text-[var(--hub-secondary)] hover:underline">
+                  <a href={buildSectionRouteHref("github")} className="text-sm font-medium text-[var(--hub-secondary)] hover:underline">
                     {t("common.viewAll", lang)}
                   </a>
                 </div>
@@ -291,7 +292,7 @@ export const HomePage: React.FC<{
                 >
                   <div className="flex items-baseline justify-between gap-4">
                     <h2 className="font-display text-xl font-semibold min-w-0">{t("home.recentGithub", lang)}</h2>
-                    <a href="#/github" className="text-sm font-medium text-[var(--hub-secondary)] hover:underline shrink-0">
+                    <a href={buildSectionRouteHref("github")} className="text-sm font-medium text-[var(--hub-secondary)] hover:underline shrink-0">
                       {t("common.viewAll", lang)}
                     </a>
                   </div>

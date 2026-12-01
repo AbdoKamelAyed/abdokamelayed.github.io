@@ -10,11 +10,26 @@ import type {
 } from "../types/hub";
 import { loc } from "./i18n";
 import { parseMarkdownBlocks, tokenizeInlineMarkdown } from "./markdown";
+import {
+  buildSectionRouteHref,
+  getCanonicalShortHrefForArticle,
+  getCanonicalShortHrefForIssue,
+  getCanonicalShortHrefForKnowledge,
+  getCanonicalShortHrefForProject,
+} from "./shortUrlEngine";
 
 export function safeUrl(url: string | null | undefined): string {
   if (!url || typeof url !== "string") return "";
   const trimmed = url.trim();
-  if (trimmed.startsWith("#/") || trimmed.startsWith("./") || trimmed.startsWith("/")) {
+  if (
+    trimmed.startsWith("#(") ||
+    trimmed.startsWith("#id?") ||
+    trimmed.startsWith("#?") ||
+    trimmed.startsWith("?id=") ||
+    trimmed.startsWith("#/") ||
+    trimmed.startsWith("./") ||
+    trimmed.startsWith("/")
+  ) {
     return trimmed;
   }
   try {
@@ -135,7 +150,7 @@ export function buildSearchIndex(data: HubDatasets, lang: Lang): SearchHit[] {
       subtitle: loc(p.shortDescription, lang),
       meta: [p.category, p.status, ...p.techStack, loc(p.fullDescription, lang).slice(0, 260)].join(" "),
       tags: p.techStack.slice(0, 4),
-      route: `#/projects/${encodeURIComponent(p.slug || p.id)}`,
+      route: getCanonicalShortHrefForProject(p),
     });
   }
 
@@ -149,7 +164,7 @@ export function buildSearchIndex(data: HubDatasets, lang: Lang): SearchHit[] {
       subtitle: loc(a.subtitle, lang) || abstractText,
       meta: [...a.categories, ...a.tags, abstractText, bodyExcerpt].join(" "),
       tags: a.tags.slice(0, 4),
-      route: `#/journal/${encodeURIComponent(a.slug || a.id)}`,
+      route: getCanonicalShortHrefForArticle(a),
     });
   }
 
@@ -161,7 +176,7 @@ export function buildSearchIndex(data: HubDatasets, lang: Lang): SearchHit[] {
       subtitle: loc(k.summary, lang),
       meta: [k.category, k.entryType, ...k.tags, k.sourceAttribution].join(" "),
       tags: k.tags.slice(0, 4),
-      route: "#/knowledge",
+      route: getCanonicalShortHrefForKnowledge(k),
     });
   }
 
@@ -173,7 +188,7 @@ export function buildSearchIndex(data: HubDatasets, lang: Lang): SearchHit[] {
       subtitle: loc(iss.subtitle, lang),
       meta: [iss.cadence, iss.periodKey, ...(iss.topics || []), loc(iss.editorialNote, lang)].join(" "),
       tags: (iss.topics || []).slice(0, 4),
-      route: `#/journal/issues/${encodeURIComponent(iss.slug || iss.id)}`,
+      route: getCanonicalShortHrefForIssue(iss),
     });
   }
 
@@ -185,7 +200,7 @@ export function buildSearchIndex(data: HubDatasets, lang: Lang): SearchHit[] {
       subtitle: r.description || "",
       meta: [r.primaryLanguage || "", ...(r.topics || [])].join(" "),
       tags: [r.primaryLanguage || "", ...(r.topics || []).slice(0, 3)].filter(Boolean),
-      route: "#/github",
+      route: buildSectionRouteHref("github"),
     });
   }
 
@@ -197,7 +212,7 @@ export function buildSearchIndex(data: HubDatasets, lang: Lang): SearchHit[] {
       subtitle: `${loc(e.organization, lang)} — ${loc(e.summary, lang)}`,
       meta: (e.skills || []).join(" "),
       tags: (e.skills || []).slice(0, 4),
-      route: "#/work",
+      route: buildSectionRouteHref("work"),
     });
   }
 

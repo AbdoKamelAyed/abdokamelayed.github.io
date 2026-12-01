@@ -1,0 +1,133 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default-deny global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (
+          request.auth.token.email_verified == true &&
+          request.auth.token.email == 'abdokamel200514@gmail.com'
+        )
+      );
+    }
+
+    function isValidOptionalString(data, fieldName, maxLen) {
+      return !(fieldName in data) || (
+        data[fieldName] is string &&
+        data[fieldName].size() <= maxLen
+      );
+    }
+
+    function isValidVisitEvent(data) {
+      return data.keys().hasAll([
+          'id',
+          'path',
+          'section',
+          'title',
+          'timestamp',
+          'dateKey',
+          'device',
+          'browser',
+          'referrerHost',
+          'lang',
+          'sessionId',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'path',
+          'section',
+          'targetId',
+          'title',
+          'timestamp',
+          'dateKey',
+          'device',
+          'browser',
+          'referrerHost',
+          'referrerUrl',
+          'utmSource',
+          'lang',
+          'sessionId',
+          'createdAt'
+        ]) &&
+        data.id is string &&
+        data.id.size() >= 1 &&
+        data.id.size() <= 80 &&
+        data.id.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.path is string &&
+        data.path.size() >= 1 &&
+        data.path.size() <= 200 &&
+        data.section is string &&
+        data.section.size() >= 1 &&
+        data.section.size() <= 40 &&
+        data.title is string &&
+        data.title.size() >= 1 &&
+        data.title.size() <= 200 &&
+        data.timestamp is string &&
+        data.timestamp.size() >= 10 &&
+        data.timestamp.size() <= 40 &&
+        data.dateKey is string &&
+        data.dateKey.size() <= 16 &&
+        data.dateKey.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        data.device is string &&
+        data.device in ['mobile', 'tablet', 'desktop'] &&
+        data.browser is string &&
+        data.browser in ['Chrome', 'Firefox', 'Safari', 'Edge', 'Opera', 'Other'] &&
+        data.referrerHost is string &&
+        data.referrerHost.size() >= 1 &&
+        data.referrerHost.size() <= 160 &&
+        data.lang is string &&
+        data.lang in ['en', 'ar'] &&
+        data.sessionId is string &&
+        data.sessionId.size() >= 1 &&
+        data.sessionId.size() <= 80 &&
+        data.sessionId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        isValidOptionalString(data, 'targetId', 120) &&
+        isValidOptionalString(data, 'referrerUrl', 320) &&
+        isValidOptionalString(data, 'utmSource', 80) &&
+        data.createdAt == request.time;
+    }
+
+    // Connection validation probe used on startup (single doc get only)
+    match /test/{docId} {
+      allow get: if isValidId(docId);
+      allow list, write: if false;
+    }
+
+    // Private admin identity allowlist (no client writes)
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isSignedIn() && request.auth.uid == adminId;
+      allow list, write: if false;
+    }
+
+    // Non-PII cross-browser & external-referrer telemetry events
+    match /visit_events/{eventId} {
+      allow get: if isValidId(eventId) && existing().section is string && existing().dateKey is string;
+      allow list: if request.query.limit != null && request.query.limit <= 250 && existing().createdAt > timestamp.date(2020, 1, 1);
+      allow create: if isValidId(eventId) && isValidVisitEvent(incoming()) && incoming().id == eventId;
+      allow update: if false;
+      allow delete: if isValidId(eventId) && isAdmin();
+    }
+  }
+}

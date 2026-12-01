@@ -3,6 +3,7 @@ import { ArrowUpRight, User } from "lucide-react";
 import type { Lang } from "../types/hub";
 import { safeMediaUrl, safeUrl } from "../utils/analytics";
 import { L } from "../utils/i18n";
+import { buildSectionRouteHref } from "../utils/shortUrlEngine";
 
 export const DEFAULT_AUTHOR_AVATAR = "/src/assets/images/author_abdo_portrait_1795606693025.jpg";
 
@@ -107,7 +108,7 @@ export const AuthorProfileCard: React.FC<{
         {(cleanGithub || cleanWeb) && (
           <div className="flex flex-wrap sm:flex-col items-start sm:items-end gap-2 shrink-0 print:hidden">
             <a
-              href="#/about"
+              href={buildSectionRouteHref("about")}
               className="px-3.5 py-2 rounded-lg border border-[var(--hub-border)] text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap"
             >
               {L("Author Profile", "ملف الكاتب", lang)}

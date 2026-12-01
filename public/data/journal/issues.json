@@ -3,6 +3,7 @@
   "items": [
     {
       "id": "issue-2026-annual-architecture",
+      "shortId": "30001",
       "slug": "2026-annual-systems-edition",
       "issueNumber": "ED. 01 · ANNUAL",
       "cadence": "annual",
@@ -37,6 +38,7 @@
     },
     {
       "id": "issue-2026-11-monthly",
+      "shortId": "30002",
       "slug": "november-2026-pipeline-digest",
       "issueNumber": "ED. 02 · MONTHLY",
       "cadence": "monthly",
@@ -70,6 +72,7 @@
     },
     {
       "id": "issue-2026-w48-weekly",
+      "shortId": "30003",
       "slug": "week-48-2026-architecture-focus",
       "issueNumber": "ED. 03 · WEEKLY",
       "cadence": "weekly",

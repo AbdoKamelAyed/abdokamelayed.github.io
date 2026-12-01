@@ -18,6 +18,7 @@ import {
   selectArticlesForIssue,
 } from "../../utils/issues";
 import { buildIssuePdfInput, generatePdfBytes, triggerPdfDownload } from "../../utils/pdfMaker";
+import { getCanonicalShortHrefForIssue } from "../../utils/shortUrlEngine";
 
 const ISSUE_COVERS = [
   { label: "Edition Monograph", path: "/src/assets/images/journal_issue_cover_1795606693391.jpg" },
@@ -277,7 +278,7 @@ export const IssueBuilderPanel: React.FC<{
                     <span>PDF</span>
                   </button>
                   <a
-                    href={`#/journal/issues/${encodeURIComponent(issue.slug)}`}
+                    href={getCanonicalShortHrefForIssue(issue)}
                     className="px-2 py-1 rounded border border-[var(--hub-border)] text-blue-600 dark:text-blue-400"
                   >
                     {L("Open", "فتح", lang)}

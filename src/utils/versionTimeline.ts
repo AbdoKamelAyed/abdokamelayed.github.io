@@ -13,6 +13,7 @@ import type {
 } from "../types/hub";
 import type { AdminAuditEntry } from "./adminAuth";
 import { L, loc } from "./i18n";
+import { getCanonicalShortHrefForArticle, getCanonicalShortHrefForIssue } from "./shortUrlEngine";
 
 export const VERSION_SNAPSHOTS_STORAGE_KEY = "abdo_hub_version_snapshots_v1";
 export const MAX_VERSION_SNAPSHOTS = 20;
@@ -447,7 +448,7 @@ export function buildVersionsTimeline(params: {
       ),
       tag: issue.issueNumber || issue.periodKey,
       actor: data.website.defaultAuthor || "Editorial",
-      href: `#/journal/issues/${encodeURIComponent(issue.slug)}`,
+      href: getCanonicalShortHrefForIssue(issue),
     });
   }
 
@@ -466,7 +467,7 @@ export function buildVersionsTimeline(params: {
       ),
       tag: article.type.toUpperCase(),
       actor: article.author || data.website.defaultAuthor || "Author",
-      href: `#/journal/${encodeURIComponent(article.slug)}`,
+      href: getCanonicalShortHrefForArticle(article),
     });
   }
 

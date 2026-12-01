@@ -5,6 +5,7 @@ import { safeUrl } from "../utils/analytics";
 import { L, loc, t } from "../utils/i18n";
 import { AuthorAvatar } from "../components/AuthorProfileCard";
 import { getExistingPageConfig } from "../utils/pageBuilder";
+import { buildSectionRouteHref } from "../utils/shortUrlEngine";
 import { ExistingPageBlocksSection } from "./PublicCustomPageView";
 
 export const AboutPage: React.FC<{ data: HubDatasets; lang: Lang }> = ({ data, lang }) => {
@@ -130,7 +131,7 @@ export const AboutPage: React.FC<{ data: HubDatasets; lang: Lang }> = ({ data, l
                 );
               })}
               <a
-                href="#/contact"
+                href={buildSectionRouteHref("contact")}
                 className="inline-flex items-center px-3.5 py-2 rounded-lg bg-[var(--hub-primary)] text-[var(--hub-bg)] text-xs font-semibold"
               >
                 {t("nav.contact", lang)}

@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from "react";
-import { Activity, Download, Globe, Laptop, RotateCcw, Users } from "lucide-react";
+import { Activity, Cloud, Download, Globe, Laptop, Monitor, RefreshCw, RotateCcw, Users } from "lucide-react";
 import type { HubDatasets, Lang } from "../../types/hub";
 import { formatDateTime, L } from "../../utils/i18n";
+import { fetchCrossBrowserVisitsSnapshot } from "../../services/visitTrackingService";
 import {
   exportVisitsCsv,
   getAdminVisitAnalytics,
@@ -26,6 +27,26 @@ export const AdminVisitInsightsPanel: React.FC<AdminVisitInsightsPanelProps> = (
   onNotify,
 }) => {
   const [confirmReset, setConfirmReset] = useState(false);
+  const [syncingCloud, setSyncingCloud] = useState(false);
+
+  const handleSyncCloudVisits = async () => {
+    setSyncingCloud(true);
+    try {
+      const merged = await fetchCrossBrowserVisitsSnapshot();
+      window.dispatchEvent(new CustomEvent("abdo-visits-updated", { detail: merged }));
+      onNotify(
+        L(
+          `Synced ${merged.totalVisits} cross-browser visits from Firebase Firestore.`,
+          `تمت مزامنة ${merged.totalVisits} زيارة من جميع المتصفحات عبر Firebase Firestore.`,
+          lang
+        )
+      );
+    } catch {
+      onNotify(L("Using local cached visit telemetry.", "يتم استخدام سجل الزيارات المحلي حالياً.", lang));
+    } finally {
+      setSyncingCloud(false);
+    }
+  };
 
   const analytics = useMemo(
     () => getAdminVisitAnalytics(visitStore, data.allArticlesRaw, data.projects, lang, 7),
@@ -93,7 +114,7 @@ export const AdminVisitInsightsPanel: React.FC<AdminVisitInsightsPanelProps> = (
             {analytics.avgDailyVisits}
           </div>
           <div className="text-[11px] text-[var(--hub-text-muted)] mt-0.5">
-            {analytics.topRoutes[0]?.path || "#/"} {L("top route", "أكثر مسار", lang)}
+            {analytics.topRoutes[0]?.path || "#(id?1000)"} {L("top route", "أكثر مسار", lang)}
           </div>
         </div>
       </div>
@@ -116,6 +137,22 @@ export const AdminVisitInsightsPanel: React.FC<AdminVisitInsightsPanelProps> = (
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[11px] font-mono">
+              <Cloud className="w-3.5 h-3.5" />
+              <span>{L("Cross-Browser Firestore Live", "مزامنة سحابية عبر المتصفحات", lang)}</span>
+            </span>
+
+            <button
+              type="button"
+              data-testid="sync-cloud-visits-btn"
+              onClick={handleSyncCloudVisits}
+              disabled={syncingCloud}
+              className="px-3 py-2 rounded-lg border border-[var(--hub-border)] text-xs font-semibold inline-flex items-center gap-1.5 hover:border-[var(--hub-secondary)] cursor-pointer disabled:opacity-60"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${syncingCloud ? "animate-spin" : ""}`} />
+              <span>{syncingCloud ? L("Syncing...", "جارٍ المزامنة...", lang) : L("Sync Cloud", "مزامنة السحابة", lang)}</span>
+            </button>
+
             <button
               type="button"
               data-testid="export-visits-csv-btn"
@@ -281,8 +318,8 @@ export const AdminVisitInsightsPanel: React.FC<AdminVisitInsightsPanelProps> = (
         </section>
       </div>
 
-      {/* Devices, Languages, Referrers */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      {/* Devices, Browsers, Languages, Referrers */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <section className="rounded-2xl border border-[var(--hub-border)] hub-surface p-5 space-y-3">
           <h3 className="font-display text-sm font-semibold inline-flex items-center gap-1.5">
             <Laptop className="w-4 h-4 text-[var(--hub-secondary)]" />
@@ -294,6 +331,26 @@ export const AdminVisitInsightsPanel: React.FC<AdminVisitInsightsPanelProps> = (
                 <span className="capitalize">{d.device}</span>
                 <span className="font-mono tabular-nums text-[var(--hub-text-muted)]">
                   {d.count} ({d.sharePercent}%)
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section
+          data-testid="admin-visits-browser-breakdown"
+          className="rounded-2xl border border-[var(--hub-border)] hub-surface p-5 space-y-3"
+        >
+          <h3 className="font-display text-sm font-semibold inline-flex items-center gap-1.5">
+            <Monitor className="w-4 h-4 text-[var(--hub-secondary)]" />
+            <span>{L("Browser Breakdown", "توزيع المتصفحات", lang)}</span>
+          </h3>
+          <ul className="space-y-2 text-xs">
+            {analytics.browserSplit.map((b) => (
+              <li key={b.browser} className="flex items-center justify-between">
+                <span>{b.browser}</span>
+                <span className="font-mono tabular-nums text-[var(--hub-text-muted)]">
+                  {b.count} ({b.sharePercent}%)
                 </span>
               </li>
             ))}
@@ -354,6 +411,7 @@ export const AdminVisitInsightsPanel: React.FC<AdminVisitInsightsPanelProps> = (
                   <th className="py-2 pe-3 font-medium text-start">{L("Time", "الوقت", lang)}</th>
                   <th className="py-2 pe-3 font-medium text-start">{L("Route", "المسار", lang)}</th>
                   <th className="py-2 pe-3 font-medium text-start">{L("Title", "العنوان", lang)}</th>
+                  <th className="py-2 pe-3 font-medium text-start">{L("Browser", "المتصفح", lang)}</th>
                   <th className="py-2 pe-3 font-medium text-start">{L("Device", "الجهاز", lang)}</th>
                   <th className="py-2 pe-3 font-medium text-start">{L("Lang", "اللغة", lang)}</th>
                   <th className="py-2 font-medium text-start">{L("Referrer", "المصدر", lang)}</th>
@@ -367,6 +425,7 @@ export const AdminVisitInsightsPanel: React.FC<AdminVisitInsightsPanelProps> = (
                     </td>
                     <td className="py-2 pe-3 font-mono whitespace-nowrap">{ev.path}</td>
                     <td className="py-2 pe-3 max-w-[240px] truncate">{ev.title}</td>
+                    <td className="py-2 pe-3 font-mono">{ev.browser || "Other"}</td>
                     <td className="py-2 pe-3 capitalize">{ev.device}</td>
                     <td className="py-2 pe-3 font-mono uppercase">{ev.lang}</td>
                     <td className="py-2 font-mono">{ev.referrerHost}</td>

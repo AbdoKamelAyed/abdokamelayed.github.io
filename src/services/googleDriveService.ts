@@ -1,12 +1,10 @@
-import { getApp, getApps, initializeApp } from "firebase/app";
 import {
-  getAuth,
   GoogleAuthProvider,
   onAuthStateChanged,
   signInWithPopup,
   type User,
 } from "firebase/auth";
-import firebaseConfig from "../../firebase-applet-config.json";
+import { firebaseAuth } from "./firebaseClient";
 import {
   buildDriveMultipartBody,
   formatDriveFilesQuery,
@@ -15,8 +13,7 @@ import {
 
 export const GOOGLE_DRIVE_SCOPES = ["https://www.googleapis.com/auth/drive.file"] as const;
 
-const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
-const auth = getAuth(app);
+const auth = firebaseAuth;
 
 const provider = new GoogleAuthProvider();
 for (const scope of GOOGLE_DRIVE_SCOPES) {

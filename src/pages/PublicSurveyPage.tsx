@@ -6,6 +6,7 @@ import {
   submitSurveyResponse,
   type SurveyFormField,
 } from "../utils/surveyForms";
+import { buildSectionRouteHref } from "../utils/shortUrlEngine";
 import { ActionButton } from "../components/ActionButton";
 import {
   CheckCircle2,
@@ -146,7 +147,7 @@ export const PublicSurveyPage: React.FC<PublicSurveyPageProps> = ({ formId, lang
           </p>
           <div className="pt-2">
             <a
-              href="#/"
+              href={buildSectionRouteHref("home")}
               className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-lg bg-[var(--hub-accent)] text-white hover:opacity-90"
             >
               {L("Return to Home", "العودة للرئيسية", lang)}
@@ -399,7 +400,7 @@ export const PublicSurveyPage: React.FC<PublicSurveyPageProps> = ({ formId, lang
         {/* Header & Meta Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--hub-text-muted)]">
           <a
-            href="#/"
+            href={buildSectionRouteHref("home")}
             className="inline-flex items-center gap-1 hover:text-[var(--hub-accent)] transition-colors"
           >
             {lang === "ar" ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
@@ -501,7 +502,7 @@ export const PublicSurveyPage: React.FC<PublicSurveyPageProps> = ({ formId, lang
                   {L("Submit Another Response", "إرسال استجابة أخرى", lang)}
                 </button>
                 <a
-                  href="#/"
+                  href={buildSectionRouteHref("home")}
                   className="px-4 py-2 rounded-lg bg-[var(--hub-accent)] text-white hover:opacity-90 text-xs font-semibold"
                 >
                   {L("Back to Home", "العودة للرئيسية", lang)}

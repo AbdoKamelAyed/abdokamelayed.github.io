@@ -1,7 +1,7 @@
-import type { HubDatasets, Lang } from "../types/hub";
+import type { ArticleRecord, HubDatasets, Lang, MediaAssetRecord } from "../types/hub";
 import { loc } from "./i18n";
 import { safeMediaUrl, safeUrl } from "./analytics";
-import { resolveLinkPreviewImage } from "./socialShare";
+import { DEFAULT_OG_COVER_PATH, resolveLinkPreviewImage } from "./socialShare";
 import { listSurveyForms, getSurveyFormByIdOrSlug } from "./surveyForms";
 import {
   listCustomPages,
@@ -16,6 +16,16 @@ import {
   analyzeTitleStrength,
   getCollectiveKnowsAbout,
 } from "./seoDataset";
+import {
+  buildSectionRouteHref,
+  buildShortIdHref,
+  getCanonicalShortHrefForArticle,
+  getCanonicalShortHrefForIssue,
+  getCanonicalShortHrefForProject,
+  matchArticleByToken,
+  matchIssueByToken,
+  matchProjectByToken,
+} from "./shortUrlEngine";
 
 export interface SeoAuditItem {
   id: string;
@@ -37,6 +47,67 @@ export interface AgenticReadinessReport {
   score: number;
   maxScore: number;
   checks: AgenticReadinessCheck[];
+}
+
+function isCrawleableImage(url: string | null | undefined): string {
+  if (!url || typeof url !== "string") return "";
+  const trimmed = url.trim();
+  if (!trimmed || trimmed.startsWith("idb://")) return "";
+  if (/^data:image\//i.test(trimmed)) return "";
+  if (trimmed.startsWith("/") || trimmed.startsWith("./")) return trimmed;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") return parsed.href;
+  } catch {
+    return "";
+  }
+  return "";
+}
+
+/**
+ * Resolves the highest-priority article image for OpenGraph / Twitter cards:
+ * 1) article.coverImage (when public/crawlable)
+ * 2) first embedded image media asset (`[[embed:assetId]]`)
+ * 3) first Markdown `![alt](url)` or HTML `<img src="url">` image in article content
+ * 4) fallback OG/site image
+ */
+export function resolveArticleBestImageCandidate(
+  article: Pick<ArticleRecord, "coverImage" | "content">,
+  mediaAssets: MediaAssetRecord[] | undefined,
+  defaultFallback: string
+): string {
+  const cover = isCrawleableImage(article.coverImage);
+  if (cover) return cover;
+
+  const combinedContent = [
+    typeof article.content === "string" ? article.content : article.content?.en || "",
+    typeof article.content === "string" ? "" : article.content?.ar || "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  if (combinedContent && Array.isArray(mediaAssets)) {
+    const embedMatches = combinedContent.matchAll(/\[\[embed:([a-zA-Z0-9_-]+)/g);
+    for (const m of embedMatches) {
+      const asset = mediaAssets.find((item) => item.id === m[1] && item.mediaType === "image");
+      const assetUrl = isCrawleableImage(asset?.url);
+      if (assetUrl) return assetUrl;
+    }
+  }
+
+  const mdImgMatch = combinedContent.match(/!\[[^\]]*\]\(([^)\s]+)(?:\s+["'][^"']*["'])?\)/);
+  if (mdImgMatch?.[1]) {
+    const candidate = isCrawleableImage(mdImgMatch[1]);
+    if (candidate) return candidate;
+  }
+
+  const htmlImgMatch = combinedContent.match(/<img[^>]+src=["']([^"']+)["']/i);
+  if (htmlImgMatch?.[1]) {
+    const candidate = isCrawleableImage(htmlImgMatch[1]);
+    if (candidate) return candidate;
+  }
+
+  return isCrawleableImage(defaultFallback) || DEFAULT_OG_COVER_PATH;
 }
 
 export function evaluateAgenticAiReadiness(
@@ -242,16 +313,16 @@ export function generateLlmsTxt(data: HubDatasets, lang: Lang = "en"): string {
     ...(knowsAbout.length > 0 ? [`Core Domains: ${knowsAbout.slice(0, 12).join(", ")}`] : []),
     "",
     "## Primary Sections",
-    `- [Home & Portfolio Overview](${base}/): Featured builds, editorial highlights, and developer profile.`,
-    `- [Projects Archive](${base}/#/projects): Interactive repository showcase with engineering stacks and live deployments.`,
-    `- [GitHub Intelligence](${base}/#/github): Live repository metrics, languages, and release momentum.`,
-    `- [Experience & Skills](${base}/#/work): Career timeline, domain expertise, and research areas.`,
-    `- [Now Focus](${base}/#/now): Active engineering priorities and current builds.`,
-    `- [Engineering Journal](${base}/#/journal): Technical essays, architecture notes, and curated issues.`,
-    `- [Knowledge Base](${base}/#/knowledge): Structured architecture patterns, tools, and field references.`,
-    `- [About](${base}/#/about): Biography, principles, and background.`,
-    `- [Contact](${base}/#/contact): Direct communication channels and collaboration inquiry.`,
-    `- [Privacy & Data Policy](${base}/#/privacy): Local-first storage, AES-GCM-256 vault security, and telemetry transparency.`,
+    `- [Home & Portfolio Overview](${base}/${buildSectionRouteHref("home")}): Featured builds, editorial highlights, and developer profile.`,
+    `- [Projects Archive](${base}/${buildSectionRouteHref("projects")}): Interactive repository showcase with engineering stacks and live deployments.`,
+    `- [GitHub Intelligence](${base}/${buildSectionRouteHref("github")}): Live repository metrics, languages, and release momentum.`,
+    `- [Experience & Skills](${base}/${buildSectionRouteHref("work")}): Career timeline, domain expertise, and research areas.`,
+    `- [Now Focus](${base}/${buildSectionRouteHref("now")}): Active engineering priorities and current builds.`,
+    `- [Engineering Journal](${base}/${buildSectionRouteHref("journal")}): Technical essays, architecture notes, and curated issues.`,
+    `- [Knowledge Base](${base}/${buildSectionRouteHref("knowledge")}): Structured architecture patterns, tools, and field references.`,
+    `- [About](${base}/${buildSectionRouteHref("about")}): Biography, principles, and background.`,
+    `- [Contact](${base}/${buildSectionRouteHref("contact")}): Direct communication channels and collaboration inquiry.`,
+    `- [Privacy & Data Policy](${base}/${buildSectionRouteHref("privacy")}): Local-first storage, AES-GCM-256 vault security, and telemetry transparency.`,
     "",
   ];
 
@@ -261,7 +332,7 @@ export function generateLlmsTxt(data: HubDatasets, lang: Lang = "en"): string {
       const name = loc(p.name, lang);
       const desc = loc(p.shortDescription, lang);
       const stack = p.techStack.length > 0 ? ` [${p.techStack.slice(0, 5).join(", ")}]` : "";
-      lines.push(`- [${name}](${base}/#/projects/${encodeURIComponent(p.slug || p.id)}): ${desc}${stack}`);
+      lines.push(`- [${name}](${base}/${getCanonicalShortHrefForProject(p)}): ${desc}${stack}`);
     }
     lines.push("");
   }
@@ -271,7 +342,7 @@ export function generateLlmsTxt(data: HubDatasets, lang: Lang = "en"): string {
     for (const a of data.articles.slice(0, 15)) {
       const title = loc(a.title, lang);
       const sub = a.seo?.description || loc(a.subtitle, lang);
-      lines.push(`- [${title}](${base}/#/journal/${encodeURIComponent(a.slug || a.id)}): ${sub}`);
+      lines.push(`- [${title}](${base}/${getCanonicalShortHrefForArticle(a)}): ${sub}`);
     }
     lines.push("");
   }
@@ -280,7 +351,7 @@ export function generateLlmsTxt(data: HubDatasets, lang: Lang = "en"): string {
     lines.push("## Interactive Custom Pages");
     for (const cp of customPages) {
       lines.push(
-        `- [${loc(cp.title, lang)}](${base}/#(id?${encodeURIComponent(cp.id)})): ${loc(cp.description, lang) || "Custom digital portal page."}`
+        `- [${loc(cp.title, lang)}](${base}/${buildShortIdHref(cp.id)}): ${loc(cp.description, lang) || "Custom digital portal page."}`
       );
     }
     lines.push("");
@@ -290,7 +361,7 @@ export function generateLlmsTxt(data: HubDatasets, lang: Lang = "en"): string {
     lines.push("## Active Survey & Intake Forms");
     for (const sf of surveys) {
       lines.push(
-        `- [${loc(sf.title, lang)}](${base}/#(id?${encodeURIComponent(sf.id)})): ${loc(sf.description, lang) || "Interactive intake form."}`
+        `- [${loc(sf.title, lang)}](${base}/${buildShortIdHref(sf.id)}): ${loc(sf.description, lang) || "Interactive intake form."}`
       );
     }
     lines.push("");
@@ -330,7 +401,7 @@ export function generateLlmsFullTxt(data: HubDatasets, lang: Lang = "en"): strin
     lines.push("### Complete Project Catalog");
     for (const p of data.projects) {
       lines.push(`#### ${loc(p.name, lang)} (${p.status} · ${p.category})`);
-      lines.push(`URL: ${base}/#/projects/${encodeURIComponent(p.slug || p.id)}`);
+      lines.push(`URL: ${base}/${getCanonicalShortHrefForProject(p)}`);
       if (p.githubRepoUrl) lines.push(`Repository: ${p.githubRepoUrl}`);
       if (p.liveDemoUrl) lines.push(`Live Demo: ${p.liveDemoUrl}`);
       lines.push(`Stack: ${p.techStack.join(", ") || "N/A"}`);
@@ -343,7 +414,7 @@ export function generateLlmsFullTxt(data: HubDatasets, lang: Lang = "en"): strin
     lines.push("### Article Abstracts & Tags");
     for (const a of data.articles) {
       lines.push(`#### ${loc(a.title, lang)} (${a.publishedAt.slice(0, 10)})`);
-      lines.push(`URL: ${base}/#/journal/${encodeURIComponent(a.slug || a.id)}`);
+      lines.push(`URL: ${base}/${getCanonicalShortHrefForArticle(a)}`);
       lines.push(`Category: ${a.categories?.[0] || a.type} · Reading Time: ${a.readingTimeMinutes} min · Tags: ${a.tags.join(", ")}`);
       lines.push(a.seo?.description || loc(a.subtitle, lang));
       lines.push("");
@@ -373,34 +444,34 @@ export function generateSitemapXml(data: HubDatasets): string {
     urls.push({ locUrl, lastmod: lastmod || fallbackDate, priority });
   };
 
-  pushUrl(`${base}/`, fallbackDate, "1.0");
-  pushUrl(`${base}/#/now`, fallbackDate, "0.9");
-  pushUrl(`${base}/#/projects`, fallbackDate, "0.9");
-  pushUrl(`${base}/#/github`, fallbackDate, "0.85");
-  pushUrl(`${base}/#/work`, fallbackDate, "0.85");
-  pushUrl(`${base}/#/journal`, fallbackDate, "0.9");
-  pushUrl(`${base}/#/knowledge`, fallbackDate, "0.85");
-  pushUrl(`${base}/#/about`, (data.profileSettings.updatedAt || fallbackDate).slice(0, 10), "0.8");
-  pushUrl(`${base}/#/contact`, fallbackDate, "0.75");
-  pushUrl(`${base}/#/privacy`, fallbackDate, "0.65");
+  pushUrl(`${base}/${buildSectionRouteHref("home")}`, fallbackDate, "1.0");
+  pushUrl(`${base}/${buildSectionRouteHref("now")}`, fallbackDate, "0.9");
+  pushUrl(`${base}/${buildSectionRouteHref("projects")}`, fallbackDate, "0.9");
+  pushUrl(`${base}/${buildSectionRouteHref("github")}`, fallbackDate, "0.85");
+  pushUrl(`${base}/${buildSectionRouteHref("work")}`, fallbackDate, "0.85");
+  pushUrl(`${base}/${buildSectionRouteHref("journal")}`, fallbackDate, "0.9");
+  pushUrl(`${base}/${buildSectionRouteHref("knowledge")}`, fallbackDate, "0.85");
+  pushUrl(`${base}/${buildSectionRouteHref("about")}`, (data.profileSettings.updatedAt || fallbackDate).slice(0, 10), "0.8");
+  pushUrl(`${base}/${buildSectionRouteHref("contact")}`, fallbackDate, "0.75");
+  pushUrl(`${base}/${buildSectionRouteHref("privacy")}`, fallbackDate, "0.65");
 
   for (const p of data.projects) {
     pushUrl(
-      `${base}/#/projects/${encodeURIComponent(p.slug || p.id)}`,
+      `${base}/${getCanonicalShortHrefForProject(p)}`,
       (p.updatedAt || p.createdAt || fallbackDate).slice(0, 10),
       "0.8"
     );
   }
   for (const a of data.articles) {
     pushUrl(
-      `${base}/#/journal/${encodeURIComponent(a.slug || a.id)}`,
+      `${base}/${getCanonicalShortHrefForArticle(a)}`,
       (a.updatedAt || a.publishedAt || fallbackDate).slice(0, 10),
       a.featured ? "0.9" : "0.75"
     );
   }
   for (const issue of data.issues) {
     pushUrl(
-      `${base}/#/journal/issues/${encodeURIComponent(issue.slug || issue.id)}`,
+      `${base}/${getCanonicalShortHrefForIssue(issue)}`,
       (issue.updatedAt || issue.publishedAt || fallbackDate).slice(0, 10),
       "0.85"
     );
@@ -408,7 +479,7 @@ export function generateSitemapXml(data: HubDatasets): string {
   for (const cp of listCustomPages()) {
     if (cp.status !== "published") continue;
     pushUrl(
-      `${base}/#(id?${encodeURIComponent(cp.id)})`,
+      `${base}/${buildShortIdHref(cp.id)}`,
       (cp.updatedAt || cp.createdAt || fallbackDate).slice(0, 10),
       "0.7"
     );
@@ -416,7 +487,7 @@ export function generateSitemapXml(data: HubDatasets): string {
   for (const sf of listSurveyForms()) {
     if (sf.status !== "active") continue;
     pushUrl(
-      `${base}/#(id?${encodeURIComponent(sf.id)})`,
+      `${base}/${buildShortIdHref(sf.id)}`,
       (sf.updatedAt || sf.createdAt || fallbackDate).slice(0, 10),
       "0.6"
     );
@@ -540,30 +611,28 @@ export function buildStructuredDataJsonLd(
     publisher: { "@id": personId },
     potentialAction: {
       "@type": "SearchAction",
-      target: `${base}/#/?q={search_term_string}`,
+      target: `${base}/${buildSectionRouteHref("home")}&q={search_term_string}`,
       "query-input": "required name=search_term_string",
     },
   };
 
   const graph: Record<string, unknown>[] = [personNode, websiteNode];
-  let pageUrl = `${base}/`;
+  let pageUrl = `${base}/${buildSectionRouteHref("home")}`;
   let pageName = siteTitle;
   let pageDescription = loc(data.website.seoDescription, lang);
   let pageType: string = route.section === "home" ? "ProfilePage" : "WebPage";
 
   const breadcrumbs: { name: string; item: string }[] = [
-    { name: lang === "ar" ? "الرئيسية" : "Home", item: `${base}/` },
+    { name: lang === "ar" ? "الرئيسية" : "Home", item: `${base}/${buildSectionRouteHref("home")}` },
   ];
 
   if (route.section === "journal" && route.param === "issues" && route.subParam) {
-    const issue = data.issues.find(
-      (x) => x.slug === decodeURIComponent(route.subParam!) || x.id === route.subParam
-    );
+    const issue = matchIssueByToken(data.issues || [], route.subParam);
     if (issue) {
-      pageUrl = `${base}/#/journal/issues/${encodeURIComponent(issue.slug)}`;
+      pageUrl = `${base}/${getCanonicalShortHrefForIssue(issue)}`;
       pageName = loc(issue.title, lang);
       pageDescription = loc(issue.subtitle, lang) || pageDescription;
-      breadcrumbs.push({ name: "Journal", item: `${base}/#/journal` });
+      breadcrumbs.push({ name: "Journal", item: `${base}/${buildSectionRouteHref("journal")}` });
       breadcrumbs.push({ name: pageName, item: pageUrl });
       graph.push({
         "@type": "PublicationIssue",
@@ -577,14 +646,22 @@ export function buildStructuredDataJsonLd(
       });
     }
   } else if (route.section === "journal" && route.param) {
-    const art = data.articles.find(
-      (x) => x.slug === decodeURIComponent(route.param!) || x.id === route.param
-    );
+    const art = matchArticleByToken(data.articles || [], route.param);
     if (art) {
-      pageUrl = `${base}/#/journal/${encodeURIComponent(art.slug)}`;
+      pageUrl = `${base}/${getCanonicalShortHrefForArticle(art)}`;
       pageName = loc(art.title, lang);
       pageDescription = art.seo?.description || loc(art.subtitle, lang) || pageDescription;
-      breadcrumbs.push({ name: "Journal", item: `${base}/#/journal` });
+      const articleImageCandidate = resolveArticleBestImageCandidate(
+        art,
+        data.mediaAssets,
+        data.website.ogImage || data.profileSettings.avatarUrl || DEFAULT_OG_COVER_PATH
+      );
+      const articleImageAbs = resolveLinkPreviewImage(
+        articleImageCandidate,
+        data.website.ogImage,
+        base
+      ).absoluteUrl;
+      breadcrumbs.push({ name: "Journal", item: `${base}/${buildSectionRouteHref("journal")}` });
       breadcrumbs.push({ name: pageName, item: pageUrl });
       graph.push({
         "@type": "BlogPosting",
@@ -592,7 +669,7 @@ export function buildStructuredDataJsonLd(
         description: pageDescription,
         datePublished: art.publishedAt,
         dateModified: art.updatedAt,
-        image: resolveLinkPreviewImage(art.coverImage, data.website.ogImage, base).absoluteUrl,
+        image: articleImageAbs,
         keywords: art.tags.join(", "),
         author: {
           "@type": "Person",
@@ -605,14 +682,12 @@ export function buildStructuredDataJsonLd(
       });
     }
   } else if (route.section === "projects" && route.param) {
-    const proj = data.projects.find(
-      (x) => x.slug === decodeURIComponent(route.param!) || x.id === route.param
-    );
+    const proj = matchProjectByToken(data.projects || [], route.param);
     if (proj) {
-      pageUrl = `${base}/#/projects/${encodeURIComponent(proj.slug)}`;
+      pageUrl = `${base}/${getCanonicalShortHrefForProject(proj)}`;
       pageName = loc(proj.name, lang);
       pageDescription = loc(proj.shortDescription, lang) || pageDescription;
-      breadcrumbs.push({ name: "Projects", item: `${base}/#/projects` });
+      breadcrumbs.push({ name: "Projects", item: `${base}/${buildSectionRouteHref("projects")}` });
       breadcrumbs.push({ name: pageName, item: pageUrl });
       graph.push({
         "@type": "SoftwareSourceCode",
@@ -626,7 +701,7 @@ export function buildStructuredDataJsonLd(
     }
   } else if (route.section === "privacy") {
     pageType = "PrivacyPolicy";
-    pageUrl = `${base}/#/privacy`;
+    pageUrl = `${base}/${buildSectionRouteHref("privacy")}`;
     pageName = lang === "ar" ? "سياسة الخصوصية وحماية البيانات" : "Privacy & Data Policy";
     pageDescription =
       lang === "ar"
@@ -637,13 +712,13 @@ export function buildStructuredDataJsonLd(
     if (faqNode) graph.push(faqNode);
   } else if (route.section === "contact") {
     pageType = "ContactPage";
-    pageUrl = `${base}/#/contact`;
+    pageUrl = `${base}/${buildSectionRouteHref("contact")}`;
     pageName = lang === "ar" ? "تواصل معي" : "Contact";
     breadcrumbs.push({ name: pageName, item: pageUrl });
   } else if (route.section === "custom-page" && route.param) {
     const customPage = getCustomPageByIdOrSlug(route.param);
     if (customPage) {
-      pageUrl = `${base}/#(id?${encodeURIComponent(customPage.id)})`;
+      pageUrl = `${base}/${buildShortIdHref(customPage.id)}`;
       pageName = loc(customPage.title, lang);
       pageDescription = loc(customPage.description, lang) || pageDescription;
       breadcrumbs.push({ name: pageName, item: pageUrl });
@@ -651,7 +726,7 @@ export function buildStructuredDataJsonLd(
       if (faqNode) graph.push(faqNode);
     }
   } else if (route.section !== "home") {
-    pageUrl = `${base}/#/${route.section}`;
+    pageUrl = `${base}/${buildSectionRouteHref(route.section)}`;
     const existingIds: ExistingPageId[] = ["about", "now", "contact", "projects", "journal", "knowledge", "privacy", "work"];
     if (existingIds.includes(route.section as ExistingPageId)) {
       const cfg = getExistingPageConfig(route.section as ExistingPageId);
@@ -704,43 +779,58 @@ export function applyPageSeoMetadata(
 ): void {
   if (typeof document === "undefined") return;
   const baseTitle = data.website.siteName || "ABDO — Personal Digital Hub";
-  const baseDomain = (data.website.domain || window.location.origin).replace(/\/+$/, "");
+  const baseDomain = (data.website.domain || (typeof window !== "undefined" ? window.location.origin : "https://abdokamelayed.github.io")).replace(/\/+$/, "");
+  const defaultSiteOg = data.website.ogImage || data.profileSettings.avatarUrl || DEFAULT_OG_COVER_PATH;
+
   let pageTitle = baseTitle;
   let description = loc(data.website.seoDescription, lang);
   let ogType = "website";
-  let rawImageCandidate: string | undefined = data.website.ogImage || data.profileSettings.avatarUrl;
-  let canonical = `${baseDomain}/`;
+  let rawImageCandidate: string | undefined = defaultSiteOg;
+  let canonical = `${baseDomain}/${buildSectionRouteHref("home")}`;
   let keywordsList: string[] = [...(data.website.seoKeywords || [])];
   let robotsDirective = "index, follow, max-image-preview:large, max-snippet:-1";
+  let hasEntitySpecificImage = false;
 
   if (route.section === "projects" && route.param) {
-    const p = data.projects.find((x) => x.slug === decodeURIComponent(route.param!) || x.id === route.param);
+    const p = matchProjectByToken(data.projects || [], route.param);
     if (p) {
       pageTitle = `${loc(p.name, lang)} — ${baseTitle}`;
       description = loc(p.shortDescription, lang) || description;
-      canonical = `${baseDomain}/#/projects/${encodeURIComponent(p.slug || p.id)}`;
-      if (p.screenshots?.[0]) rawImageCandidate = p.screenshots[0];
+      canonical = `${baseDomain}/${getCanonicalShortHrefForProject(p)}`;
+      if (p.screenshots?.[0] && isCrawleableImage(p.screenshots[0])) {
+        rawImageCandidate = p.screenshots[0];
+        hasEntitySpecificImage = true;
+      }
       keywordsList = Array.from(new Set([...keywordsList, ...p.techStack, p.category]));
     }
   } else if (route.section === "journal" && route.param === "issues" && route.subParam) {
-    const issue = data.issues.find(
-      (x) => x.slug === decodeURIComponent(route.subParam!) || x.id === route.subParam
-    );
+    const issue = matchIssueByToken(data.issues || [], route.subParam);
     if (issue) {
       pageTitle = `${loc(issue.title, lang)} — ${baseTitle}`;
       description = loc(issue.subtitle, lang) || description;
       ogType = "article";
-      if (issue.coverImage) rawImageCandidate = issue.coverImage;
-      canonical = `${baseDomain}/#/journal/issues/${encodeURIComponent(issue.slug || issue.id)}`;
+      if (issue.coverImage && isCrawleableImage(issue.coverImage)) {
+        rawImageCandidate = issue.coverImage;
+        hasEntitySpecificImage = true;
+      }
+      canonical = `${baseDomain}/${getCanonicalShortHrefForIssue(issue)}`;
     }
   } else if (route.section === "journal" && route.param) {
-    const a = data.articles.find((x) => x.slug === decodeURIComponent(route.param!) || x.id === route.param);
+    const a = matchArticleByToken(data.articles || [], route.param);
     if (a) {
       pageTitle = `${loc(a.title, lang)} — ${baseTitle}`;
       description = a.seo?.description || loc(a.subtitle, lang) || description;
       ogType = "article";
-      if (a.coverImage) rawImageCandidate = a.coverImage;
-      canonical = `${baseDomain}/#/journal/${encodeURIComponent(a.slug || a.id)}`;
+      const resolvedArtImg = resolveArticleBestImageCandidate(
+        a,
+        data.mediaAssets,
+        defaultSiteOg
+      );
+      if (resolvedArtImg) {
+        rawImageCandidate = resolvedArtImg;
+        hasEntitySpecificImage = resolvedArtImg !== DEFAULT_OG_COVER_PATH;
+      }
+      canonical = `${baseDomain}/${getCanonicalShortHrefForArticle(a)}`;
       keywordsList = Array.from(new Set([...(a.seo?.keywords || []), ...a.tags, ...keywordsList]));
     }
   } else if (route.section === "now") {
@@ -749,7 +839,7 @@ export function applyPageSeoMetadata(
       lang === "ar"
         ? "المشاريع النشطة، الأعمال الحالية، وتطورات المستودعات البرمجية لعبدو كامل."
         : "Active software builds, current engineering focus, and live repository momentum of Abdo Kamel.";
-    canonical = `${baseDomain}/#/now`;
+    canonical = `${baseDomain}/${buildSectionRouteHref("now")}`;
   } else if (route.section === "privacy") {
     const customTitle = loc(getExistingPageConfig("privacy").customTitle, lang);
     pageTitle = `${customTitle || (lang === "ar" ? "سياسة الخصوصية والبيانات" : "Privacy & Data Policy")} — ${baseTitle}`;
@@ -757,27 +847,30 @@ export function applyPageSeoMetadata(
       lang === "ar"
         ? "تخزين محلي داخل المتصفح، تشفير AES-GCM-256 للرموز، وتوضيح كامل حول التعامل مع البيانات بدون تتبع."
         : "Local-first storage, AES-GCM-256 vault security, and transparent client-side privacy policy.";
-    canonical = `${baseDomain}/#/privacy`;
+    canonical = `${baseDomain}/${buildSectionRouteHref("privacy")}`;
   } else if (route.section === "survey" && route.param) {
     const form = getSurveyFormByIdOrSlug(route.param);
     if (form) {
       pageTitle = `${loc(form.title, lang)} — ${baseTitle}`;
       description = loc(form.description, lang) || description;
-      canonical = `${baseDomain}/#(id?${encodeURIComponent(form.id)})`;
+      canonical = `${baseDomain}/${buildShortIdHref(form.id)}`;
     } else {
       pageTitle = `Survey — ${baseTitle}`;
-      canonical = `${baseDomain}/#(id?${encodeURIComponent(route.param)})`;
+      canonical = `${baseDomain}/${buildShortIdHref(route.param)}`;
     }
   } else if (route.section === "custom-page" && route.param) {
     const page = getCustomPageByIdOrSlug(route.param);
     if (page) {
       pageTitle = `${loc(page.title, lang)} — ${baseTitle}`;
       description = loc(page.description, lang) || description;
-      if (page.ogImage) rawImageCandidate = page.ogImage;
-      canonical = `${baseDomain}/#(id?${encodeURIComponent(page.id)})`;
+      if (page.ogImage && isCrawleableImage(page.ogImage)) {
+        rawImageCandidate = page.ogImage;
+        hasEntitySpecificImage = true;
+      }
+      canonical = `${baseDomain}/${buildShortIdHref(page.id)}`;
     } else {
       pageTitle = `Page — ${baseTitle}`;
-      canonical = `${baseDomain}/#(id?${encodeURIComponent(route.param)})`;
+      canonical = `${baseDomain}/${buildShortIdHref(route.param)}`;
     }
   } else if (route.section === "admin") {
     robotsDirective = "noindex, nofollow";
@@ -805,12 +898,12 @@ export function applyPageSeoMetadata(
       ? loc(getExistingPageConfig(route.section as ExistingPageId).customTitle, lang)
       : "";
     pageTitle = `${customTitle || route.section.toUpperCase()} — ${baseTitle}`;
-    canonical = `${baseDomain}/#/${route.section}`;
+    canonical = `${baseDomain}/${buildSectionRouteHref(route.section)}`;
   }
 
   const ogImage = resolveLinkPreviewImage(
     rawImageCandidate,
-    data.website.ogImage || data.profileSettings.avatarUrl,
+    defaultSiteOg,
     baseDomain
   ).absoluteUrl;
 
@@ -828,6 +921,13 @@ export function applyPageSeoMetadata(
     el.setAttribute("content", value);
   };
 
+  const removeMeta = (attr: "name" | "property", key: string) => {
+    const el = document.querySelector(`meta[${attr}="${key}"]`);
+    if (el && typeof el.remove === "function") {
+      el.remove();
+    }
+  };
+
   upsertMeta("name", "description", description);
   if (keywordsList.length > 0) {
     upsertMeta("name", "keywords", keywordsList.slice(0, 14).join(", "));
@@ -838,11 +938,19 @@ export function applyPageSeoMetadata(
   upsertMeta("property", "og:description", description);
   upsertMeta("property", "og:url", canonical);
   upsertMeta("property", "og:image", ogImage);
+  upsertMeta("property", "og:image:secure_url", ogImage);
   upsertMeta("property", "og:image:alt", pageTitle);
   upsertMeta("name", "twitter:card", "summary_large_image");
   upsertMeta("name", "twitter:title", pageTitle);
   upsertMeta("name", "twitter:description", description);
   upsertMeta("name", "twitter:image", ogImage);
+  upsertMeta("name", "twitter:image:src", ogImage);
+
+  // Remove hardcoded index.html 1200x630 dimensions when an article/project supplies its own cover image
+  if (hasEntitySpecificImage && !ogImage.endsWith(DEFAULT_OG_COVER_PATH)) {
+    removeMeta("property", "og:image:width");
+    removeMeta("property", "og:image:height");
+  }
 
   const canonicalEl = document.querySelector('link[rel="canonical"]');
   if (canonicalEl) canonicalEl.setAttribute("href", canonical);
