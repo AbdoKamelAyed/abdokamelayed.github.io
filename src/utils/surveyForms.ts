@@ -176,6 +176,8 @@ export function listSurveyForms(): SurveyFormRecord[] {
   }
 }
 
+import { saveDatasetToFirestore } from "../services/hubSyncService";
+
 export function saveSurveyForm(form: SurveyFormRecord): SurveyFormRecord[] {
   const current = listSurveyForms();
   const cleanId = (form.id || "").trim();
@@ -195,6 +197,7 @@ export function saveSurveyForm(form: SurveyFormRecord): SurveyFormRecord[] {
   }
 
   safeSetItem(STORAGE_FORMS_KEY, JSON.stringify(next));
+  void saveDatasetToFirestore(STORAGE_FORMS_KEY, next);
   return next;
 }
 
@@ -202,6 +205,7 @@ export function deleteSurveyForm(formId: string): SurveyFormRecord[] {
   const current = listSurveyForms();
   const next = current.filter((f) => f.id !== formId && f.slug !== formId);
   safeSetItem(STORAGE_FORMS_KEY, JSON.stringify(next));
+  void saveDatasetToFirestore(STORAGE_FORMS_KEY, next);
   return next;
 }
 

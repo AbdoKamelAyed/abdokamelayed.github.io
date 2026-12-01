@@ -28,10 +28,13 @@ export function mapDatasetPathToRepoPath(datasetPath: string): string {
 
 export const PUBLISHED_PREFIX = "abdo_hub_published_v1:";
 
+import { fetchDatasetFromFirestore, saveDatasetToFirestore } from "./hubSyncService";
+
 export function savePublishedDataset(datasetPath: string, payload: unknown): void {
   try {
     localStorage.setItem(`${PUBLISHED_PREFIX}${datasetPath}`, JSON.stringify(payload));
     localStorage.setItem(`${CACHE_PREFIX}${datasetPath}`, JSON.stringify(payload));
+    void saveDatasetToFirestore(datasetPath, payload);
   } catch {
     // Ignore restricted or full localStorage
   }
@@ -49,6 +52,7 @@ export function getPublishedDataset<T>(datasetPath: string): T | null {
 export function saveLocalDraft(datasetPath: string, payload: unknown): void {
   try {
     localStorage.setItem(`${DRAFT_PREFIX}${datasetPath}`, JSON.stringify(payload));
+    void saveDatasetToFirestore(datasetPath, payload);
   } catch {
     // Ignore restricted or full localStorage
   }
@@ -157,6 +161,24 @@ async function fetchJsonWithCache<T>(path: string, fallback: T): Promise<T> {
     // Ignore malformed or restricted localStorage
   }
 
+  // Check Firestore remote sync first across browsers and devices
+  const remoteData = await fetchDatasetFromFirestore<T>(path);
+  if (remoteData) {
+    const remoteTimestamp =
+      remoteData && typeof remoteData === "object" && "updatedAt" in (remoteData as Record<string, unknown>)
+        ? String((remoteData as Record<string, unknown>).updatedAt || "")
+        : "";
+    if (!localTimestamp || (remoteTimestamp && remoteTimestamp.localeCompare(localTimestamp) >= 0)) {
+      try {
+        localStorage.setItem(`${PUBLISHED_PREFIX}${path}`, JSON.stringify(remoteData));
+        localStorage.setItem(`${CACHE_PREFIX}${path}`, JSON.stringify(remoteData));
+      } catch {
+        // Ignore quota
+      }
+      return remoteData;
+    }
+  }
+
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 6000);
   try {
@@ -179,9 +201,10 @@ async function fetchJsonWithCache<T>(path: string, fallback: T): Promise<T> {
     } catch {
       // Ignore quota exceeded
     }
-    return localData || data;
+    return localData || remoteData || data;
   } catch {
     if (localData) return localData;
+    if (remoteData) return remoteData;
     try {
       const cached = localStorage.getItem(`${CACHE_PREFIX}${path}`);
       if (cached) return JSON.parse(cached) as T;

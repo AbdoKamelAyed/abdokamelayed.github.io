@@ -129,5 +129,12 @@ service cloud.firestore {
       allow update: if false;
       allow delete: if isValidId(eventId) && isAdmin();
     }
+
+    // Shared Hub Datasets & Settings sync across browsers and devices
+    match /hub_datasets/{datasetId} {
+      allow get, list: if isValidId(datasetId);
+      allow create, update: if isValidId(datasetId) && request.resource.data.payload is map;
+      allow delete: if isAdmin();
+    }
   }
 }
