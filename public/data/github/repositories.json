@@ -2,6 +2,37 @@
   "id": "gh-repositories-collection",
   "items": [
     {
+      "id": "gh-repo-1481165248",
+      "name": "DUCUT",
+      "fullName": "AbdoKamelAyed/DUCUT",
+      "description": "DUCUT",
+      "primaryLanguage": "TypeScript",
+      "languages": {
+        "TypeScript": 711134,
+        "CSS": 2559,
+        "HTML": 1968,
+        "Dockerfile": 912,
+        "JavaScript": 233
+      },
+      "stars": 0,
+      "forks": 0,
+      "openIssues": 0,
+      "sizeKb": 4144,
+      "defaultBranch": "main",
+      "license": null,
+      "topics": [],
+      "url": "https://github.com/AbdoKamelAyed/DUCUT",
+      "homepage": null,
+      "isArchived": false,
+      "isFork": false,
+      "isFeatured": false,
+      "createdAt": "2026-12-02T18:53:05Z",
+      "updatedAt": "2026-12-02T18:53:59Z",
+      "pushedAt": "2026-12-02T20:25:10Z",
+      "status": "active",
+      "source": "github-rest-api"
+    },
+    {
       "id": "gh-repo-1471572278",
       "name": "abdokamelayed.github.io",
       "fullName": "AbdoKamelAyed/abdokamelayed.github.io",
@@ -16,7 +47,7 @@
       "stars": 0,
       "forks": 0,
       "openIssues": 0,
-      "sizeKb": 7502,
+      "sizeKb": 7507,
       "defaultBranch": "main",
       "license": null,
       "topics": [],
@@ -27,7 +58,7 @@
       "isFeatured": false,
       "createdAt": "2026-11-25T09:49:56Z",
       "updatedAt": "2026-11-25T09:52:07Z",
-      "pushedAt": "2026-12-01T14:40:26Z",
+      "pushedAt": "2026-12-01T20:57:17Z",
       "status": "active",
       "source": "github-rest-api"
     },
@@ -556,8 +587,8 @@
       "source": "github-rest-api"
     }
   ],
-  "createdAt": "2026-12-01T20:56:59.815Z",
-  "updatedAt": "2026-12-01T20:56:59.815Z",
+  "createdAt": "2026-12-03T02:05:17.874Z",
+  "updatedAt": "2026-12-03T02:05:17.874Z",
   "status": "synced",
   "source": "github-rest-api"
 }
