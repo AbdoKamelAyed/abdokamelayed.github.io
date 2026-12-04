@@ -2,6 +2,78 @@
   "id": "journal-articles-collection",
   "items": [
     {
+      "id": "art-test-4-test-1796421677114",
+      "slug": "test-4-test",
+      "type": "articles",
+      "title": {
+        "en": "test 4 test",
+        "ar": "test 4 test"
+      },
+      "subtitle": {
+        "en": "tested",
+        "ar": "tested"
+      },
+      "content": {
+        "en": "## Test\n[my sit ](https://abdokamelayed.github.io)   hello",
+        "ar": "## Test\n[my sit ](https://abdokamelayed.github.io)   hello"
+      },
+      "coverImage": "/src/assets/images/journal_editorial_cover_1795599465037.jpg",
+      "author": "Abdo Kamel",
+      "authorHandle": "@AbdoKamelAyed",
+      "authorAvatar": "/src/assets/images/author_abdo_portrait_1795606693025.jpg",
+      "authorBio": {
+        "en": "Founder of Suefco, based in Egypt. Building modular web applications, automation workflows, industrial tools, and structured technical documentation.",
+        "ar": "Founder of Suefco, based in Egypt. Building modular web applications, automation workflows, industrial tools, and structured technical documentation."
+      },
+      "publishedAt": "2026-12-04T21:58:00.000Z",
+      "categories": [
+        "articles"
+      ],
+      "tags": [],
+      "readingTimeMinutes": 1,
+      "featured": false,
+      "createdAt": "2026-12-04T22:01:17.114Z",
+      "updatedAt": "2026-12-04T22:01:17.114Z",
+      "status": "published",
+      "source": "manual-editorial"
+    },
+    {
+      "id": "art-test-1796258285775",
+      "slug": "test",
+      "type": "articles",
+      "title": {
+        "en": "test",
+        "ar": "test"
+      },
+      "subtitle": {
+        "en": "",
+        "ar": ""
+      },
+      "content": {
+        "en": "[[[Link label](https://abdokamelayed.github.io)](https://abdokamelayed.github.io)](https://abdokamelayed.github.io)\n\n#منمنت",
+        "ar": "[[[Link label](https://abdokamelayed.github.io)](https://abdokamelayed.github.io)](https://abdokamelayed.github.io)\n\n#منمنت"
+      },
+      "coverImage": "/src/assets/images/journal_editorial_cover_1795599465037.jpg",
+      "author": "Abdo Kamel",
+      "authorHandle": "@AbdoKamelAyed",
+      "authorAvatar": "/src/assets/images/author_abdo_portrait_1795606693025.jpg",
+      "authorBio": {
+        "en": "Founder of Suefco, based in Egypt. Building modular web applications, automation workflows, industrial tools, and structured technical documentation.",
+        "ar": "Founder of Suefco, based in Egypt. Building modular web applications, automation workflows, industrial tools, and structured technical documentation."
+      },
+      "publishedAt": "2026-12-03T00:36:00.000Z",
+      "categories": [
+        "articles"
+      ],
+      "tags": [],
+      "readingTimeMinutes": 1,
+      "featured": false,
+      "createdAt": "2026-12-03T00:38:05.774Z",
+      "updatedAt": "2026-12-03T00:38:20.010Z",
+      "status": "published",
+      "source": "manual-editorial"
+    },
+    {
       "id": "art-test-zero-1796135997288",
       "slug": "test-zero",
       "type": "articles",
@@ -236,7 +308,7 @@
     }
   ],
   "createdAt": "2026-11-25T00:00:00Z",
-  "updatedAt": "2026-12-01T14:40:22.117Z",
+  "updatedAt": "2026-12-04T22:01:17.114Z",
   "status": "active",
   "source": "manual-editorial"
 }
