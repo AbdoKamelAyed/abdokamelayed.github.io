@@ -3,6 +3,66 @@
   "note": "Recent commits sampled from top recently pushed public repositories.",
   "items": [
     {
+      "id": "gh-commit-989eceafce1299a6363e6ce242d435ea80aa534d",
+      "sha": "989eceafce1299a6363e6ce242d435ea80aa534d",
+      "shortSha": "989ecea",
+      "repo": "FMIP",
+      "repoUrl": "https://github.com/AbdoKamelAyed/FMIP",
+      "message": "feat(news): optimize live news polling and refresh",
+      "authorName": "Abdo Kamel",
+      "authorLogin": "AbdoKamelAyed",
+      "url": "https://github.com/AbdoKamelAyed/FMIP/commit/989eceafce1299a6363e6ce242d435ea80aa534d",
+      "createdAt": "2026-12-06T16:05:39Z",
+      "updatedAt": "2026-12-06T16:05:39Z",
+      "status": "recorded",
+      "source": "github-rest-repos"
+    },
+    {
+      "id": "gh-commit-1c51cfbfefa91e15d2da1d1bbc5796a39c88cd8f",
+      "sha": "1c51cfbfefa91e15d2da1d1bbc5796a39c88cd8f",
+      "shortSha": "1c51cfb",
+      "repo": "FMIP",
+      "repoUrl": "https://github.com/AbdoKamelAyed/FMIP",
+      "message": "fix: improve offline resiliency and PWA deployment",
+      "authorName": "Abdo Kamel",
+      "authorLogin": "AbdoKamelAyed",
+      "url": "https://github.com/AbdoKamelAyed/FMIP/commit/1c51cfbfefa91e15d2da1d1bbc5796a39c88cd8f",
+      "createdAt": "2026-12-06T14:05:23Z",
+      "updatedAt": "2026-12-06T14:05:23Z",
+      "status": "recorded",
+      "source": "github-rest-repos"
+    },
+    {
+      "id": "gh-commit-3fbd06165f8c717f5a64db73927353d0fb4da09b",
+      "sha": "3fbd06165f8c717f5a64db73927353d0fb4da09b",
+      "shortSha": "3fbd061",
+      "repo": "FMIP",
+      "repoUrl": "https://github.com/AbdoKamelAyed/FMIP",
+      "message": "feat: implement live session data integration",
+      "authorName": "Abdo Kamel",
+      "authorLogin": "AbdoKamelAyed",
+      "url": "https://github.com/AbdoKamelAyed/FMIP/commit/3fbd06165f8c717f5a64db73927353d0fb4da09b",
+      "createdAt": "2026-12-06T13:56:50Z",
+      "updatedAt": "2026-12-06T13:56:50Z",
+      "status": "recorded",
+      "source": "github-rest-repos"
+    },
+    {
+      "id": "gh-commit-122b1d899ffe7acc069aefdd688339d7f85accea",
+      "sha": "122b1d899ffe7acc069aefdd688339d7f85accea",
+      "shortSha": "122b1d8",
+      "repo": "abdokamelayed.github.io",
+      "repoUrl": "https://github.com/AbdoKamelAyed/abdokamelayed.github.io",
+      "message": "chore(data): sync public GitHub datasets [skip ci]",
+      "authorName": "github-actions[bot]",
+      "authorLogin": "github-actions[bot]",
+      "url": "https://github.com/AbdoKamelAyed/abdokamelayed.github.io/commit/122b1d899ffe7acc069aefdd688339d7f85accea",
+      "createdAt": "2026-12-06T11:47:06Z",
+      "updatedAt": "2026-12-06T11:47:06Z",
+      "status": "recorded",
+      "source": "github-rest-repos"
+    },
+    {
       "id": "gh-commit-e15a41af7af699770225d4ed8fa3856312f7bb94",
       "sha": "e15a41af7af699770225d4ed8fa3856312f7bb94",
       "shortSha": "e15a41a",
@@ -78,36 +138,6 @@
       "source": "github-rest-repos"
     },
     {
-      "id": "gh-commit-57567957ebcde0378a2b939afa330de88ae84af8",
-      "sha": "57567957ebcde0378a2b939afa330de88ae84af8",
-      "shortSha": "5756795",
-      "repo": "FMIP",
-      "repoUrl": "https://github.com/AbdoKamelAyed/FMIP",
-      "message": "style: improve layout responsiveness and build stability",
-      "authorName": "Abdo Kamel",
-      "authorLogin": "AbdoKamelAyed",
-      "url": "https://github.com/AbdoKamelAyed/FMIP/commit/57567957ebcde0378a2b939afa330de88ae84af8",
-      "createdAt": "2026-12-05T23:55:52Z",
-      "updatedAt": "2026-12-05T23:55:52Z",
-      "status": "recorded",
-      "source": "github-rest-repos"
-    },
-    {
-      "id": "gh-commit-05ca22b3cc2b3f97c8d29b4b25e4f3dd068f6e41",
-      "sha": "05ca22b3cc2b3f97c8d29b4b25e4f3dd068f6e41",
-      "shortSha": "05ca22b",
-      "repo": "FMIP",
-      "repoUrl": "https://github.com/AbdoKamelAyed/FMIP",
-      "message": "feat: add PWA support and enhance market engine",
-      "authorName": "Abdo Kamel",
-      "authorLogin": "AbdoKamelAyed",
-      "url": "https://github.com/AbdoKamelAyed/FMIP/commit/05ca22b3cc2b3f97c8d29b4b25e4f3dd068f6e41",
-      "createdAt": "2026-12-05T11:53:06Z",
-      "updatedAt": "2026-12-05T11:53:06Z",
-      "status": "recorded",
-      "source": "github-rest-repos"
-    },
-    {
       "id": "gh-commit-af56ba621ce035e2aded609870f2f51b37efd590",
       "sha": "af56ba621ce035e2aded609870f2f51b37efd590",
       "shortSha": "af56ba6",
@@ -119,21 +149,6 @@
       "url": "https://github.com/AbdoKamelAyed/abdokamelayed.github.io/commit/af56ba621ce035e2aded609870f2f51b37efd590",
       "createdAt": "2026-12-05T11:50:36Z",
       "updatedAt": "2026-12-05T11:50:36Z",
-      "status": "recorded",
-      "source": "github-rest-repos"
-    },
-    {
-      "id": "gh-commit-555b826e6320b77ccc086208cf6c6e237b5aafbe",
-      "sha": "555b826e6320b77ccc086208cf6c6e237b5aafbe",
-      "shortSha": "555b826",
-      "repo": "FMIP",
-      "repoUrl": "https://github.com/AbdoKamelAyed/FMIP",
-      "message": "chore: setup project infrastructure and documentation",
-      "authorName": "Abdo Kamel",
-      "authorLogin": "AbdoKamelAyed",
-      "url": "https://github.com/AbdoKamelAyed/FMIP/commit/555b826e6320b77ccc086208cf6c6e237b5aafbe",
-      "createdAt": "2026-12-04T22:39:45Z",
-      "updatedAt": "2026-12-04T22:39:45Z",
       "status": "recorded",
       "source": "github-rest-repos"
     },
@@ -299,21 +314,6 @@
       "url": "https://github.com/AbdoKamelAyed/abdokamelayed.github.io/commit/e13f909f46dafec162b6d03e645884916109add6",
       "createdAt": "2026-12-01T14:34:50Z",
       "updatedAt": "2026-12-01T14:34:50Z",
-      "status": "recorded",
-      "source": "github-rest-repos"
-    },
-    {
-      "id": "gh-commit-d5b2f82d097295c07bc60cb926eecb5634350351",
-      "sha": "d5b2f82d097295c07bc60cb926eecb5634350351",
-      "shortSha": "d5b2f82",
-      "repo": "abdokamelayed.github.io",
-      "repoUrl": "https://github.com/AbdoKamelAyed/abdokamelayed.github.io",
-      "message": "feat: implement cross-device sync for datasets",
-      "authorName": "Abdo Kamel",
-      "authorLogin": "AbdoKamelAyed",
-      "url": "https://github.com/AbdoKamelAyed/abdokamelayed.github.io/commit/d5b2f82d097295c07bc60cb926eecb5634350351",
-      "createdAt": "2026-12-01T14:18:32Z",
-      "updatedAt": "2026-12-01T14:18:32Z",
       "status": "recorded",
       "source": "github-rest-repos"
     },
@@ -903,8 +903,8 @@
       "source": "github-rest-repos"
     }
   ],
-  "createdAt": "2026-12-06T11:46:55.112Z",
-  "updatedAt": "2026-12-06T11:46:55.112Z",
+  "createdAt": "2026-12-07T13:10:46.091Z",
+  "updatedAt": "2026-12-07T13:10:46.091Z",
   "status": "synced",
   "source": "github-rest-repos"
 }
