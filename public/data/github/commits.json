@@ -3,6 +3,51 @@
   "note": "Recent commits sampled from top recently pushed public repositories.",
   "items": [
     {
+      "id": "gh-commit-1d6bc1c64e9e12a489837610afad53587ae0943f",
+      "sha": "1d6bc1c64e9e12a489837610afad53587ae0943f",
+      "shortSha": "1d6bc1c",
+      "repo": "FMIP",
+      "repoUrl": "https://github.com/AbdoKamelAyed/FMIP",
+      "message": "build(release): update Android APK workflow and release config",
+      "authorName": "Abdo Kamel",
+      "authorLogin": "AbdoKamelAyed",
+      "url": "https://github.com/AbdoKamelAyed/FMIP/commit/1d6bc1c64e9e12a489837610afad53587ae0943f",
+      "createdAt": "2026-12-09T14:37:10Z",
+      "updatedAt": "2026-12-09T14:37:10Z",
+      "status": "recorded",
+      "source": "github-rest-repos"
+    },
+    {
+      "id": "gh-commit-458123f4d6bdde1107950ba1e989a01fbf605e6d",
+      "sha": "458123f4d6bdde1107950ba1e989a01fbf605e6d",
+      "shortSha": "458123f",
+      "repo": "FMIP",
+      "repoUrl": "https://github.com/AbdoKamelAyed/FMIP",
+      "message": "feat(platform): configure capacitor, electron cache clearing, and PWA updates",
+      "authorName": "Abdo Kamel",
+      "authorLogin": "AbdoKamelAyed",
+      "url": "https://github.com/AbdoKamelAyed/FMIP/commit/458123f4d6bdde1107950ba1e989a01fbf605e6d",
+      "createdAt": "2026-12-09T12:45:46Z",
+      "updatedAt": "2026-12-09T12:45:46Z",
+      "status": "recorded",
+      "source": "github-rest-repos"
+    },
+    {
+      "id": "gh-commit-0e84510debb46cad21c8114c8c570e519145c9ff",
+      "sha": "0e84510debb46cad21c8114c8c570e519145c9ff",
+      "shortSha": "0e84510",
+      "repo": "abdokamelayed.github.io",
+      "repoUrl": "https://github.com/AbdoKamelAyed/abdokamelayed.github.io",
+      "message": "chore(data): sync public GitHub datasets [skip ci]",
+      "authorName": "github-actions[bot]",
+      "authorLogin": "github-actions[bot]",
+      "url": "https://github.com/AbdoKamelAyed/abdokamelayed.github.io/commit/0e84510debb46cad21c8114c8c570e519145c9ff",
+      "createdAt": "2026-12-08T14:17:37Z",
+      "updatedAt": "2026-12-08T14:17:37Z",
+      "status": "recorded",
+      "source": "github-rest-repos"
+    },
+    {
       "id": "gh-commit-22f72f1720b0fddd53f80fd06d1de0f73534e329",
       "sha": "22f72f1720b0fddd53f80fd06d1de0f73534e329",
       "shortSha": "22f72f1",
@@ -104,36 +149,6 @@
       "url": "https://github.com/AbdoKamelAyed/FMIP/commit/989eceafce1299a6363e6ce242d435ea80aa534d",
       "createdAt": "2026-12-06T16:05:39Z",
       "updatedAt": "2026-12-06T16:05:39Z",
-      "status": "recorded",
-      "source": "github-rest-repos"
-    },
-    {
-      "id": "gh-commit-1c51cfbfefa91e15d2da1d1bbc5796a39c88cd8f",
-      "sha": "1c51cfbfefa91e15d2da1d1bbc5796a39c88cd8f",
-      "shortSha": "1c51cfb",
-      "repo": "FMIP",
-      "repoUrl": "https://github.com/AbdoKamelAyed/FMIP",
-      "message": "fix: improve offline resiliency and PWA deployment",
-      "authorName": "Abdo Kamel",
-      "authorLogin": "AbdoKamelAyed",
-      "url": "https://github.com/AbdoKamelAyed/FMIP/commit/1c51cfbfefa91e15d2da1d1bbc5796a39c88cd8f",
-      "createdAt": "2026-12-06T14:05:23Z",
-      "updatedAt": "2026-12-06T14:05:23Z",
-      "status": "recorded",
-      "source": "github-rest-repos"
-    },
-    {
-      "id": "gh-commit-3fbd06165f8c717f5a64db73927353d0fb4da09b",
-      "sha": "3fbd06165f8c717f5a64db73927353d0fb4da09b",
-      "shortSha": "3fbd061",
-      "repo": "FMIP",
-      "repoUrl": "https://github.com/AbdoKamelAyed/FMIP",
-      "message": "feat: implement live session data integration",
-      "authorName": "Abdo Kamel",
-      "authorLogin": "AbdoKamelAyed",
-      "url": "https://github.com/AbdoKamelAyed/FMIP/commit/3fbd06165f8c717f5a64db73927353d0fb4da09b",
-      "createdAt": "2026-12-06T13:56:50Z",
-      "updatedAt": "2026-12-06T13:56:50Z",
       "status": "recorded",
       "source": "github-rest-repos"
     },
@@ -299,21 +314,6 @@
       "url": "https://github.com/AbdoKamelAyed/abdokamelayed.github.io/commit/b86e1a51a679e8296e9410fe69f408ef5cb0ddae",
       "createdAt": "2026-12-01T20:57:16Z",
       "updatedAt": "2026-12-01T20:57:16Z",
-      "status": "recorded",
-      "source": "github-rest-repos"
-    },
-    {
-      "id": "gh-commit-67f1e65403939611807dd6224cfd0550c46e4010",
-      "sha": "67f1e65403939611807dd6224cfd0550c46e4010",
-      "shortSha": "67f1e65",
-      "repo": "abdokamelayed.github.io",
-      "repoUrl": "https://github.com/AbdoKamelAyed/abdokamelayed.github.io",
-      "message": "Publish articles.json: articles.json",
-      "authorName": "Abdo Kamel",
-      "authorLogin": "AbdoKamelAyed",
-      "url": "https://github.com/AbdoKamelAyed/abdokamelayed.github.io/commit/67f1e65403939611807dd6224cfd0550c46e4010",
-      "createdAt": "2026-12-01T14:40:26Z",
-      "updatedAt": "2026-12-01T14:40:26Z",
       "status": "recorded",
       "source": "github-rest-repos"
     },
@@ -903,8 +903,8 @@
       "source": "github-rest-repos"
     }
   ],
-  "createdAt": "2026-12-08T14:17:21.369Z",
-  "updatedAt": "2026-12-08T14:17:21.369Z",
+  "createdAt": "2026-12-09T16:30:24.228Z",
+  "updatedAt": "2026-12-09T16:30:24.228Z",
   "status": "synced",
   "source": "github-rest-repos"
 }
