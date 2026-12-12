@@ -3,6 +3,21 @@
   "note": "Recent commits sampled from top recently pushed public repositories.",
   "items": [
     {
+      "id": "gh-commit-fba82df343e09b27118a9515a5a15a2928eda6df",
+      "sha": "fba82df343e09b27118a9515a5a15a2928eda6df",
+      "shortSha": "fba82df",
+      "repo": "abdokamelayed.github.io",
+      "repoUrl": "https://github.com/AbdoKamelAyed/abdokamelayed.github.io",
+      "message": "chore(data): sync public GitHub datasets [skip ci]",
+      "authorName": "github-actions[bot]",
+      "authorLogin": "github-actions[bot]",
+      "url": "https://github.com/AbdoKamelAyed/abdokamelayed.github.io/commit/fba82df343e09b27118a9515a5a15a2928eda6df",
+      "createdAt": "2026-12-11T19:25:00Z",
+      "updatedAt": "2026-12-11T19:25:00Z",
+      "status": "recorded",
+      "source": "github-rest-repos"
+    },
+    {
       "id": "gh-commit-667546e48e3121bc88dc70dd3fbae875430b493d",
       "sha": "667546e48e3121bc88dc70dd3fbae875430b493d",
       "shortSha": "667546e",
@@ -224,21 +239,6 @@
       "url": "https://github.com/AbdoKamelAyed/abdokamelayed.github.io/commit/8a1cfeec3bacc0eb7447eaa57b48c1c2e6ff76e3",
       "createdAt": "2026-12-04T22:01:15Z",
       "updatedAt": "2026-12-04T22:01:15Z",
-      "status": "recorded",
-      "source": "github-rest-repos"
-    },
-    {
-      "id": "gh-commit-3dfa031c92a1cd58cc59433119899a6f20902845",
-      "sha": "3dfa031c92a1cd58cc59433119899a6f20902845",
-      "shortSha": "3dfa031",
-      "repo": "abdokamelayed.github.io",
-      "repoUrl": "https://github.com/AbdoKamelAyed/abdokamelayed.github.io",
-      "message": "chore(data): sync public GitHub datasets [skip ci]",
-      "authorName": "github-actions[bot]",
-      "authorLogin": "github-actions[bot]",
-      "url": "https://github.com/AbdoKamelAyed/abdokamelayed.github.io/commit/3dfa031c92a1cd58cc59433119899a6f20902845",
-      "createdAt": "2026-12-04T04:10:06Z",
-      "updatedAt": "2026-12-04T04:10:06Z",
       "status": "recorded",
       "source": "github-rest-repos"
     },
@@ -903,8 +903,8 @@
       "source": "github-rest-repos"
     }
   ],
-  "createdAt": "2026-12-11T19:24:46.207Z",
-  "updatedAt": "2026-12-11T19:24:46.207Z",
+  "createdAt": "2026-12-12T18:02:00.872Z",
+  "updatedAt": "2026-12-12T18:02:00.872Z",
   "status": "synced",
   "source": "github-rest-repos"
 }
