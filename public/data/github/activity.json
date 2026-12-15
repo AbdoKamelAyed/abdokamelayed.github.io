@@ -2,6 +2,39 @@
   "id": "gh-activity-collection",
   "items": [
     {
+      "id": "gh-event-30277609663",
+      "type": "CreateEvent",
+      "repo": "dusureg/internalsys",
+      "summary": "Created branch in dusureg/internalsys",
+      "url": "https://github.com/dusureg/internalsys",
+      "createdAt": "2026-12-15T22:10:38Z",
+      "updatedAt": "2026-12-15T22:10:38Z",
+      "status": "public",
+      "source": "github-rest-events"
+    },
+    {
+      "id": "gh-event-23605767023",
+      "type": "PullRequestEvent",
+      "repo": "dusureg/internalsys",
+      "summary": "merged PR #1 in dusureg/internalsys",
+      "url": "https://github.com/dusureg/internalsys",
+      "createdAt": "2026-12-15T22:06:57Z",
+      "updatedAt": "2026-12-15T22:06:57Z",
+      "status": "public",
+      "source": "github-rest-events"
+    },
+    {
+      "id": "gh-event-23605713615",
+      "type": "PullRequestEvent",
+      "repo": "dusureg/internalsys",
+      "summary": "opened PR #1 in dusureg/internalsys",
+      "url": "https://github.com/dusureg/internalsys",
+      "createdAt": "2026-12-15T22:06:30Z",
+      "updatedAt": "2026-12-15T22:06:30Z",
+      "status": "public",
+      "source": "github-rest-events"
+    },
+    {
       "id": "gh-event-29822244857",
       "type": "PushEvent",
       "repo": "dusureg/DUCUT",
@@ -1056,43 +1089,10 @@
       "updatedAt": "2026-11-17T08:05:22Z",
       "status": "public",
       "source": "github-rest-events"
-    },
-    {
-      "id": "gh-event-27487889561",
-      "type": "PushEvent",
-      "repo": "dusureg/internalsys",
-      "summary": "Pushed updates to dusureg/internalsys",
-      "url": "https://github.com/dusureg/internalsys",
-      "createdAt": "2026-11-17T08:14:21Z",
-      "updatedAt": "2026-11-17T08:14:21Z",
-      "status": "public",
-      "source": "github-rest-events"
-    },
-    {
-      "id": "gh-event-27487302589",
-      "type": "PushEvent",
-      "repo": "dusureg/internalsys",
-      "summary": "Pushed updates to dusureg/internalsys",
-      "url": "https://github.com/dusureg/internalsys",
-      "createdAt": "2026-11-17T08:08:38Z",
-      "updatedAt": "2026-11-17T08:08:38Z",
-      "status": "public",
-      "source": "github-rest-events"
-    },
-    {
-      "id": "gh-event-27486896206",
-      "type": "PushEvent",
-      "repo": "dusureg/internalsys",
-      "summary": "Pushed updates to dusureg/internalsys",
-      "url": "https://github.com/dusureg/internalsys",
-      "createdAt": "2026-11-17T08:03:34Z",
-      "updatedAt": "2026-11-17T08:03:34Z",
-      "status": "public",
-      "source": "github-rest-events"
     }
   ],
-  "createdAt": "2026-12-14T19:00:26.948Z",
-  "updatedAt": "2026-12-14T19:00:26.948Z",
+  "createdAt": "2026-12-15T22:57:12.581Z",
+  "updatedAt": "2026-12-15T22:57:12.581Z",
   "status": "synced",
   "source": "github-rest-events"
 }
