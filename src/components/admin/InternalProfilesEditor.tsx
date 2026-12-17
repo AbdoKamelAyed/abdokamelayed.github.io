@@ -216,7 +216,7 @@ export const InternalProfilesEditor: React.FC<{
       {/* Extended Primary Bilingual Narrative & Selected Achievements */}
       <form
         onSubmit={handleSaveExtendedPrimary}
-        className="rounded-2xl border border-[var(--hub-border)] hub-surface p-6 space-y-5"
+        className="rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-6 space-y-5"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -357,7 +357,7 @@ export const InternalProfilesEditor: React.FC<{
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <form
           onSubmit={handleSaveCustomProfile}
-          className="lg:col-span-6 rounded-2xl border border-[var(--hub-border)] hub-surface p-6 space-y-3"
+          className="lg:col-span-6 rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-6 space-y-3"
         >
           <h3 className="font-display text-lg font-semibold inline-flex items-center gap-2">
             <UserPlus className="w-4 h-4 text-[var(--hub-secondary)]" />
@@ -539,7 +539,7 @@ export const InternalProfilesEditor: React.FC<{
         </form>
 
         {/* Directory of Custom Internal Profiles */}
-        <section className="lg:col-span-6 rounded-2xl border border-[var(--hub-border)] hub-surface p-6 space-y-4">
+        <section className="lg:col-span-6 rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-6 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <h3 className="font-display text-lg font-semibold inline-flex items-center gap-2">
               <Users className="w-4 h-4 text-[var(--hub-secondary)]" />

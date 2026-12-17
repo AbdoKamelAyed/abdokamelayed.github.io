@@ -2,6 +2,47 @@ export type Lang = "en" | "ar";
 
 export type LocalizedText = string | { en: string; ar: string };
 
+export type HubCuratedSection = "tek" | "letra" | "crea" | "genr";
+
+export type HubSubGenre =
+  | "github"
+  | "tech"
+  | "math"
+  | "physics"
+  | "poem"
+  | "novel"
+  | "story"
+  | "photography"
+  | "photo"
+  | "design"
+  | "general";
+
+export type PdfPageSize = "A4" | "Letter";
+export type PdfMarginPreset = "compact" | "balanced" | "wide";
+export type PdfFontChoice = "helvetica" | "times" | "courier";
+export type PdfHeaderStyle = "editorial-rule" | "boxed-banner" | "minimal-mono";
+export type PdfCoverLayout = "classic" | "monograph" | "gallery";
+
+export interface PdfDesignFormat {
+  id: string;
+  name: LocalizedText;
+  description: LocalizedText;
+  pageSize: PdfPageSize;
+  margins: PdfMarginPreset;
+  fontFamily: PdfFontChoice;
+  fontScale: number;
+  accentHex: string;
+  headerStyle: PdfHeaderStyle;
+  coverLayout: PdfCoverLayout;
+  showPublicationId: boolean;
+  showRunningHeader: boolean;
+  showWatermark: boolean;
+  watermarkText?: string;
+  footerCredit?: string;
+  isPreset?: boolean;
+  updatedAt?: string;
+}
+
 export type ProjectStatus =
   | "Planning"
   | "Research"
@@ -26,6 +67,9 @@ export interface ProjectRecord {
   id: string;
   shortId?: string;
   shortCode?: string;
+  publicationId?: string;
+  hubSection?: HubCuratedSection;
+  subGenre?: HubSubGenre | string;
   slug: string;
   name: LocalizedText;
   shortDescription: LocalizedText;
@@ -238,6 +282,11 @@ export interface ArticleRecord {
   id: string;
   shortId?: string;
   shortCode?: string;
+  publicationId?: string;
+  hubSection?: HubCuratedSection;
+  subGenre?: HubSubGenre | string;
+  literatureLang?: "en" | "ar" | "bilingual";
+  pdfFormatId?: string;
   slug: string;
   type: string;
   title: LocalizedText;
@@ -265,6 +314,17 @@ export type MediaAssetType = "pdf" | "image" | "video" | "code" | "audio";
 
 export interface MediaAssetRecord {
   id: string;
+  shortId?: string;
+  publicationId?: string;
+  hubSection?: HubCuratedSection;
+  subGenre?: HubSubGenre | string;
+  exifSummary?: string;
+  photoAdjustments?: {
+    brightness?: number;
+    contrast?: number;
+    saturate?: number;
+    warmth?: number;
+  };
   title: LocalizedText;
   mediaType: MediaAssetType;
   mimeType: string;
@@ -289,6 +349,9 @@ export interface JournalIssueRecord {
   id: string;
   shortId?: string;
   shortCode?: string;
+  publicationId?: string;
+  hubSection?: HubCuratedSection;
+  pdfFormatId?: string;
   slug: string;
   issueNumber: string;
   cadence: JournalIssueCadence;
@@ -312,6 +375,9 @@ export interface KnowledgeEntry {
   id: string;
   shortId?: string;
   shortCode?: string;
+  publicationId?: string;
+  hubSection?: HubCuratedSection;
+  subGenre?: HubSubGenre | string;
   title: LocalizedText;
   category: string;
   entryType: "personal-note" | "verified-reference";

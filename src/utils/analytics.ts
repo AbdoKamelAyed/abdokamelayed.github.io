@@ -9,6 +9,7 @@ import type {
   ProjectRecord,
 } from "../types/hub";
 import { loc } from "./i18n";
+import { classifyArticleSection, resolveArticlePublicationId, resolveIssuePublicationId } from "./hubSections";
 import { parseMarkdownBlocks, tokenizeInlineMarkdown } from "./markdown";
 import {
   buildSectionRouteHref,
@@ -157,13 +158,15 @@ export function buildSearchIndex(data: HubDatasets, lang: Lang): SearchHit[] {
   for (const a of data.articles) {
     const abstractText = a.abstract ? loc(a.abstract, lang) : "";
     const bodyExcerpt = loc(a.content, lang).replace(/[#*`>\[\]()]/g, " ").slice(0, 320);
+    const pubId = resolveArticlePublicationId(a);
+    const sec = classifyArticleSection(a).toUpperCase();
     hits.push({
       type: "article",
       id: a.id,
       title: loc(a.title, lang),
       subtitle: loc(a.subtitle, lang) || abstractText,
-      meta: [...a.categories, ...a.tags, abstractText, bodyExcerpt].join(" "),
-      tags: a.tags.slice(0, 4),
+      meta: [pubId, sec, a.subGenre || "", ...a.categories, ...a.tags, abstractText, bodyExcerpt].join(" "),
+      tags: [pubId, ...a.tags].slice(0, 4),
       route: getCanonicalShortHrefForArticle(a),
     });
   }
@@ -174,20 +177,21 @@ export function buildSearchIndex(data: HubDatasets, lang: Lang): SearchHit[] {
       id: k.id,
       title: loc(k.title, lang),
       subtitle: loc(k.summary, lang),
-      meta: [k.category, k.entryType, ...k.tags, k.sourceAttribution].join(" "),
+      meta: [k.publicationId || "", k.category, k.entryType, ...k.tags, k.sourceAttribution].join(" "),
       tags: k.tags.slice(0, 4),
       route: getCanonicalShortHrefForKnowledge(k),
     });
   }
 
   for (const iss of data.issues || []) {
+    const issPubId = resolveIssuePublicationId(iss);
     hits.push({
       type: "issue",
       id: iss.id,
       title: `${iss.issueNumber} — ${loc(iss.title, lang)}`,
       subtitle: loc(iss.subtitle, lang),
-      meta: [iss.cadence, iss.periodKey, ...(iss.topics || []), loc(iss.editorialNote, lang)].join(" "),
-      tags: (iss.topics || []).slice(0, 4),
+      meta: [issPubId, iss.cadence, iss.periodKey, ...(iss.topics || []), loc(iss.editorialNote, lang)].join(" "),
+      tags: [issPubId, ...(iss.topics || [])].slice(0, 4),
       route: getCanonicalShortHrefForIssue(iss),
     });
   }
@@ -390,9 +394,56 @@ export interface ArticleSummaryResult {
   source: "abstract" | "excerpt";
 }
 
+function latexInlineToPlainText(tex: string): string {
+  const symbolMap: Record<string, string> = {
+    "\\lambda": "λ",
+    "\\alpha": "α",
+    "\\beta": "β",
+    "\\gamma": "γ",
+    "\\delta": "δ",
+    "\\theta": "θ",
+    "\\sigma": "σ",
+    "\\omega": "ω",
+    "\\pi": "π",
+    "\\phi": "φ",
+    "\\psi": "ψ",
+    "\\Delta": "Δ",
+    "\\Sigma": "Σ",
+    "\\Omega": "Ω",
+    "\\Lambda": "Λ",
+    "\\infty": "∞",
+    "\\partial": "∂",
+    "\\nabla": "∇",
+    "\\cdot": "·",
+    "\\times": "×",
+    "\\leq": "≤",
+    "\\le": "≤",
+    "\\geq": "≥",
+    "\\ge": "≥",
+    "\\neq": "≠",
+    "\\approx": "≈",
+    "\\in": "∈",
+    "\\to": "→",
+    "\\rightarrow": "→",
+    "\\Rightarrow": "⇒",
+  };
+  let out = tex;
+  for (const [cmd, sym] of Object.entries(symbolMap)) {
+    out = out.split(cmd).join(sym);
+  }
+  return out
+    .replace(/\\(?:mathbf|mathrm|mathit|mathcal|mathbb|text)\{([^}]*)\}/g, "$1")
+    .replace(/\\sqrt\{([^}]*)\}/g, "√($1)")
+    .replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, "($1)/($2)")
+    .replace(/\\[a-zA-Z]+/g, "")
+    .replace(/[{}]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 function stripInlineMarkdown(text: string): string {
   return tokenizeInlineMarkdown(text)
-    .map((token) => token.text)
+    .map((token) => (token.type === "math" ? latexInlineToPlainText(token.text) : token.text))
     .join("")
     .replace(/\s+/g, " ")
     .trim();

@@ -1,14 +1,22 @@
 import React, { useMemo, useState } from "react";
-import { BookMarked, Check, Download, FileDown, Layers, Plus, Trash2 } from "lucide-react";
+import { BookMarked, Check, Download, FileDown, Layers, Palette, Plus, Trash2 } from "lucide-react";
 import type {
+  HubCuratedSection,
   HubDatasets,
   JournalIssueCadence,
   JournalIssueRecord,
   JournalIssueSelectionMode,
   Lang,
+  PdfDesignFormat,
 } from "../../types/hub";
 import { saveLocalDraft } from "../../services/dataService";
 import { slugify } from "../../utils/analytics";
+import {
+  generatePublicationId,
+  HUB_CURATED_SECTION_ORDER,
+  HUB_CURATED_SECTIONS,
+  resolveIssuePublicationId,
+} from "../../utils/hubSections";
 import { formatDate, L, loc } from "../../utils/i18n";
 import {
   calculateIssueStats,
@@ -17,8 +25,9 @@ import {
   resolveIssueArticles,
   selectArticlesForIssue,
 } from "../../utils/issues";
-import { buildIssuePdfInput, generatePdfBytes, triggerPdfDownload } from "../../utils/pdfMaker";
+import { buildIssuePdfInput, generatePdfBytes, loadSavedPdfFormats, triggerPdfDownload } from "../../utils/pdfMaker";
 import { getCanonicalShortHrefForIssue } from "../../utils/shortUrlEngine";
+import { PdfStudioPanel } from "./PdfStudioPanel";
 
 const ISSUE_COVERS = [
   { label: "Edition Monograph", path: "/src/assets/images/journal_issue_cover_1795606693391.jpg" },
@@ -34,6 +43,11 @@ export const IssueBuilderPanel: React.FC<{
   onAudit: (action: string, target: string) => void;
   onDownloadJson: (filename: string, payload: unknown) => void;
 }> = ({ data, lang, onUpdateData, onNotify, onAudit, onDownloadJson }) => {
+  const [panelMode, setPanelMode] = useState<"compiler" | "studio">("compiler");
+  const [activeFormat, setActiveFormat] = useState<PdfDesignFormat>(() => {
+    const saved = loadSavedPdfFormats();
+    return saved.formats.find((f) => f.id === saved.activeFormatId) || saved.formats[0];
+  });
   const [editingId, setEditingId] = useState<string | null>(null);
   const [cadence, setCadence] = useState<JournalIssueCadence>("monthly");
   const [selectionMode, setSelectionMode] = useState<JournalIssueSelectionMode>("period");
@@ -42,6 +56,10 @@ export const IssueBuilderPanel: React.FC<{
   const [manualIds, setManualIds] = useState<string[]>([]);
 
   const [issueNumber, setIssueNumber] = useState(`ED. ${String(data.allIssuesRaw.length + 1).padStart(2, "0")} · EDITION`);
+  const [hubSection, setHubSection] = useState<HubCuratedSection>("tek");
+  const [issuePubId, setIssuePubId] = useState(() =>
+    generatePublicationId({ section: "tek", entityKind: "issue", entityId: `issue-${Date.now()}` })
+  );
   const [titleEn, setTitleEn] = useState("");
   const [titleAr, setTitleAr] = useState("");
   const [subtitleEn, setSubtitleEn] = useState("");
@@ -101,6 +119,10 @@ export const IssueBuilderPanel: React.FC<{
     setSubtitleEn("");
     setEditorialNoteEn("");
     setIssueNumber(`ED. ${String(data.allIssuesRaw.length + 1).padStart(2, "0")} · ${cadence.toUpperCase()}`);
+    setHubSection("tek");
+    setIssuePubId(
+      generatePublicationId({ section: "tek", entityKind: "issue", entityId: `issue-${Date.now()}` })
+    );
     setSelectedTopics([]);
     setManualIds([]);
   };
@@ -113,6 +135,8 @@ export const IssueBuilderPanel: React.FC<{
     setSelectedTopics(issue.topics || []);
     setManualIds(issue.articleIds || []);
     setIssueNumber(issue.issueNumber);
+    setHubSection(issue.hubSection || "tek");
+    setIssuePubId(resolveIssuePublicationId(issue));
     setTitleEn(loc(issue.title, "en"));
     setTitleAr(loc(issue.title, "ar"));
     setSubtitleEn(loc(issue.subtitle, "en"));
@@ -136,12 +160,19 @@ export const IssueBuilderPanel: React.FC<{
     const slug = slugify(titleEn);
     const articleIds = previewArticles.map((a) => a.id);
 
+    const resolvedPubId =
+      issuePubId.trim() ||
+      generatePublicationId({ section: hubSection, entityKind: "issue", entityId: editingId || slug });
+
     if (editingId) {
       const nextRaw = data.allIssuesRaw.map((item) =>
         item.id === editingId
           ? {
               ...item,
               slug,
+              publicationId: resolvedPubId,
+              hubSection,
+              pdfFormatId: activeFormat.id,
               issueNumber: issueNumber.trim() || item.issueNumber,
               cadence,
               selectionMode,
@@ -163,6 +194,9 @@ export const IssueBuilderPanel: React.FC<{
       const created: JournalIssueRecord = {
         id: `issue-${slug}-${Date.now().toString(36).slice(-4)}`,
         slug,
+        publicationId: resolvedPubId,
+        hubSection,
+        pdfFormatId: activeFormat.id,
         issueNumber: issueNumber.trim() || `ED. ${String(data.allIssuesRaw.length + 1).padStart(2, "0")} · ${cadence.toUpperCase()}`,
         cadence,
         selectionMode,
@@ -193,6 +227,9 @@ export const IssueBuilderPanel: React.FC<{
   const handleMakeDraftPdf = () => {
     const tempIssue: JournalIssueRecord = {
       id: editingId || "preview-issue",
+      publicationId: issuePubId.trim() || undefined,
+      hubSection,
+      pdfFormatId: activeFormat.id,
       slug: slugify(titleEn || "journal-edition"),
       issueNumber: issueNumber.trim() || "EDITION",
       cadence,
@@ -211,26 +248,76 @@ export const IssueBuilderPanel: React.FC<{
       source: "manual-editorial",
     };
     const bytes = generatePdfBytes(
-      buildIssuePdfInput(tempIssue, previewArticles, lang, data.website.siteName)
+      buildIssuePdfInput(tempIssue, previewArticles, lang, data.website.siteName),
+      activeFormat
     );
     triggerPdfDownload(`${tempIssue.slug || "journal-issue"}.pdf`, bytes);
-    onAudit("Generated Issue PDF", loc(tempIssue.title, "en"));
+    onAudit("Generated Issue PDF", `${loc(tempIssue.title, "en")} (${loc(activeFormat.name, "en")})`);
     onNotify(L("Compiled Issue PDF downloaded.", "تم إنشاء وتحميل ملف PDF للإصدار.", lang));
   };
 
   return (
+    <div className="space-y-6">
+      {/* Top Mode Switcher: Edition Compiler vs Two-Sided PDF Engine Studio */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            data-testid="issues-mode-compiler"
+            onClick={() => setPanelMode("compiler")}
+            className={`px-3.5 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+              panelMode === "compiler"
+                ? "bg-[var(--hub-primary)] text-[var(--hub-bg)]"
+                : "border border-[var(--hub-border)] hover:border-[var(--hub-primary)]"
+            }`}
+          >
+            <Layers className="w-3.5 h-3.5" />
+            <span>{L("Edition Compiler", "مجمّع الإصدارات", lang)}</span>
+          </button>
+          <button
+            type="button"
+            data-testid="issues-mode-studio"
+            onClick={() => setPanelMode("studio")}
+            className={`px-3.5 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+              panelMode === "studio"
+                ? "bg-[var(--hub-primary)] text-[var(--hub-bg)]"
+                : "border border-[var(--hub-border)] hover:border-[var(--hub-primary)]"
+            }`}
+          >
+            <Palette className="w-3.5 h-3.5" />
+            <span>{L("PDF Engine Maker Studio", "استوديو محرك PDF", lang)}</span>
+          </button>
+        </div>
+
+        <div className="text-xs font-mono text-[var(--hub-text-muted)] flex flex-wrap items-center gap-2">
+          <span>
+            {L("Active PDF Format:", "القالب النشط:", lang)}{" "}
+            <strong className="text-[var(--hub-text)]">{loc(activeFormat.name, lang)}</strong> ({activeFormat.pageSize})
+          </span>
+        </div>
+      </div>
+
+      {panelMode === "studio" ? (
+        <PdfStudioPanel
+          data={data}
+          lang={lang}
+          onNotify={onNotify}
+          onAudit={onAudit}
+          onActiveFormatChange={(fmt) => setActiveFormat(fmt)}
+        />
+      ) : (
     <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
       {/* Left: Existing Issues List */}
-      <aside className="xl:col-span-4 rounded-2xl border border-[var(--hub-border)] hub-surface p-5 space-y-4">
+      <aside className="xl:col-span-4 rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-5 space-y-4">
         <div className="flex items-center justify-between gap-2">
           <h2 className="font-display text-lg font-semibold inline-flex items-center gap-2">
-            <BookMarked className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+            <BookMarked className="w-4 h-4 text-[var(--hub-secondary)]" />
             <span>{L("Journal Issues", "إصدارات المجلة", lang)} ({data.allIssuesRaw.length})</span>
           </h2>
           <button
             type="button"
             onClick={resetBuilder}
-            className="px-3 py-1.5 rounded-lg bg-[var(--hub-primary)] text-[var(--hub-bg)] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+            className="px-3 py-1.5 rounded-[var(--hub-control-radius)] bg-[var(--hub-primary)] text-[var(--hub-bg)] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>{L("New Issue", "إصدار جديد", lang)}</span>
@@ -246,7 +333,7 @@ export const IssueBuilderPanel: React.FC<{
                   <button
                     type="button"
                     onClick={() => loadIssue(issue)}
-                    className="text-start font-semibold text-sm hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer"
+                    className="text-start font-semibold text-sm hover:text-[var(--hub-secondary)] cursor-pointer"
                   >
                     {loc(issue.title, lang)}
                   </button>
@@ -268,7 +355,10 @@ export const IssueBuilderPanel: React.FC<{
                   <button
                     type="button"
                     onClick={() => {
-                      const bytes = generatePdfBytes(buildIssuePdfInput(issue, arts, lang, data.website.siteName));
+                      const bytes = generatePdfBytes(
+                        buildIssuePdfInput(issue, arts, lang, data.website.siteName),
+                        activeFormat
+                      );
                       triggerPdfDownload(`${issue.slug}.pdf`, bytes);
                       onAudit("Exported Issue PDF", loc(issue.title, "en"));
                     }}
@@ -279,7 +369,7 @@ export const IssueBuilderPanel: React.FC<{
                   </button>
                   <a
                     href={getCanonicalShortHrefForIssue(issue)}
-                    className="px-2 py-1 rounded border border-[var(--hub-border)] text-blue-600 dark:text-blue-400"
+                    className="px-2 py-1 rounded-[var(--hub-control-radius)] border border-[var(--hub-border)] text-[var(--hub-secondary)] hover:border-[var(--hub-secondary)]"
                   >
                     {L("Open", "فتح", lang)}
                   </a>
@@ -291,7 +381,7 @@ export const IssueBuilderPanel: React.FC<{
                       if (editingId === issue.id) resetBuilder();
                     }}
                     aria-label={L("Delete issue", "حذف الإصدار", lang)}
-                    className="p-1.5 rounded border border-red-500/40 text-red-600 dark:text-red-400 cursor-pointer"
+                    className="p-1.5 rounded-[var(--hub-control-radius)] border border-red-500/40 text-red-600 dark:text-red-400 cursor-pointer"
                   >
                     <Trash2 className="w-3 h-3" />
                   </button>
@@ -313,7 +403,7 @@ export const IssueBuilderPanel: React.FC<{
               source: "manual-editorial",
             })
           }
-          className="w-full py-2 rounded-lg border border-[var(--hub-border)] text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+          className="w-full py-2 rounded-[var(--hub-control-radius)] border border-[var(--hub-border)] text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
         >
           <Download className="w-3.5 h-3.5" />
           <span>{L("Export issues.json", "تصدير issues.json", lang)}</span>
@@ -321,11 +411,11 @@ export const IssueBuilderPanel: React.FC<{
       </aside>
 
       {/* Right: Issue Builder & PDF Maker */}
-      <form onSubmit={handleSaveIssue} className="xl:col-span-8 rounded-2xl border border-[var(--hub-border)] hub-surface p-6 space-y-6">
+      <form onSubmit={handleSaveIssue} className="xl:col-span-8 rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-6 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--hub-border)] pb-4">
           <div>
             <h2 className="font-display text-xl font-bold inline-flex items-center gap-2">
-              <Layers className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+              <Layers className="w-5 h-5 text-[var(--hub-secondary)]" />
               <span>{L("Edition Compiler & PDF Maker", "صانع الإصدارات وملفات PDF", lang)}</span>
             </h2>
             <p className="text-xs text-[var(--hub-text-muted)] mt-0.5">
@@ -433,9 +523,9 @@ export const IssueBuilderPanel: React.FC<{
                         prev.includes(topic) ? prev.filter((x) => x !== topic) : [...prev, topic]
                       )
                     }
-                    className={`px-2.5 py-1 rounded-lg border text-xs cursor-pointer ${
+                    className={`px-2.5 py-1 rounded-[var(--hub-control-radius)] border text-xs cursor-pointer ${
                       active
-                        ? "border-blue-600 bg-blue-600/10 text-blue-700 dark:text-blue-300 font-semibold"
+                        ? "border-[var(--hub-secondary)] bg-[var(--hub-secondary)]/10 text-[var(--hub-secondary)] font-semibold"
                         : "border-[var(--hub-border)] text-[var(--hub-text-muted)]"
                     }`}
                   >
@@ -453,13 +543,13 @@ export const IssueBuilderPanel: React.FC<{
             <div className="text-xs font-semibold text-[var(--hub-text-muted)]">
               {L("Select Articles for This Edition", "اختر المقالات المضمنة في هذا العدد", lang)}
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto p-2 rounded-xl border border-[var(--hub-border)] hub-subtle">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto p-2 rounded-[var(--hub-control-radius)] border border-[var(--hub-border)] hub-subtle">
               {data.allArticlesRaw.map((art) => {
                 const checked = manualIds.includes(art.id);
                 return (
                   <label
                     key={art.id}
-                    className="flex items-start gap-2 text-xs p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800/60 cursor-pointer"
+                    className="flex items-start gap-2 text-xs p-2 rounded-[var(--hub-control-radius)] hover:bg-[var(--hub-bg)] cursor-pointer"
                   >
                     <input
                       type="checkbox"
@@ -547,6 +637,51 @@ export const IssueBuilderPanel: React.FC<{
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
+            <label htmlFor="issue-hub-section" className="text-xs font-semibold text-[var(--hub-text-muted)] block mb-1">
+              {L("Hub Section", "القسم الرئيسي", lang)}
+            </label>
+            <select
+              id="issue-hub-section"
+              value={hubSection}
+              onChange={(e) => {
+                const sec = e.target.value as HubCuratedSection;
+                setHubSection(sec);
+                setIssuePubId(
+                  generatePublicationId({
+                    section: sec,
+                    entityKind: "issue",
+                    entityId: editingId || `issue-${Date.now()}`,
+                  })
+                );
+              }}
+              className="w-full px-3 py-2 rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)] text-sm font-semibold"
+            >
+              {HUB_CURATED_SECTION_ORDER.map((sec) => (
+                <option key={sec} value={sec}>
+                  {HUB_CURATED_SECTIONS[sec].code}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div dir="ltr">
+            <label htmlFor="issue-publication-id" className="text-xs font-semibold text-[var(--hub-text-muted)] block mb-1">
+              {L("Issue Publication ID", "معرّف نشر الإصدار", lang)}
+            </label>
+            <input
+              id="issue-publication-id"
+              data-testid="issue-publication-id-input"
+              type="text"
+              value={issuePubId}
+              onChange={(e) => setIssuePubId(e.target.value)}
+              placeholder="PUB-TEK-2026-30001"
+              className="w-full px-3 py-2 rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)] text-sm font-mono font-semibold"
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
             <label htmlFor="issue-subtitle" className="text-xs font-semibold text-[var(--hub-text-muted)] block mb-1">
               {L("Subtitle", "الوصف المختصر", lang)}
             </label>
@@ -568,9 +703,9 @@ export const IssueBuilderPanel: React.FC<{
                   key={c.path}
                   type="button"
                   onClick={() => setCoverImage(c.path)}
-                  className={`px-2.5 py-1.5 rounded-lg border text-xs cursor-pointer ${
+                  className={`px-2.5 py-1.5 rounded-[var(--hub-control-radius)] border text-xs cursor-pointer ${
                     coverImage === c.path
-                      ? "border-blue-600 bg-blue-600/10 font-semibold"
+                      ? "border-[var(--hub-secondary)] bg-[var(--hub-secondary)]/10 text-[var(--hub-secondary)] font-semibold"
                       : "border-[var(--hub-border)] text-[var(--hub-text-muted)]"
                   }`}
                 >
@@ -591,12 +726,12 @@ export const IssueBuilderPanel: React.FC<{
             value={editorialNoteEn}
             onChange={(e) => setEditorialNoteEn(e.target.value)}
             placeholder={L("Opening editorial context printed on page 1 of this issue and its PDF...", "مقدمة تفتتح العدد ونسخة الـ PDF الخاصة به...", lang)}
-            className="w-full px-3 py-2 rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)] text-sm"
+            className="w-full px-3 py-2 rounded-[var(--hub-control-radius)] border border-[var(--hub-border)] bg-[var(--hub-bg)] text-sm"
           />
         </div>
 
         {/* Compiled Lineup Preview */}
-        <div className="rounded-xl border border-[var(--hub-border)] hub-subtle p-4 space-y-2">
+        <div className="rounded-[var(--hub-control-radius)] border border-[var(--hub-border)] hub-subtle p-4 space-y-2">
           <div className="text-xs font-semibold text-[var(--hub-text-muted)]">
             {L("Compiled Edition Lineup", "المقالات المدرجة في هذا العدد", lang)} ({previewArticles.length})
           </div>
@@ -623,7 +758,7 @@ export const IssueBuilderPanel: React.FC<{
         <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-[var(--hub-border)]">
           <button
             type="submit"
-            className="px-5 py-2.5 rounded-lg bg-[var(--hub-primary)] text-[var(--hub-bg)] text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            className="px-5 py-2.5 rounded-[var(--hub-control-radius)] bg-[var(--hub-primary)] text-[var(--hub-bg)] text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Check className="w-4 h-4" />
             <span>{editingId ? L("Update Journal Issue", "تحديث الإصدار", lang) : L("Publish Journal Issue", "نشر عدد المجلة", lang)}</span>
@@ -632,13 +767,15 @@ export const IssueBuilderPanel: React.FC<{
             type="button"
             disabled={previewArticles.length === 0}
             onClick={handleMakeDraftPdf}
-            className="px-4 py-2.5 rounded-lg border border-[var(--hub-border)] text-sm font-semibold inline-flex items-center gap-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
+            className="px-4 py-2.5 rounded-[var(--hub-control-radius)] border border-[var(--hub-border)] text-sm font-semibold inline-flex items-center gap-1.5 hover:border-[var(--hub-secondary)] disabled:opacity-50 cursor-pointer"
           >
             <FileDown className="w-4 h-4" />
             <span>{L("Make Edition PDF (.pdf)", "تصدير PDF للعدد", lang)}</span>
           </button>
         </div>
       </form>
+    </div>
+      )}
     </div>
   );
 };

@@ -532,7 +532,7 @@ export const AdminPage: React.FC<{
         {session.requiresCredentialSetup && credentialSetupDeferred && (
           <div
             data-testid="credential-setup-reminder"
-            className="rounded-xl border border-blue-500/40 bg-blue-500/10 px-4 py-3 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-3"
+            className="rounded-[var(--hub-card-radius)] border border-[var(--hub-secondary)]/45 bg-[var(--hub-secondary)]/8 px-4 py-3 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-3"
           >
             <div className="min-w-0">
               <span className="font-semibold text-[var(--hub-text)]">
@@ -550,7 +550,7 @@ export const AdminPage: React.FC<{
               type="button"
               data-testid="reopen-credential-setup-btn"
               onClick={() => setCredentialSetupDeferred(false)}
-              className="h-8 px-3.5 rounded-lg bg-[var(--hub-primary)] text-[var(--hub-bg)] text-xs font-semibold hover:opacity-90 cursor-pointer shrink-0"
+              className="h-8 px-3.5 rounded-[var(--hub-control-radius)] bg-[var(--hub-primary)] text-[var(--hub-bg)] text-xs font-semibold hover:opacity-90 cursor-pointer shrink-0"
             >
               {L("Create Username & Password", "إنشاء اسم المستخدم وكلمة المرور", lang)}
             </button>
@@ -558,7 +558,7 @@ export const AdminPage: React.FC<{
         )}
 
         {invalidSubSection && (
-          <div className="rounded-xl border border-amber-500/40 hub-subtle px-4 py-3 text-xs font-mono text-amber-700 dark:text-amber-300">
+          <div className="rounded-[var(--hub-card-radius)] border border-amber-500/40 hub-subtle px-4 py-3 text-xs font-mono text-amber-700 dark:text-amber-300">
             {L(
               `Unknown admin route "${invalidSubSection}" — showing Command Dashboard.`,
               `مسار الإدارة "${invalidSubSection}" غير معروف — تم عرض لوحة التحكم.`,
@@ -568,7 +568,7 @@ export const AdminPage: React.FC<{
         )}
 
         {statusBanner && (
-          <div className="rounded-xl border border-blue-600/40 hub-subtle px-4 py-3 text-sm flex items-center justify-between gap-4">
+          <div className="rounded-[var(--hub-card-radius)] border border-[var(--hub-secondary)]/45 hub-subtle px-4 py-3 text-sm flex items-center justify-between gap-4">
             <span className="break-words min-w-0">{statusBanner}</span>
             <button type="button" onClick={() => setStatusBanner("")} className="text-xs underline cursor-pointer shrink-0">
               {L("Dismiss", "إخفاء", lang)}
@@ -579,7 +579,7 @@ export const AdminPage: React.FC<{
         {!hasModuleAccess ? (
           <section
             data-testid="admin-access-restricted"
-            className="rounded-2xl border border-red-500/40 hub-surface p-8 max-w-xl space-y-4"
+            className="rounded-[var(--hub-card-radius)] border border-red-500/40 hub-surface p-8 max-w-xl space-y-4"
           >
             <div className="inline-flex items-center gap-2 text-red-600 dark:text-red-400 font-semibold text-sm">
               <ShieldAlert className="w-5 h-5" />
@@ -733,7 +733,7 @@ export const AdminPage: React.FC<{
 
       {tab === "projects" && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          <form onSubmit={handleSaveProject} className="lg:col-span-6 rounded-2xl border border-[var(--hub-border)] hub-surface p-6 space-y-3">
+          <form onSubmit={handleSaveProject} className="lg:col-span-6 rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-6 space-y-3">
             <h2 className="font-display text-lg font-semibold">
               {editingProjId ? L("Edit Project", "تعديل المشروع", lang) : L("Create Project", "إضافة مشروع", lang)}
             </h2>
@@ -943,7 +943,7 @@ export const AdminPage: React.FC<{
             )}
           </form>
 
-          <div className="lg:col-span-6 rounded-2xl border border-[var(--hub-border)] hub-surface p-6 space-y-4">
+          <div className="lg:col-span-6 rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-6 space-y-4">
             <h2 className="font-display text-lg font-semibold">
               {L("Managed Projects", "المشاريع الحالية", lang)} ({data.projects.length})
             </h2>
@@ -985,7 +985,7 @@ export const AdminPage: React.FC<{
 
       {tab === "knowledge" && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <form onSubmit={handleSaveKnowledge} className="rounded-2xl border border-[var(--hub-border)] hub-surface p-6 space-y-3">
+          <form onSubmit={handleSaveKnowledge} className="rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-6 space-y-3">
             <h2 className="font-display text-lg font-semibold">{L("Knowledge Archive", "إدارة المعرفة", lang)}</h2>
             <input
               type="text"
@@ -1059,7 +1059,7 @@ export const AdminPage: React.FC<{
             </div>
           </form>
 
-          <form onSubmit={handleSaveExperience} className="rounded-2xl border border-[var(--hub-border)] hub-surface p-6 space-y-3">
+          <form onSubmit={handleSaveExperience} className="rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-6 space-y-3">
             <h2 className="font-display text-lg font-semibold">{L("Work & Experience", "الخبرات المهنية", lang)}</h2>
             <input
               type="text"
@@ -1122,7 +1122,7 @@ export const AdminPage: React.FC<{
             onAudit={recordAudit}
           />
 
-          <div className="rounded-2xl border border-[var(--hub-border)] hub-surface p-6 space-y-5">
+          <div className="rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-6 space-y-5">
             <h2 className="font-display text-xl font-semibold">{L("GitHub Synchronization & Exclusions", "إدارة مزامنة GitHub", lang)}</h2>
             <div className="text-sm text-[var(--hub-text-muted)] space-y-1 font-mono">
               <div>Status: {data.github.syncMeta.syncStatus}</div>
@@ -1138,7 +1138,7 @@ export const AdminPage: React.FC<{
                   const res = await refreshPublicGithubLive(data.githubSyncSettings.username || "AbdoKamelAyed");
                   setLiveGhResult(res.message);
                 }}
-                className="px-4 py-2 rounded-lg text-sm font-semibold bg-[var(--hub-primary)] text-[var(--hub-bg)] cursor-pointer"
+                className="px-4 py-2 rounded-[var(--hub-control-radius)] text-sm font-semibold bg-[var(--hub-primary)] text-[var(--hub-bg)] cursor-pointer"
               >
                 {L("Check Live Public GitHub API", "فحص واجهة GitHub الحية", lang)}
               </button>
@@ -1146,13 +1146,13 @@ export const AdminPage: React.FC<{
                 href="https://github.com/AbdoKamelAyed/abdokamelayed.github.io/actions"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-4 py-2 rounded-lg text-sm font-semibold border border-[var(--hub-border)]"
+                className="px-4 py-2 rounded-[var(--hub-control-radius)] text-sm font-semibold border border-[var(--hub-border)]"
               >
                 {L("Open GitHub Actions", "فتح GitHub Actions", lang)}
               </a>
             </div>
 
-            {liveGhResult && <p className="text-sm text-blue-600 dark:text-blue-400">{liveGhResult}</p>}
+            {liveGhResult && <p className="text-sm text-[var(--hub-secondary)]">{liveGhResult}</p>}
 
             <form
               onSubmit={(e) => {

@@ -194,7 +194,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
   return (
     <div
       data-testid="global-search-backdrop"
-      className="fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-xs flex items-start justify-center pt-12 sm:pt-20 px-3 sm:px-6"
+      className="fixed inset-0 z-50 bg-black/65 flex items-start justify-center pt-12 sm:pt-20 px-3 sm:px-6"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -205,7 +205,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
         aria-labelledby="unified-search-title"
         data-testid="global-search-modal"
         onKeyDown={handleKeyDown}
-        className="w-full max-w-2xl rounded-2xl border border-[var(--hub-border)] hub-surface shadow-2xl max-h-[82vh] flex flex-col overflow-hidden"
+        className="w-full max-w-2xl rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] bg-[var(--hub-surface-elevated)] max-h-[82vh] flex flex-col overflow-hidden"
       >
         <h2 id="unified-search-title" className="sr-only">
           {t("search.title", lang)}

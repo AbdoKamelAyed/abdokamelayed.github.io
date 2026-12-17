@@ -149,7 +149,7 @@ export const AdminAccessPanel: React.FC<{
         {ROLES.map((role) => {
           const mods = getDefaultModulesForRole(role);
           return (
-            <div key={role} className="rounded-2xl border border-[var(--hub-border)] hub-surface p-5 space-y-2">
+            <div key={role} className="rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-5 space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-display text-base font-semibold">{role}</h2>
                 <span className="text-xs font-mono tabular-nums text-[var(--hub-text-muted)]">
@@ -169,7 +169,7 @@ export const AdminAccessPanel: React.FC<{
         <form
           onSubmit={handleCreateAdmin}
           data-testid="create-admin-access-form"
-          className="lg:col-span-5 rounded-2xl border border-[var(--hub-border)] hub-surface p-6 space-y-4"
+          className="lg:col-span-5 rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-6 space-y-4"
         >
           <div className="flex items-center gap-2">
             <UserPlus className="w-4 h-4 text-[var(--hub-secondary)]" />
@@ -310,7 +310,7 @@ export const AdminAccessPanel: React.FC<{
         <section className="lg:col-span-7 space-y-6">
           <div
             data-testid="admin-accounts-list"
-            className="rounded-2xl border border-[var(--hub-border)] hub-surface p-6 space-y-4"
+            className="rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-6 space-y-4"
           >
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-display text-lg font-semibold inline-flex items-center gap-2">
@@ -473,7 +473,7 @@ export const AdminAccessPanel: React.FC<{
           </div>
 
           {/* Security & Audit Log */}
-          <div className="rounded-2xl border border-[var(--hub-border)] hub-surface p-6 space-y-4">
+          <div className="rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-6 space-y-4">
             <h2 className="font-display text-lg font-semibold inline-flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               <span>{L("Workspace Security & Audit Trail", "سجل أمان مساحة الإدارة", lang)}</span>

@@ -156,7 +156,7 @@ export const AdminOverview: React.FC<{
       )}
 
       {/* Quick Actions Bar */}
-      <div className="rounded-2xl border border-[var(--hub-border)] hub-surface p-5 flex flex-wrap items-center justify-between gap-4">
+      <div className="rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-5 flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-0.5">
           <h2 className="font-display text-base font-semibold">{L("Quick Operations", "العمليات السريعة", lang)}</h2>
           <p className="text-xs text-[var(--hub-text-muted)]">
@@ -260,13 +260,13 @@ export const AdminOverview: React.FC<{
       {/* Main Analytics + Activity Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Content Mix & Integrity */}
-        <section className="lg:col-span-6 rounded-2xl border border-[var(--hub-border)] hub-surface p-6 space-y-5">
+        <section className="lg:col-span-6 rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-6 space-y-5">
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-display text-lg font-semibold inline-flex items-center gap-2">
-              <BookOpen className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+              <BookOpen className="w-4 h-4 text-[var(--hub-secondary)]" />
               <span>{L("Editorial Mix & Schema Integrity", "توزيع المحتوى وسلامة البيانات", lang)}</span>
             </h2>
-            <span className="inline-flex items-center gap-1 text-xs font-mono text-emerald-600 dark:text-emerald-400">
+            <span className="inline-flex items-center gap-1 text-xs font-mono text-emerald-700 dark:text-emerald-400">
               <CheckCircle2 className="w-3.5 h-3.5" />
               {metrics.allValid ? L("All Valid", "الكل سليم", lang) : `${metrics.totalErrors} errors`}
             </span>
@@ -283,9 +283,9 @@ export const AdminOverview: React.FC<{
                       {count} ({pct}%)
                     </span>
                   </div>
-                  <div className="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                  <div className="h-1.5 rounded-[var(--hub-control-radius)] bg-[var(--hub-bg)] border border-[var(--hub-border)] overflow-hidden">
                     <div
-                      className="h-full rounded-full"
+                      className="h-full"
                       style={{ width: `${pct}%`, backgroundColor: "var(--hub-secondary)" }}
                     />
                   </div>
@@ -346,9 +346,9 @@ export const AdminOverview: React.FC<{
         </section>
 
         {/* Audit Trail & Recent Commits */}
-        <section className="lg:col-span-6 rounded-2xl border border-[var(--hub-border)] hub-surface p-6 space-y-4">
+        <section className="lg:col-span-6 rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-6 space-y-4">
           <h2 className="font-display text-lg font-semibold inline-flex items-center gap-2">
-            <Activity className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+            <Activity className="w-4 h-4 text-[var(--hub-secondary)]" />
             <span>{L("Admin Audit Trail & Activity", "سجل عمليات الإدارة والنشاط", lang)}</span>
           </h2>
 
@@ -382,7 +382,7 @@ export const AdminOverview: React.FC<{
                 {data.github.commits.slice(0, 3).map((c) => (
                   <li key={c.id} className="flex items-baseline justify-between gap-2">
                     <span className="truncate">
-                      <span className="font-mono text-blue-600 dark:text-blue-400">{c.shortSha}</span> {c.message}
+                      <span className="font-mono text-[var(--hub-secondary)]">{c.shortSha}</span> {c.message}
                     </span>
                     <span className="font-mono text-[11px] text-[var(--hub-text-muted)] shrink-0">{c.repo}</span>
                   </li>

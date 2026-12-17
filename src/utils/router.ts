@@ -15,6 +15,10 @@ import { getSurveyFormByIdOrSlug } from "./surveyForms";
 
 export type PublicRouteId =
   | "home"
+  | "tek"
+  | "letra"
+  | "crea"
+  | "genr"
   | "now"
   | "projects"
   | "github"
@@ -36,19 +40,27 @@ export interface PublicRouteDef {
 
 export const PUBLIC_ROUTE_DEFS: PublicRouteDef[] = [
   { id: "home", href: buildSectionRouteHref("home"), shortId: "1000", i18nKey: "nav.home", showInHeader: true, showInFooter: false },
+  { id: "tek", href: buildSectionRouteHref("tek"), shortId: "1011", i18nKey: "nav.tek", showInHeader: true, showInFooter: true },
+  { id: "letra", href: buildSectionRouteHref("letra"), shortId: "1012", i18nKey: "nav.letra", showInHeader: true, showInFooter: true },
+  { id: "crea", href: buildSectionRouteHref("crea"), shortId: "1013", i18nKey: "nav.crea", showInHeader: true, showInFooter: true },
+  { id: "genr", href: buildSectionRouteHref("genr"), shortId: "1014", i18nKey: "nav.genr", showInHeader: true, showInFooter: true },
   { id: "now", href: buildSectionRouteHref("now"), shortId: "1002", i18nKey: "nav.now", showInHeader: false, showInFooter: true },
   { id: "projects", href: buildSectionRouteHref("projects"), shortId: "1004", i18nKey: "nav.projects", showInHeader: true, showInFooter: true },
-  { id: "github", href: buildSectionRouteHref("github"), shortId: "1009", i18nKey: "nav.github", showInHeader: true, showInFooter: false },
-  { id: "work", href: buildSectionRouteHref("work"), shortId: "1008", i18nKey: "nav.work", showInHeader: true, showInFooter: false },
+  { id: "github", href: buildSectionRouteHref("github"), shortId: "1009", i18nKey: "nav.github", showInHeader: false, showInFooter: false },
+  { id: "work", href: buildSectionRouteHref("work"), shortId: "1008", i18nKey: "nav.work", showInHeader: false, showInFooter: false },
   { id: "journal", href: buildSectionRouteHref("journal"), shortId: "1005", i18nKey: "nav.journal", showInHeader: true, showInFooter: true },
-  { id: "knowledge", href: buildSectionRouteHref("knowledge"), shortId: "1006", i18nKey: "nav.knowledge", showInHeader: true, showInFooter: false },
+  { id: "knowledge", href: buildSectionRouteHref("knowledge"), shortId: "1006", i18nKey: "nav.knowledge", showInHeader: false, showInFooter: false },
   { id: "about", href: buildSectionRouteHref("about"), shortId: "1001", i18nKey: "nav.about", showInHeader: true, showInFooter: true },
-  { id: "contact", href: buildSectionRouteHref("contact"), shortId: "1003", i18nKey: "nav.contact", showInHeader: true, showInFooter: true },
+  { id: "contact", href: buildSectionRouteHref("contact"), shortId: "1003", i18nKey: "nav.contact", showInHeader: false, showInFooter: true },
   { id: "privacy", href: buildSectionRouteHref("privacy"), shortId: "1007", i18nKey: "nav.privacy", showInHeader: false, showInFooter: true },
 ];
 
 export type AppRoute =
   | { kind: "home"; path: string }
+  | { kind: "tek"; path: string }
+  | { kind: "letra"; path: string }
+  | { kind: "crea"; path: string }
+  | { kind: "genr"; path: string }
   | { kind: "now"; path: string }
   | { kind: "projects"; path: string }
   | { kind: "project-detail"; slugOrId: string; path: string }
@@ -160,6 +172,10 @@ function resolveIdTokenToRoute(
         const sec = shortRes.entityId;
         if (
           sec === "home" ||
+          sec === "tek" ||
+          sec === "letra" ||
+          sec === "crea" ||
+          sec === "genr" ||
           sec === "now" ||
           sec === "projects" ||
           sec === "github" ||
@@ -321,6 +337,15 @@ export function parseAppRoute(hash: string, searchQuery?: string): AppRoute {
       };
     }
 
+    case "tek":
+    case "letra":
+    case "crea":
+    case "genr":
+      if (parts.length > 1) {
+        return { kind: "not-found", rawHash: hash, path: `#/${cleaned}` };
+      }
+      return { kind: head, path: buildSectionRouteHref(head) };
+
     case "now":
       if (parts.length > 1) {
         return { kind: "not-found", rawHash: hash, path: `#/${cleaned}` };
@@ -424,6 +449,14 @@ export function getPublicSectionForRoute(route: AppRoute): HubRouteSection {
   switch (route.kind) {
     case "home":
       return "home";
+    case "tek":
+      return "tek";
+    case "letra":
+      return "letra";
+    case "crea":
+      return "crea";
+    case "genr":
+      return "genr";
     case "now":
       return "now";
     case "projects":

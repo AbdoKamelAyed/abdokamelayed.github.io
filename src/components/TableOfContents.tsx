@@ -58,9 +58,9 @@ export const TableOfContents: React.FC<{
   return (
     <aside
       data-testid="article-toc"
-      className="print:hidden lg:sticky lg:top-24 rounded-2xl border border-[var(--hub-border)] hub-subtle p-4 space-y-3"
+      className="focus-reading-hide print:hidden lg:sticky lg:top-24 rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] bg-[var(--hub-surface)] p-4 space-y-3"
     >
-      <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--hub-text-muted)]">
+      <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[var(--hub-text-muted)]">
         <List className="w-3.5 h-3.5 text-[var(--hub-secondary)]" />
         <span>{L("Table of Contents", "جدول المحتويات", lang)}</span>
       </div>
@@ -80,7 +80,7 @@ export const TableOfContents: React.FC<{
                   } ${
                     isActive
                       ? "border-[var(--hub-secondary)] text-[var(--hub-text)] font-semibold"
-                      : "border-transparent text-[var(--hub-text-muted)] hover:text-[var(--hub-text)] hover:border-slate-300 dark:hover:border-slate-700"
+                      : "border-transparent text-[var(--hub-text-muted)] hover:text-[var(--hub-text)] hover:border-[var(--hub-border)]"
                   }`}
                 >
                   {item.title}

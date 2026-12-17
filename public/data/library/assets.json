@@ -2,7 +2,143 @@
   "id": "media-library-collection",
   "items": [
     {
+      "id": "asset-crea-studio-desk",
+      "shortId": "40101",
+      "publicationId": "PUB-CREA-2026-40101",
+      "hubSection": "crea",
+      "subGenre": "photography",
+      "title": {
+        "en": "Editorial Desk — Natural Window Lighting",
+        "ar": "طاولة التحرير — دراسة إضاءة طبيعية"
+      },
+      "mediaType": "image",
+      "mimeType": "image/jpeg",
+      "url": "/src/assets/images/abdo_editorial_workspace_1795599463678.jpg",
+      "storageMode": "url",
+      "fileName": "abdo_editorial_workspace.jpg",
+      "sizeBytes": 212400,
+      "exifSummary": "50mm · f/2.2 · 1/160s · ISO 200",
+      "photoAdjustments": {
+        "brightness": 106,
+        "contrast": 110,
+        "saturation": 108,
+        "warmth": 12
+      },
+      "caption": {
+        "en": "Warm tactile desk still life framing stationery, optics, and analog notebook geometry.",
+        "ar": "لقطة ساكنة دافئة لمساحة العمل والتحرير مع توازن الضوء والظل."
+      },
+      "tags": ["photography", "crea", "still-life"],
+      "createdAt": "2026-11-26T00:00:00Z",
+      "updatedAt": "2026-11-26T00:00:00Z",
+      "status": "published",
+      "source": "media-library"
+    },
+    {
+      "id": "asset-crea-portrait-studio",
+      "shortId": "40102",
+      "publicationId": "PUB-CREA-2026-40102",
+      "hubSection": "crea",
+      "subGenre": "photo",
+      "title": {
+        "en": "Monochrome Author Portrait Study",
+        "ar": "دراسة بورتريه استوديو"
+      },
+      "mediaType": "image",
+      "mimeType": "image/jpeg",
+      "url": "/src/assets/images/author_abdo_portrait_1795606693025.jpg",
+      "storageMode": "url",
+      "fileName": "author_abdo_portrait.jpg",
+      "sizeBytes": 164200,
+      "exifSummary": "85mm · f/1.8 · 1/250s · ISO 100",
+      "photoAdjustments": {
+        "brightness": 102,
+        "contrast": 114,
+        "saturation": 92,
+        "warmth": 6
+      },
+      "caption": {
+        "en": "Key-lit studio portrait calibrated for editorial contributor mastheads.",
+        "ar": "صورة بورتريه استوديو بإضاءة موجهة مخصصة لهوية النشر."
+      },
+      "tags": ["photo", "portrait", "crea"],
+      "createdAt": "2026-11-25T10:00:00Z",
+      "updatedAt": "2026-11-25T10:00:00Z",
+      "status": "published",
+      "source": "media-library"
+    },
+    {
+      "id": "asset-crea-architecture-blueprint",
+      "shortId": "40103",
+      "publicationId": "PUB-CREA-2026-40103",
+      "hubSection": "crea",
+      "subGenre": "design",
+      "title": {
+        "en": "Systems Grid & Typographic Poster Plate",
+        "ar": "لوحة تصميم الشبكة الهندسية"
+      },
+      "mediaType": "image",
+      "mimeType": "image/jpeg",
+      "url": "/src/assets/images/project_systems_architecture_1795599465444.jpg",
+      "storageMode": "url",
+      "fileName": "systems_architecture_design.jpg",
+      "sizeBytes": 195800,
+      "exifSummary": "Design Direction · Vector Grid 16:9",
+      "photoAdjustments": {
+        "brightness": 104,
+        "contrast": 112,
+        "saturation": 115,
+        "warmth": 0
+      },
+      "caption": {
+        "en": "Geometric architectural visualization crafted for technical monograph covers.",
+        "ar": "تصميم بصري هندسي مخصص لأغلفة الإصدارات التقنية."
+      },
+      "tags": ["design", "crea", "poster"],
+      "createdAt": "2026-11-24T00:00:00Z",
+      "updatedAt": "2026-11-24T00:00:00Z",
+      "status": "published",
+      "source": "media-library"
+    },
+    {
+      "id": "asset-image-issue-desk",
+      "shortId": "40104",
+      "publicationId": "PUB-CREA-2026-40104",
+      "hubSection": "crea",
+      "subGenre": "design",
+      "title": {
+        "en": "Editorial Monograph Edition Plate",
+        "ar": "لوحة إصدار المجلة الهندسية"
+      },
+      "mediaType": "image",
+      "mimeType": "image/jpeg",
+      "url": "/src/assets/images/journal_issue_cover_1795606693391.jpg",
+      "storageMode": "url",
+      "fileName": "journal-issue-edition.jpg",
+      "sizeBytes": 184320,
+      "exifSummary": "35mm · f/2.8 · 1/125s · ISO 160",
+      "photoAdjustments": {
+        "brightness": 103,
+        "contrast": 108,
+        "saturation": 104,
+        "warmth": 8
+      },
+      "caption": {
+        "en": "Bound architectural monograph prepared for periodic digital and PDF issue publishing.",
+        "ar": "نموذج إصدار المجلة التقنية المجهز للنشر الدوري والتصدير بصيغة PDF."
+      },
+      "tags": ["editorial", "design", "issues", "crea"],
+      "createdAt": "2026-11-25T00:00:00Z",
+      "updatedAt": "2026-11-25T00:00:00Z",
+      "status": "published",
+      "source": "media-library"
+    },
+    {
       "id": "asset-code-pipeline",
+      "shortId": "40105",
+      "publicationId": "PUB-TEK-2026-40105",
+      "hubSection": "tek",
+      "subGenre": "tech",
       "title": {
         "en": "Schema Validation Gate Script (validate-schemas.mjs)",
         "ar": "سكربت التحقق من مخططات البيانات (validate-schemas.mjs)"
@@ -26,29 +162,11 @@
       "source": "media-library"
     },
     {
-      "id": "asset-image-issue-desk",
-      "title": {
-        "en": "Editorial Monograph Edition Plate",
-        "ar": "لوحة إصدار المجلة الهندسية"
-      },
-      "mediaType": "image",
-      "mimeType": "image/jpeg",
-      "url": "/src/assets/images/journal_issue_cover_1795606693391.jpg",
-      "storageMode": "url",
-      "fileName": "journal-issue-edition.jpg",
-      "sizeBytes": 184320,
-      "caption": {
-        "en": "Bound architectural monograph prepared for periodic digital and PDF issue publishing.",
-        "ar": "نموذج إصدار المجلة التقنية المجهز للنشر الدوري والتصدير بصيغة PDF."
-      },
-      "tags": ["editorial", "design", "issues"],
-      "createdAt": "2026-11-25T00:00:00Z",
-      "updatedAt": "2026-11-25T00:00:00Z",
-      "status": "published",
-      "source": "media-library"
-    },
-    {
       "id": "asset-pdf-brief",
+      "shortId": "40106",
+      "publicationId": "PUB-TEK-2026-40106",
+      "hubSection": "tek",
+      "subGenre": "tech",
       "title": {
         "en": "ABDO Hub Architecture Technical Brief (PDF)",
         "ar": "الملخص المعماري لمنصة ABDO (PDF)"

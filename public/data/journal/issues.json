@@ -4,6 +4,8 @@
     {
       "id": "issue-2026-annual-architecture",
       "shortId": "30001",
+      "publicationId": "PUB-TEK-2026-30001",
+      "hubSection": "tek",
       "slug": "2026-annual-systems-edition",
       "issueNumber": "ED. 01 · ANNUAL",
       "cadence": "annual",
@@ -39,6 +41,8 @@
     {
       "id": "issue-2026-11-monthly",
       "shortId": "30002",
+      "publicationId": "PUB-TEK-2026-30002",
+      "hubSection": "tek",
       "slug": "november-2026-pipeline-digest",
       "issueNumber": "ED. 02 · MONTHLY",
       "cadence": "monthly",
@@ -73,6 +77,8 @@
     {
       "id": "issue-2026-w48-weekly",
       "shortId": "30003",
+      "publicationId": "PUB-TEK-2026-30003",
+      "hubSection": "tek",
       "slug": "week-48-2026-architecture-focus",
       "issueNumber": "ED. 03 · WEEKLY",
       "cadence": "weekly",

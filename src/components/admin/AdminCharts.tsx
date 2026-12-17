@@ -11,17 +11,17 @@ import { formatBytesCompact } from "../../utils/analytics";
 import { L } from "../../utils/i18n";
 
 const MEDIA_COLORS: Record<string, string> = {
-  pdf: "#2563eb",
-  image: "#0ea5e9",
-  video: "#f59e0b",
-  audio: "#10b981",
-  code: "#8b5cf6",
+  pdf: "#A64B38",
+  image: "#2F6F5E",
+  video: "#B45309",
+  audio: "#57534E",
+  code: "#777C78",
 };
 
 const ROLE_COLORS: Record<AdminRole, string> = {
-  Owner: "#2563eb",
-  "Managing Editor": "#10b981",
-  Author: "#f59e0b",
+  Owner: "#A64B38",
+  "Managing Editor": "#2F6F5E",
+  Author: "#777C78",
 };
 
 export const AdminCharts: React.FC<{
@@ -58,7 +58,7 @@ export const AdminCharts: React.FC<{
       className="grid grid-cols-1 lg:grid-cols-12 gap-6"
     >
       {/* Shared / Role-Relevant Publishing Timeline (All Positions) */}
-      <div className="lg:col-span-6 rounded-2xl border border-[var(--hub-border)] hub-surface p-6 space-y-4 min-w-0 overflow-hidden">
+      <div className="lg:col-span-6 rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-6 space-y-4 min-w-0 overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-display text-lg font-semibold inline-flex items-center gap-2">
             <BarChart3 className="w-4 h-4 text-[var(--hub-secondary)] shrink-0" />
@@ -72,15 +72,15 @@ export const AdminCharts: React.FC<{
           </h2>
           <div className="flex items-center gap-3 text-[11px] font-mono text-[var(--hub-text-muted)]">
             <span className="inline-flex items-center gap-1">
-              <span className="w-2.5 h-2.5 rounded-sm bg-blue-600" />
+              <span className="w-2.5 h-2.5 rounded-xs bg-[#A64B38]" />
               {L("Articles", "مقالات", lang)}
             </span>
             <span className="inline-flex items-center gap-1">
-              <span className="w-2.5 h-2.5 rounded-sm bg-emerald-500" />
+              <span className="w-2.5 h-2.5 rounded-xs bg-[#2F6F5E]" />
               {L("Projects", "مشاريع", lang)}
             </span>
             <span className="inline-flex items-center gap-1">
-              <span className="w-2.5 h-2.5 rounded-sm bg-amber-500" />
+              <span className="w-2.5 h-2.5 rounded-xs bg-[#B45309]" />
               {L("Other", "أخرى", lang)}
             </span>
           </div>
@@ -133,9 +133,9 @@ export const AdminCharts: React.FC<{
                 const baseY = 148;
                 return (
                   <g key={point.month}>
-                    <rect x={x} y={baseY - artH} width={barWidth} height={artH} rx="3" fill="#2563eb" />
-                    <rect x={x} y={baseY - artH - projH} width={barWidth} height={projH} rx="2" fill="#10b981" />
-                    <rect x={x} y={baseY - artH - projH - otherH} width={barWidth} height={otherH} rx="2" fill="#f59e0b" />
+                    <rect x={x} y={baseY - artH} width={barWidth} height={artH} rx="2" fill="#A64B38" />
+                    <rect x={x} y={baseY - artH - projH} width={barWidth} height={projH} rx="2" fill="#2F6F5E" />
+                    <rect x={x} y={baseY - artH - projH - otherH} width={barWidth} height={otherH} rx="2" fill="#B45309" />
                     <text
                       x={x + barWidth / 2}
                       y={baseY - artH - projH - otherH - 5}
@@ -184,7 +184,7 @@ export const AdminCharts: React.FC<{
 
       {/* Position-Specific Second Chart */}
       {role === "Owner" && (
-        <div className="lg:col-span-6 rounded-2xl border border-[var(--hub-border)] hub-surface p-6 space-y-5 min-w-0 overflow-hidden">
+        <div className="lg:col-span-6 rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-6 space-y-5 min-w-0 overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-display text-lg font-semibold inline-flex items-center gap-2">
               <GitBranch className="w-4 h-4 text-[var(--hub-secondary)] shrink-0" />
@@ -252,7 +252,7 @@ export const AdminCharts: React.FC<{
       )}
 
       {role === "Managing Editor" && (
-        <div className="lg:col-span-6 rounded-2xl border border-[var(--hub-border)] hub-surface p-6 space-y-4 min-w-0 overflow-hidden">
+        <div className="lg:col-span-6 rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-6 space-y-4 min-w-0 overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-display text-lg font-semibold inline-flex items-center gap-2">
               <BookOpen className="w-4 h-4 text-[var(--hub-secondary)] shrink-0" />
@@ -281,7 +281,7 @@ export const AdminCharts: React.FC<{
                       width={Math.max(10, (pct / 100) * 320)}
                       height="8"
                       rx="4"
-                      fill={art.status === "published" ? "#2563eb" : "#f59e0b"}
+                      fill={art.status === "published" ? "#A64B38" : "#B45309"}
                     />
                   </svg>
                 </div>
@@ -292,7 +292,7 @@ export const AdminCharts: React.FC<{
       )}
 
       {role === "Author" && (
-        <div className="lg:col-span-6 rounded-2xl border border-[var(--hub-border)] hub-surface p-6 space-y-5 min-w-0 overflow-hidden">
+        <div className="lg:col-span-6 rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-6 space-y-5 min-w-0 overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-display text-lg font-semibold inline-flex items-center gap-2">
               <Tag className="w-4 h-4 text-[var(--hub-secondary)] shrink-0" />
@@ -318,7 +318,7 @@ export const AdminCharts: React.FC<{
                       </div>
                       <svg viewBox="0 0 200 8" preserveAspectRatio="none" className="w-full h-2 block rounded-full" aria-hidden="true">
                         <rect x="0" y="0" width="200" height="8" rx="4" fill="currentColor" fillOpacity={0.1} />
-                        <rect x="0" y="0" width={Math.max(8, (pct / 100) * 200)} height="8" rx="4" fill="#2563eb" />
+                        <rect x="0" y="0" width={Math.max(8, (pct / 100) * 200)} height="8" rx="4" fill="#A64B38" />
                       </svg>
                     </div>
                   );
@@ -340,7 +340,7 @@ export const AdminCharts: React.FC<{
                       </div>
                       <svg viewBox="0 0 200 8" preserveAspectRatio="none" className="w-full h-2 block rounded-full" aria-hidden="true">
                         <rect x="0" y="0" width="200" height="8" rx="4" fill="currentColor" fillOpacity={0.1} />
-                        <rect x="0" y="0" width={Math.max(8, (pct / 100) * 200)} height="8" rx="4" fill="#10b981" />
+                        <rect x="0" y="0" width={Math.max(8, (pct / 100) * 200)} height="8" rx="4" fill="#2F6F5E" />
                       </svg>
                     </div>
                   );
@@ -353,7 +353,7 @@ export const AdminCharts: React.FC<{
 
       {/* Owner Governance Chart + Media Mix across bottom row */}
       {role === "Owner" && (
-        <div className="lg:col-span-5 rounded-2xl border border-[var(--hub-border)] hub-surface p-6 space-y-4 min-w-0 overflow-hidden">
+        <div className="lg:col-span-5 rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-6 space-y-4 min-w-0 overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-display text-lg font-semibold inline-flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-[var(--hub-secondary)] shrink-0" />
@@ -396,7 +396,7 @@ export const AdminCharts: React.FC<{
       <div
         className={`${
           role === "Owner" ? "lg:col-span-7" : "lg:col-span-12"
-        } rounded-2xl border border-[var(--hub-border)] hub-surface p-6 space-y-4 min-w-0 overflow-hidden`}
+        } rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-6 space-y-4 min-w-0 overflow-hidden`}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-display text-lg font-semibold inline-flex items-center gap-2">

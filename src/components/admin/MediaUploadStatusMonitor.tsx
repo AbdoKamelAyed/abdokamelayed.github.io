@@ -48,7 +48,7 @@ export const MediaUploadStatusMonitor: React.FC<{
     <section
       data-testid="media-upload-status-monitor"
       aria-labelledby="media-service-monitor-heading"
-      className="rounded-2xl border border-[var(--hub-border)] hub-surface p-5 space-y-4"
+      className="rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-5 space-y-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
@@ -57,7 +57,7 @@ export const MediaUploadStatusMonitor: React.FC<{
               id="media-service-monitor-heading"
               className="font-display text-base sm:text-lg font-semibold inline-flex items-center gap-2"
             >
-              <Activity className="w-4 h-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+              <Activity className="w-4 h-4 text-[var(--hub-secondary)]" aria-hidden="true" />
               <span>{L("Media Upload Status by Service", "حالة رفع الوسائط حسب الخدمة", lang)}</span>
             </h2>
             <span className="text-xs font-mono tabular-nums text-[var(--hub-text-muted)]">
@@ -94,7 +94,7 @@ export const MediaUploadStatusMonitor: React.FC<{
           >
             {snapshot.autoCheckEnabled ? (
               <>
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true" />
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" aria-hidden="true" />
                 <Pause className="w-3 h-3" aria-hidden="true" />
                 <span>
                   {L("Live Check", "فحص مستمر", lang)} · {snapshot.nextCheckInSeconds}s
@@ -144,8 +144,8 @@ export const MediaUploadStatusMonitor: React.FC<{
               key={svc.id}
               data-testid={`media-service-card-${svc.id}`}
               data-service-health={svc.health}
-              className={`rounded-xl border ${
-                isSelected ? "ring-1 ring-blue-500/40 border-blue-500/50" : tones.border
+              className={`rounded-[var(--hub-card-radius)] border ${
+                isSelected ? "border-[var(--hub-secondary)]" : tones.border
               } bg-[var(--hub-bg)] p-4 flex flex-col justify-between gap-3 min-w-0`}
             >
               <div className="space-y-2 min-w-0">
@@ -173,13 +173,13 @@ export const MediaUploadStatusMonitor: React.FC<{
 
                 {svc.job.active && (
                   <div className="space-y-1 pt-1">
-                    <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-blue-600 dark:text-blue-400">
+                    <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-[var(--hub-secondary)]">
                       <span className="truncate">{svc.job.fileName || L("Uploading...", "جارٍ الرفع...", lang)}</span>
                       <span>
                         {svc.job.completedCount || 0}/{svc.job.totalCount || 1}
                       </span>
                     </div>
-                    <div className="h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                    <div className="h-1.5 w-full rounded-full bg-[var(--hub-border)] overflow-hidden">
                       <div
                         className={`h-full rounded-full ${tones.progress} transition-transform duration-300`}
                         style={{ width: `${pct}%` }}

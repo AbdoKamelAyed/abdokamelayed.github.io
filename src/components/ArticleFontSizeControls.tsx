@@ -33,7 +33,7 @@ export const ArticleFontSizeControls: React.FC<ArticleFontSizeControlsProps> = (
       data-testid="article-font-size-controls"
       role="group"
       aria-label={L("Article reading font size", "حجم خط المقال", lang)}
-      className="print:hidden inline-flex items-center gap-1 rounded-lg border border-[var(--hub-border)] hub-surface px-1.5 py-1 text-xs"
+      className="print:hidden inline-flex items-center gap-1 rounded-[var(--hub-control-radius)] border border-[var(--hub-border)] bg-[var(--hub-surface-elevated)] px-1.5 py-1 text-xs"
     >
       <span
         className="px-1.5 inline-flex items-center gap-1 text-[var(--hub-text-muted)] whitespace-nowrap"
@@ -49,7 +49,7 @@ export const ArticleFontSizeControls: React.FC<ArticleFontSizeControlsProps> = (
         disabled={!canDecrease}
         onClick={() => onStepFontScale(-1)}
         aria-label={L("Decrease article font size", "تصغير خط المقال", lang)}
-        className="h-7 px-2 rounded-md border border-[var(--hub-border)] inline-flex items-center gap-0.5 font-mono font-semibold hover:border-[var(--hub-secondary)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+        className="h-7 px-2 rounded-[var(--hub-control-radius)] border border-[var(--hub-border)] inline-flex items-center gap-0.5 font-mono font-semibold hover:border-[var(--hub-secondary)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
       >
         <Minus className="w-3 h-3" aria-hidden="true" />
         <span>A-</span>
@@ -68,7 +68,7 @@ export const ArticleFontSizeControls: React.FC<ArticleFontSizeControlsProps> = (
         disabled={!canIncrease}
         onClick={() => onStepFontScale(1)}
         aria-label={L("Increase article font size", "تكبير خط المقال", lang)}
-        className="h-7 px-2 rounded-md border border-[var(--hub-border)] inline-flex items-center gap-0.5 font-mono font-semibold hover:border-[var(--hub-secondary)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+        className="h-7 px-2 rounded-[var(--hub-control-radius)] border border-[var(--hub-border)] inline-flex items-center gap-0.5 font-mono font-semibold hover:border-[var(--hub-secondary)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
       >
         <span>A+</span>
         <Plus className="w-3 h-3" aria-hidden="true" />
@@ -81,7 +81,7 @@ export const ArticleFontSizeControls: React.FC<ArticleFontSizeControlsProps> = (
           onClick={() => onSelectFontScale(defaultScale)}
           aria-label={L("Reset article font size", "استعادة حجم خط المقال", lang)}
           title={L("Reset font size", "استعادة الحجم الافتراضي", lang)}
-          className="h-7 w-7 rounded-md inline-flex items-center justify-center text-[var(--hub-text-muted)] hover:text-[var(--hub-text)] cursor-pointer"
+          className="h-7 w-7 rounded-[var(--hub-control-radius)] inline-flex items-center justify-center text-[var(--hub-text-muted)] hover:text-[var(--hub-text)] cursor-pointer"
         >
           <RotateCcw className="w-3 h-3" aria-hidden="true" />
         </button>

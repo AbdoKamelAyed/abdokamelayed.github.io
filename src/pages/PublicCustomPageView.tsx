@@ -202,9 +202,9 @@ function getBlockWrapperClasses(block: PageBlock): string {
     st.shadow === "sm"
       ? "shadow-xs"
       : st.shadow === "md"
-      ? "shadow-md"
+      ? "shadow-sm"
       : st.shadow === "lg"
-      ? "shadow-xl"
+      ? "shadow-md"
       : "";
   const surface =
     st.surface === "card"
@@ -803,7 +803,7 @@ export const RenderCustomPageBlock: React.FC<RenderCustomPageBlockProps> = ({ bl
           : c.tone === "warning"
           ? "border-amber-500/40 bg-amber-500/5"
           : c.tone === "info"
-          ? "border-blue-500/40 bg-blue-500/5"
+          ? "border-[var(--hub-secondary)]/40 bg-[var(--hub-surface)]"
           : "border-[var(--hub-secondary)]/40 bg-[var(--hub-secondary)]/5";
       return (
         <section

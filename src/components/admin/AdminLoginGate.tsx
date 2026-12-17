@@ -211,10 +211,10 @@ export const AdminLoginGate: React.FC<{
     <div className="min-h-[72vh] flex items-center justify-center py-10">
       <div
         data-testid="private-admin-gate"
-        className="w-full max-w-lg rounded-2xl border border-[var(--hub-border)] hub-surface p-7 sm:p-8 space-y-6 shadow-sm"
+        className="w-full max-w-lg rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-7 sm:p-8 space-y-6"
       >
         <div className="space-y-2">
-          <div className="inline-flex items-center gap-2 text-xs font-mono text-blue-600 dark:text-blue-400">
+          <div className="inline-flex items-center gap-2 text-xs font-mono text-[var(--hub-secondary)]">
             <ShieldCheck className="w-4 h-4 shrink-0" />
             <span>
               {authMode === "github-token"
@@ -255,7 +255,7 @@ export const AdminLoginGate: React.FC<{
         <div
           role="tablist"
           aria-label={L("Sign-in method", "طريقة تسجيل الدخول", lang)}
-          className="grid grid-cols-2 gap-1.5 p-1 rounded-xl border border-[var(--hub-border)] hub-subtle"
+          className="grid grid-cols-2 gap-1.5 p-1 rounded-[var(--hub-control-radius)] border border-[var(--hub-border)] hub-subtle"
         >
           <button
             type="button"
@@ -266,9 +266,9 @@ export const AdminLoginGate: React.FC<{
               setAuthMode("credentials");
               setError("");
             }}
-            className={`h-9 px-3 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+            className={`h-9 px-3 rounded-[var(--hub-control-radius)] text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
               authMode === "credentials"
-                ? "bg-[var(--hub-primary)] text-[var(--hub-bg)] shadow-xs"
+                ? "bg-[var(--hub-primary)] text-[var(--hub-bg)]"
                 : "text-[var(--hub-text-muted)] hover:text-[var(--hub-text)]"
             }`}
           >
@@ -288,9 +288,9 @@ export const AdminLoginGate: React.FC<{
               setAuthMode("github-token");
               setError("");
             }}
-            className={`h-9 px-3 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+            className={`h-9 px-3 rounded-[var(--hub-control-radius)] text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
               authMode === "github-token"
-                ? "bg-[var(--hub-primary)] text-[var(--hub-bg)] shadow-xs"
+                ? "bg-[var(--hub-primary)] text-[var(--hub-bg)]"
                 : "text-[var(--hub-text-muted)] hover:text-[var(--hub-text)]"
             }`}
           >
@@ -494,12 +494,12 @@ export const AdminLoginGate: React.FC<{
                     {[1, 2, 3, 4].map((step) => (
                       <div
                         key={step}
-                        className={`h-1.5 rounded-full ${
+                        className={`h-1.5 rounded-[var(--hub-control-radius)] ${
                           strength.score >= step
                             ? strength.score >= 3
-                              ? "bg-emerald-500"
-                              : "bg-amber-500"
-                            : "bg-slate-200 dark:bg-slate-800"
+                              ? "bg-emerald-600"
+                              : "bg-[var(--hub-secondary)]"
+                            : "bg-[var(--hub-surface-elevated)] border border-[var(--hub-border)]"
                         }`}
                       />
                     ))}

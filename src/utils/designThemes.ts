@@ -67,6 +67,92 @@ export interface DesignThemeDefinition {
 
 export const DESIGN_THEMES: DesignThemeDefinition[] = [
   {
+    id: "abdo-editorial",
+    order: 0,
+    category: "editorial",
+    polarity: "light",
+    glassRecommended: false,
+    name: { en: "Abdo Editorial Paper", ar: "الورق التحريري الدافئ" },
+    directionTagline: {
+      en: "Warm Paper #F5F3EE · Charcoal #171717 · Terracotta #A64B38",
+      ar: "ورق دافئ #F5F3EE · فحمي #171717 · طيني #A64B38",
+    },
+    directionGuide: {
+      en: "Swiss Editorial Design meets Art Journal Minimalism: crisp hairline rules, Playfair Display & Manrope typography, IBM Plex Sans Arabic & Noto Naskh Arabic, and zero ornamental clutter.",
+      ar: "تصميم تحريري سويسري يلتقي بالبساطة الفنية: خطوط طباعية واضحة للعربية والإنجليزية، هوامش رحبة، وحدود دقيقة بدون أي زخرفة مبالغ فيها.",
+    },
+    idealFor: { en: "Cultural Journal & Creative Archive", ar: "المجلة الثقافية والأرشيف الإبداعي" },
+    fonts: {
+      display: '"Playfair Display", "IBM Plex Sans Arabic", Georgia, serif',
+      body: '"Manrope", "IBM Plex Sans Arabic", system-ui, -apple-system, sans-serif',
+      mono: '"IBM Plex Mono", ui-monospace, monospace',
+      label: "Playfair Display + Manrope + IBM Plex Sans Arabic",
+    },
+    geometry: {
+      cardRadius: "2px",
+      controlRadius: "2px",
+      borderWidth: "1px",
+      cardShadow: "none",
+      styleLabel: { en: "Editorial 2px", ar: "تحريري 2px" },
+    },
+    canvasPattern: "none",
+    tokens: {
+      bg: "#F5F3EE",
+      surface: "#ECE9E2",
+      surfaceElevated: "#FBF9F5",
+      border: "#D8D4CB",
+      text: "#171717",
+      textMuted: "#575B57",
+      primary: "#171717",
+      secondary: "#A64B38",
+      glassSurface: "rgba(236, 233, 226, 0.92)",
+      glassElevated: "rgba(251, 249, 245, 0.94)",
+    },
+  },
+  {
+    id: "abdo-editorial-dark",
+    order: 16,
+    category: "editorial",
+    polarity: "dark",
+    glassRecommended: false,
+    name: { en: "Abdo Editorial Nocturne", ar: "الإصدار الليلي التحريري" },
+    directionTagline: {
+      en: "Deep Neutral #111111 · Warm Ink #F2EFE9 · Muted Terracotta",
+      ar: "داكن محايد #111111 · حبر دافئ #F2EFE9 · طيني متوازن",
+    },
+    directionGuide: {
+      en: "Nocturnal Swiss editorial canvas built on Deep Neutral #111111 with calibrated contrast, hairline framing, and restrained terracotta focal points.",
+      ar: "نسخة ليلية رصينة على خلفية داكنة محايدة #111111 بتباين مدروس لقراءة النصوص والشعر والكود.",
+    },
+    idealFor: { en: "Night Reading & Editorial Studio", ar: "القراءة الليلية واستوديو النشر" },
+    fonts: {
+      display: '"Playfair Display", "IBM Plex Sans Arabic", Georgia, serif',
+      body: '"Manrope", "IBM Plex Sans Arabic", system-ui, -apple-system, sans-serif',
+      mono: '"IBM Plex Mono", ui-monospace, monospace',
+      label: "Playfair Display + Manrope + IBM Plex Sans Arabic",
+    },
+    geometry: {
+      cardRadius: "2px",
+      controlRadius: "2px",
+      borderWidth: "1px",
+      cardShadow: "none",
+      styleLabel: { en: "Editorial 2px", ar: "تحريري 2px" },
+    },
+    canvasPattern: "none",
+    tokens: {
+      bg: "#111111",
+      surface: "#181818",
+      surfaceElevated: "#1C1C1B",
+      border: "#2C2C2A",
+      text: "#F2EFE9",
+      textMuted: "#A1A5A1",
+      primary: "#F2EFE9",
+      secondary: "#C96853",
+      glassSurface: "rgba(24, 24, 24, 0.92)",
+      glassElevated: "rgba(28, 28, 27, 0.94)",
+    },
+  },
+  {
     id: "swiss-studio",
     order: 1,
     category: "minimal",
@@ -713,9 +799,11 @@ export const DESIGN_THEMES: DesignThemeDefinition[] = [
   },
 ];
 
-export const DEFAULT_DESIGN_THEME_ID = "swiss-studio";
+export const DEFAULT_DESIGN_THEME_ID = "abdo-editorial";
 
 const POLARITY_PAIRS: Record<string, string> = {
+  "abdo-editorial": "abdo-editorial-dark",
+  "abdo-editorial-dark": "abdo-editorial",
   "swiss-studio": "obsidian-terminal",
   "obsidian-terminal": "swiss-studio",
   "oxford-broadsheet": "midnight-editorial",

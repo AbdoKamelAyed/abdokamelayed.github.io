@@ -999,7 +999,7 @@ export const GitHubRepoStoragePanel: React.FC<{
   return (
     <section
       data-testid="github-repo-storage-panel"
-      className="rounded-2xl border border-[var(--hub-border)] hub-surface p-6 space-y-6"
+      className="rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-6 space-y-6"
     >
       <div className="space-y-1">
         <h2 className="font-display text-xl font-semibold inline-flex items-center gap-2">
@@ -1074,7 +1074,7 @@ export const GitHubRepoStoragePanel: React.FC<{
         <div className="flex justify-end">
           <button
             type="submit"
-            className="px-4 py-2 rounded-lg border border-[var(--hub-border)] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            className="px-4 py-2 rounded-lg border border-[var(--hub-border)] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[var(--hub-subtle)] cursor-pointer"
           >
             <Check className="w-3.5 h-3.5" />
             <span>{L("Save Target Config", "حفظ إعدادات المستودع", lang)}</span>
@@ -2051,7 +2051,7 @@ export const GitHubRepoStoragePanel: React.FC<{
                         <span className="font-mono text-[var(--hub-secondary)]">{rel.tagName}</span>
                         <span className="truncate">{rel.name}</span>
                         {rel.draft && <span className="text-[10px] font-mono text-amber-600 dark:text-amber-400">Draft</span>}
-                        {rel.prerelease && <span className="text-[10px] font-mono text-blue-600 dark:text-blue-400">Pre-release</span>}
+                        {rel.prerelease && <span className="text-[10px] font-mono text-[var(--hub-secondary)]">Pre-release</span>}
                       </div>
                       <div className="text-[11px] font-mono text-[var(--hub-text-muted)]">
                         {rel.targetCommitish} · {rel.publishedAt.slice(0, 10)}

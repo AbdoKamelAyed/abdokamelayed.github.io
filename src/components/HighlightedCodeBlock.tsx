@@ -109,10 +109,10 @@ export const HighlightedCodeBlock: React.FC<{
       data-testid="highlighted-code-block"
       data-code-lang={normalizedLanguage}
       dir="ltr"
-      className="my-4 rounded-xl border border-slate-800 bg-slate-950 text-slate-100 overflow-hidden"
+      className="my-5 rounded-[var(--hub-card-radius)] border border-[#2C2C2A] bg-[#141413] text-[#F2EFE9] overflow-hidden"
     >
-      <div className="px-4 py-2 bg-slate-900 border-b border-slate-800 flex items-center justify-between gap-3 text-xs print:hidden">
-        <span className="font-mono text-slate-300 lowercase">{normalizedLanguage}</span>
+      <div className="px-4 py-2 bg-[#1A1A19] border-b border-[#2C2C2A] flex items-center justify-between gap-3 text-xs print:hidden">
+        <span className="font-mono text-[#A1A5A1] lowercase tracking-wide">{normalizedLanguage}</span>
         <div className="flex items-center gap-1.5">
           {canRun && (
             <ActionButton

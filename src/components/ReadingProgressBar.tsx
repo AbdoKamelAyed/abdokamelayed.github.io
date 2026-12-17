@@ -77,7 +77,7 @@ export const ReadingProgressBar: React.FC<ReadingProgressBarProps> = ({
       aria-valuemax={100}
       aria-valuenow={state.progress}
       data-testid="reading-progress-bar"
-      className="print:hidden fixed top-0 inset-x-0 h-[3px] z-50 bg-slate-200/55 dark:bg-slate-800/65 pointer-events-none"
+      className="print:hidden fixed top-0 inset-x-0 h-[3px] z-50 bg-[var(--hub-border)]/70 pointer-events-none"
     >
       <div
         className="h-full w-full origin-left rtl:origin-right transition-transform duration-100 ease-out"

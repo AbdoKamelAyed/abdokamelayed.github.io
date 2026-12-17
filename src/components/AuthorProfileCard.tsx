@@ -19,7 +19,7 @@ export const AuthorAvatar: React.FC<{
     return (
       <div
         aria-hidden="true"
-        className={`${sizeClass} rounded-full border border-[var(--hub-border)] bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0 text-[var(--hub-text-muted)]`}
+        className={`${sizeClass} rounded-full border border-[var(--hub-border)] bg-[var(--hub-surface)] flex items-center justify-center shrink-0 text-[var(--hub-text-muted)]`}
       >
         <User className="w-1/2 h-1/2" />
       </div>
@@ -32,7 +32,7 @@ export const AuthorAvatar: React.FC<{
       alt={name}
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
-      className={`${sizeClass} rounded-full object-cover border border-[var(--hub-border)] bg-slate-100 dark:bg-slate-900 shrink-0`}
+      className={`${sizeClass} rounded-full object-cover border border-[var(--hub-border)] bg-[var(--hub-surface)] shrink-0`}
     />
   );
 };
@@ -67,7 +67,7 @@ export const AuthorProfileCard: React.FC<{
     <section
       aria-label={L("Author Profile", "ملف الكاتب", lang)}
       data-testid="author-profile-card"
-      className={`rounded-2xl border border-[var(--hub-border)] hub-surface ${
+      className={`rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] bg-[var(--hub-surface-elevated)] ${
         compact ? "p-5" : "p-6 sm:p-7"
       }`}
     >
@@ -80,7 +80,7 @@ export const AuthorProfileCard: React.FC<{
 
         <div className="flex-1 min-w-0 space-y-1.5">
           <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-            <h2 className="font-display text-lg sm:text-xl font-bold tracking-tight">
+            <h2 className="font-display text-lg sm:text-xl font-bold tracking-tight text-[var(--hub-text)]">
               {name}
             </h2>
             {handle && (
@@ -109,7 +109,7 @@ export const AuthorProfileCard: React.FC<{
           <div className="flex flex-wrap sm:flex-col items-start sm:items-end gap-2 shrink-0 print:hidden">
             <a
               href={buildSectionRouteHref("about")}
-              className="px-3.5 py-2 rounded-lg border border-[var(--hub-border)] text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap"
+              className="px-3.5 py-2 rounded-[var(--hub-control-radius)] border border-[var(--hub-border)] text-xs font-semibold hover:border-[var(--hub-secondary)] transition-colors whitespace-nowrap"
             >
               {L("Author Profile", "ملف الكاتب", lang)}
             </a>

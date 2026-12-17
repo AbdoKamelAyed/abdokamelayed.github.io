@@ -105,7 +105,7 @@ export const ProjectDetailPage: React.FC<{
             const safe = safeUrl(src);
             if (!safe) return null;
             return (
-              <div key={i} className="rounded-2xl overflow-hidden border border-[var(--hub-border)] bg-slate-100 dark:bg-slate-900">
+              <div key={i} className="rounded-[var(--hub-card-radius)] overflow-hidden border border-[var(--hub-border)] bg-[var(--hub-surface)]">
                 <img
                   src={safe}
                   alt={`${loc(project.name, lang)} screenshot ${i + 1}`}
@@ -120,7 +120,7 @@ export const ProjectDetailPage: React.FC<{
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         <div className="lg:col-span-7 min-w-0 space-y-6">
-          <section className="rounded-2xl border border-[var(--hub-border)] hub-surface p-5 sm:p-6 space-y-4 min-w-0 overflow-hidden">
+          <section className="rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] bg-[var(--hub-surface-elevated)] p-5 sm:p-6 space-y-4 min-w-0 overflow-hidden">
             <h2 className="font-display text-xl font-semibold">{L("Overview & Context", "نظرة عامة والسياق", lang)}</h2>
             <p className="text-sm sm:text-base leading-relaxed text-[var(--hub-text)] break-words">
               {loc(project.fullDescription, lang)}

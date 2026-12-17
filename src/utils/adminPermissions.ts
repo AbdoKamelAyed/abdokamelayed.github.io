@@ -91,10 +91,10 @@ export const ADMIN_WORKSPACE_MODULES: AdminWorkspaceModuleDef[] = [
     id: "issues",
     group: "editorial",
     href: "#/admin/issues",
-    label: { en: "Issues & PDF Maker", ar: "الأعداد وصانع PDF" },
+    label: { en: "Issues & PDF Studio", ar: "الأعداد واستوديو PDF" },
     description: {
-      en: "Curate multi-article journal editions and generate print-ready PDFs.",
-      ar: "تنسيق الأعداد الدورية وإعداد نسخ الطباعة PDF.",
+      en: "Curate multi-article journal editions, design custom PDF formats, and preview Admin/User layouts.",
+      ar: "تنسيق الأعداد الدورية وتصميم قوالب PDF المخصصة ومعاينتها من جانب الإدارة والمستخدم.",
     },
     defaultRoles: ["Owner", "Managing Editor"],
   },

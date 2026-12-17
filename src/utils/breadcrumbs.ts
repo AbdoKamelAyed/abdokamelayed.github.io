@@ -15,6 +15,10 @@ import {
 
 export type HubRouteSection =
   | "home"
+  | "tek"
+  | "letra"
+  | "crea"
+  | "genr"
   | "now"
   | "projects"
   | "github"
@@ -136,6 +140,42 @@ export function buildBreadcrumbs(
         id: "github",
         label: t("nav.github", lang),
         href: buildSectionRouteHref("github"),
+        current: true,
+      });
+      break;
+
+    case "tek":
+      items.push({
+        id: "tek",
+        label: t("nav.tek", lang),
+        href: buildSectionRouteHref("tek"),
+        current: true,
+      });
+      break;
+
+    case "letra":
+      items.push({
+        id: "letra",
+        label: t("nav.letra", lang),
+        href: buildSectionRouteHref("letra"),
+        current: true,
+      });
+      break;
+
+    case "crea":
+      items.push({
+        id: "crea",
+        label: t("nav.crea", lang),
+        href: buildSectionRouteHref("crea"),
+        current: true,
+      });
+      break;
+
+    case "genr":
+      items.push({
+        id: "genr",
+        label: t("nav.genr", lang),
+        href: buildSectionRouteHref("genr"),
         current: true,
       });
       break;

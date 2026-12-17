@@ -62,7 +62,7 @@ export const PlatformConnectionStatusPanel: React.FC<{
       data-testid="platform-connection-status"
       data-overall-health={summary.overallHealth}
       aria-labelledby="platform-connection-heading"
-      className="rounded-2xl border border-[var(--hub-border)] hub-surface p-5 sm:p-6 space-y-4"
+      className="rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-5 sm:p-6 space-y-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
@@ -71,7 +71,7 @@ export const PlatformConnectionStatusPanel: React.FC<{
               id="platform-connection-heading"
               className="font-display text-base sm:text-lg font-semibold inline-flex items-center gap-2"
             >
-              <Activity className="w-4 h-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+              <Activity className="w-4 h-4 text-[var(--hub-secondary)]" aria-hidden="true" />
               <span>{L("Platform Connection Status", "حالة اتصال المنصات", lang)}</span>
             </h2>
 
@@ -160,7 +160,7 @@ export const PlatformConnectionStatusPanel: React.FC<{
                     type="button"
                     data-testid={`platform-action-${svc.id}`}
                     onClick={() => onNavigateTab(svc.targetSection!)}
-                    className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1 cursor-pointer"
+                    className="text-xs font-semibold text-[var(--hub-secondary)] hover:underline inline-flex items-center gap-1 cursor-pointer"
                   >
                     <span>{svc.actionLabel}</span>
                     <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />

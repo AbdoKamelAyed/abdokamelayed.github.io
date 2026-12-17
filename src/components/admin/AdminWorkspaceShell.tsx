@@ -166,14 +166,14 @@ export const AdminWorkspaceShell: React.FC<AdminWorkspaceShellProps> = ({
             type="button"
             onClick={() => setSidebarOpen(false)}
             aria-label={L("Close workspace menu", "إغلاق قائمة الإدارة", lang)}
-            className="lg:hidden h-8 w-8 inline-flex items-center justify-center rounded-lg border border-[var(--hub-border)] cursor-pointer"
+            className="lg:hidden h-8 w-8 inline-flex items-center justify-center rounded-[var(--hub-control-radius)] border border-[var(--hub-border)] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Active Administrator Profile Summary */}
-        <div className="rounded-xl border border-[var(--hub-border)] hub-subtle p-3 flex items-center gap-3 min-w-0">
+        <div className="rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] bg-[var(--hub-surface-elevated)] p-3 flex items-center gap-3 min-w-0">
           <AuthorAvatar
             src={session.avatarUrl || data.profileSettings.avatarUrl}
             name={session.displayName || session.username}
@@ -197,10 +197,10 @@ export const AdminWorkspaceShell: React.FC<AdminWorkspaceShellProps> = ({
         >
           {groupedModules.map((grp) => (
             <div key={grp.group} className="space-y-1">
-              <div className="px-2.5 text-[11px] font-semibold text-[var(--hub-text-muted)]">
+              <div className="px-2.5 text-[10px] font-mono uppercase tracking-[0.14em] text-[var(--hub-text-muted)]">
                 {grp.label}
               </div>
-              <div className="space-y-1">
+              <div className="space-y-0.5">
                 {grp.items.map((mod) => {
                   const isActive = activeSection === mod.id;
                   return (
@@ -213,10 +213,10 @@ export const AdminWorkspaceShell: React.FC<AdminWorkspaceShellProps> = ({
                         e.preventDefault();
                         handleNavClick(mod.id);
                       }}
-                      className={`w-full px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-2.5 transition-colors whitespace-nowrap ${
+                      className={`w-full px-3 py-2 rounded-[var(--hub-control-radius)] text-sm flex items-center gap-2.5 transition-colors duration-150 whitespace-nowrap ${
                         isActive
-                          ? "bg-[var(--hub-primary)] text-[var(--hub-bg)] font-semibold"
-                          : "text-[var(--hub-text-muted)] hover:text-[var(--hub-text)] hover:bg-slate-100/70 dark:hover:bg-slate-800/70"
+                          ? "bg-[var(--hub-primary)] text-[var(--hub-bg)] font-semibold border-s-2 border-[var(--hub-secondary)]"
+                          : "font-medium text-[var(--hub-text-muted)] hover:text-[var(--hub-text)] hover:bg-[var(--hub-surface-elevated)]"
                       }`}
                     >
                       {SECTION_ICON[mod.id]}
@@ -236,7 +236,7 @@ export const AdminWorkspaceShell: React.FC<AdminWorkspaceShellProps> = ({
           <button
             type="button"
             onClick={onToggleTheme}
-            className="px-2.5 py-2 rounded-lg border border-[var(--hub-border)] text-xs font-medium inline-flex items-center justify-center gap-1.5 hover:border-[var(--hub-secondary)] cursor-pointer whitespace-nowrap"
+            className="px-2.5 py-2 rounded-[var(--hub-control-radius)] border border-[var(--hub-border)] bg-[var(--hub-bg)] text-xs font-medium inline-flex items-center justify-center gap-1.5 hover:border-[var(--hub-secondary)] cursor-pointer whitespace-nowrap"
           >
             {theme === "dark" ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
             <span>{theme === "dark" ? L("Light", "فاتح", lang) : L("Dark", "داكن", lang)}</span>
@@ -244,7 +244,7 @@ export const AdminWorkspaceShell: React.FC<AdminWorkspaceShellProps> = ({
           <button
             type="button"
             onClick={onToggleLang}
-            className="px-2.5 py-2 rounded-lg border border-[var(--hub-border)] text-xs font-medium inline-flex items-center justify-center gap-1.5 hover:border-[var(--hub-secondary)] cursor-pointer whitespace-nowrap"
+            className="px-2.5 py-2 rounded-[var(--hub-control-radius)] border border-[var(--hub-border)] bg-[var(--hub-bg)] text-xs font-medium inline-flex items-center justify-center gap-1.5 hover:border-[var(--hub-secondary)] cursor-pointer whitespace-nowrap"
           >
             <Globe className="w-3.5 h-3.5" />
             <span>{lang === "ar" ? "EN" : "العربية"}</span>
@@ -254,7 +254,7 @@ export const AdminWorkspaceShell: React.FC<AdminWorkspaceShellProps> = ({
         <a
           href={buildSectionRouteHref("home")}
           data-testid="exit-admin-workspace-link"
-          className="w-full px-3 py-2 rounded-lg border border-[var(--hub-border)] text-xs font-semibold flex items-center justify-between gap-2 text-[var(--hub-text)] hover:border-[var(--hub-secondary)] whitespace-nowrap"
+          className="w-full px-3 py-2 rounded-[var(--hub-control-radius)] border border-[var(--hub-border)] bg-[var(--hub-bg)] text-xs font-semibold flex items-center justify-between gap-2 text-[var(--hub-text)] hover:border-[var(--hub-secondary)] whitespace-nowrap"
         >
           <span>{L("View Public Hub", "عرض الموقع العام", lang)}</span>
           <ExternalLink className="w-3.5 h-3.5 shrink-0" />
@@ -280,7 +280,7 @@ export const AdminWorkspaceShell: React.FC<AdminWorkspaceShellProps> = ({
             type="button"
             aria-label={L("Close navigation backdrop", "إغلاق القائمة", lang)}
             onClick={() => setSidebarOpen(false)}
-            className="fixed inset-0 bg-slate-950/50 cursor-pointer"
+            className="fixed inset-0 bg-[#111111]/60 cursor-pointer"
           />
           <aside className="relative z-10 w-72 max-w-[85vw] h-full border-e border-[var(--hub-border)] hub-surface flex flex-col">
             {renderSidebarBody()}
@@ -296,7 +296,7 @@ export const AdminWorkspaceShell: React.FC<AdminWorkspaceShellProps> = ({
               type="button"
               onClick={() => setSidebarOpen(true)}
               aria-label={L("Open workspace menu", "فتح قائمة الإدارة", lang)}
-              className="lg:hidden h-9 w-9 inline-flex items-center justify-center rounded-lg border border-[var(--hub-border)] cursor-pointer shrink-0"
+              className="lg:hidden h-9 w-9 inline-flex items-center justify-center rounded-[var(--hub-control-radius)] border border-[var(--hub-border)] cursor-pointer shrink-0"
             >
               <Menu className="w-4 h-4" />
             </button>
@@ -322,7 +322,7 @@ export const AdminWorkspaceShell: React.FC<AdminWorkspaceShellProps> = ({
                   aria-expanded={statusPopoverOpen}
                   aria-label={L("Platform connection status", "حالة اتصال المنصات", lang)}
                   onClick={() => setStatusPopoverOpen((prev) => !prev)}
-                  className={`h-9 px-2.5 rounded-lg border text-xs font-mono font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
+                  className={`h-9 px-2.5 rounded-[var(--hub-control-radius)] border text-xs font-mono font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
                     getPlatformHealthToneClasses(platformStatus.overallHealth).badge
                   }`}
                 >
@@ -344,11 +344,11 @@ export const AdminWorkspaceShell: React.FC<AdminWorkspaceShellProps> = ({
                     role="dialog"
                     aria-label={L("Platform Connection Status", "حالة اتصال المنصات", lang)}
                     data-testid="platform-status-popover"
-                    className="absolute end-0 top-full mt-2 w-96 max-w-[calc(100vw-2rem)] rounded-2xl border border-[var(--hub-border)] bg-white dark:bg-slate-900 text-[var(--hub-text)] shadow-2xl p-4 space-y-3 z-50"
+                    className="absolute end-0 top-full mt-2 w-96 max-w-[calc(100vw-2rem)] rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] bg-[var(--hub-surface-elevated)] text-[var(--hub-text)] p-4 space-y-3 z-50"
                   >
                     <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[var(--hub-border)]">
                       <div className="inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap">
-                        <Activity className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+                        <Activity className="w-3.5 h-3.5 text-[var(--hub-secondary)]" aria-hidden="true" />
                         <span>{L("Platform Connections", "اتصالات المنصات", lang)}</span>
                       </div>
                       <span className="text-[11px] font-mono text-[var(--hub-text-muted)] whitespace-nowrap">
@@ -362,7 +362,7 @@ export const AdminWorkspaceShell: React.FC<AdminWorkspaceShellProps> = ({
                         return (
                           <li
                             key={svc.id}
-                            className="rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)] px-3 py-2 flex items-center justify-between gap-2"
+                            className="rounded-[var(--hub-control-radius)] border border-[var(--hub-border)] bg-[var(--hub-bg)] px-3 py-2 flex items-center justify-between gap-2"
                           >
                             <div className="min-w-0">
                               <div className="text-xs font-semibold truncate">{svc.title}</div>
@@ -371,7 +371,7 @@ export const AdminWorkspaceShell: React.FC<AdminWorkspaceShellProps> = ({
                               </div>
                             </div>
                             <span
-                              className={`px-2 py-0.5 rounded-md border text-[10px] font-mono font-semibold inline-flex items-center gap-1 shrink-0 ${tones.badge}`}
+                              className={`px-2 py-0.5 rounded-[var(--hub-control-radius)] border text-[10px] font-mono font-semibold inline-flex items-center gap-1 shrink-0 ${tones.badge}`}
                             >
                               <span className={`w-1.5 h-1.5 rounded-full ${tones.dot}`} aria-hidden="true" />
                               <span>{svc.statusLabel}</span>
@@ -402,7 +402,7 @@ export const AdminWorkspaceShell: React.FC<AdminWorkspaceShellProps> = ({
                           setStatusPopoverOpen(false);
                           handleNavClick("overview");
                         }}
-                        className="px-2.5 py-1.5 rounded-lg bg-[var(--hub-primary)] text-[var(--hub-bg)] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer ms-auto"
+                        className="px-2.5 py-1.5 rounded-[var(--hub-control-radius)] bg-[var(--hub-primary)] text-[var(--hub-bg)] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer ms-auto"
                       >
                         <span>{L("Dashboard", "لوحة التحكم", lang)}</span>
                         <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
@@ -427,7 +427,7 @@ export const AdminWorkspaceShell: React.FC<AdminWorkspaceShellProps> = ({
 
             <a
               href={buildSectionRouteHref("home")}
-              className="hidden sm:inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-[var(--hub-border)] text-xs font-semibold hover:border-[var(--hub-secondary)] whitespace-nowrap"
+              className="hidden sm:inline-flex items-center gap-1.5 h-9 px-3 rounded-[var(--hub-control-radius)] border border-[var(--hub-border)] text-xs font-semibold hover:border-[var(--hub-secondary)] whitespace-nowrap"
             >
               <span>{L("Public Hub", "الموقع", lang)}</span>
               <ExternalLink className="w-3.5 h-3.5" />
@@ -437,7 +437,7 @@ export const AdminWorkspaceShell: React.FC<AdminWorkspaceShellProps> = ({
               type="button"
               data-testid="admin-signout-btn"
               onClick={onSignOut}
-              className="h-9 px-3 rounded-lg border border-[var(--hub-border)] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer whitespace-nowrap shrink-0"
+              className="h-9 px-3 rounded-[var(--hub-control-radius)] border border-[var(--hub-border)] text-xs font-semibold inline-flex items-center gap-1.5 hover:border-[var(--hub-secondary)] cursor-pointer whitespace-nowrap shrink-0"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>{L("Lock & Sign Out", "قفل وخروج", lang)}</span>

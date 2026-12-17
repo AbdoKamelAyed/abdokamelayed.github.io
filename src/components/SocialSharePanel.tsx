@@ -83,7 +83,7 @@ export const SocialSharePanel: React.FC<SocialSharePanelProps> = ({
     <section
       data-testid="social-share-panel"
       aria-label={L("Share Links", "روابط المشاركة", lang)}
-      className="print:hidden rounded-2xl border border-[var(--hub-border)] hub-surface p-5 sm:p-6 space-y-5 min-w-0 overflow-hidden"
+      className="focus-reading-hide print:hidden rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] bg-[var(--hub-surface-elevated)] p-5 sm:p-6 space-y-5 min-w-0 overflow-hidden"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-0.5 min-w-0">

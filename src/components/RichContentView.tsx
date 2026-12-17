@@ -3,6 +3,7 @@ import type { Lang, MediaAssetRecord } from "../types/hub";
 import { safeUrl } from "../utils/analytics";
 import { L } from "../utils/i18n";
 import { parseMarkdownBlocks, tokenizeInlineMarkdown } from "../utils/markdown";
+import { renderLatexToHtml } from "../utils/mathRenderer";
 import { HighlightedCodeBlock } from "./HighlightedCodeBlock";
 import { CustomMediaViewer } from "./media/CustomMediaViewer";
 
@@ -11,13 +12,24 @@ const InlineRuns: React.FC<{ text: string }> = ({ text }) => {
   return (
     <>
       {tokens.map((tok, i) => {
-        if (tok.type === "bold") return <strong key={i}>{tok.text}</strong>;
-        if (tok.type === "italic") return <em key={i}>{tok.text}</em>;
+        if (tok.type === "bold") return <strong key={i} className="font-semibold text-[var(--hub-text)]">{tok.text}</strong>;
+        if (tok.type === "italic") return <em key={i} className="italic">{tok.text}</em>;
+        if (tok.type === "math") {
+          const { html } = renderLatexToHtml(tok.text, false);
+          return (
+            <span
+              key={i}
+              dir="ltr"
+              className="editorial-katex-inline px-0.5 text-[var(--hub-text)]"
+              dangerouslySetInnerHTML={{ __html: html }}
+            />
+          );
+        }
         if (tok.type === "code") {
           return (
             <code
               key={i}
-              className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono text-[0.88em]"
+              className="px-1.5 py-0.5 rounded-[var(--hub-card-radius)] bg-[var(--hub-surface)] border border-[var(--hub-border)] text-[var(--hub-text)] font-mono text-[0.86em]"
             >
               {tok.text}
             </code>
@@ -32,7 +44,7 @@ const InlineRuns: React.FC<{ text: string }> = ({ text }) => {
               href={clean}
               target={clean.startsWith("http") ? "_blank" : undefined}
               rel={clean.startsWith("http") ? "noopener noreferrer" : undefined}
-              className="text-[var(--hub-secondary)] underline underline-offset-2"
+              className="text-[var(--hub-secondary)] underline decoration-[var(--hub-secondary)]/50 underline-offset-4 hover:decoration-[var(--hub-secondary)] transition-colors"
             >
               {tok.text}
             </a>
@@ -48,28 +60,41 @@ export const RichContentView: React.FC<{
   content: string;
   mediaAssets?: MediaAssetRecord[];
   lang?: Lang;
+  literary?: boolean;
   onImageClick?: (src: string, alt: string) => void;
-}> = ({ content, mediaAssets = [], lang = "en", onImageClick }) => {
+}> = ({ content, mediaAssets = [], lang = "en", literary = false, onImageClick }) => {
   const blocks = parseMarkdownBlocks(content);
   const assetMap = new Map(mediaAssets.map((a) => [a.id, a]));
 
   return (
     <div
       data-testid="article-rich-content"
-      style={{ fontSize: "var(--hub-article-font-size, 16px)", lineHeight: 1.75 }}
-      className="space-y-5 text-[var(--hub-text)]"
+      data-literary={literary ? "true" : undefined}
+      style={{
+        fontSize: "var(--hub-article-font-size, 16px)",
+        lineHeight: lang === "ar" ? 1.9 : 1.78,
+      }}
+      className={`space-y-6 text-[var(--hub-text)] ${literary ? "font-literary" : ""}`}
     >
       {blocks.map((block, idx) => {
         if (block.type === "h2") {
           return (
-            <h2 key={idx} id={block.id} className="scroll-mt-24 font-display text-[1.45em] font-bold tracking-tight pt-3 leading-snug">
+            <h2
+              key={idx}
+              id={block.id}
+              className="scroll-mt-24 font-display text-[1.48em] font-bold tracking-tight pt-4 pb-1 border-b border-[var(--hub-border)] leading-snug text-[var(--hub-text)]"
+            >
               <InlineRuns text={block.text} />
             </h2>
           );
         }
         if (block.type === "h3") {
           return (
-            <h3 key={idx} id={block.id} className="scroll-mt-24 font-display text-[1.2em] font-semibold tracking-tight pt-2 leading-snug">
+            <h3
+              key={idx}
+              id={block.id}
+              className="scroll-mt-24 font-display text-[1.22em] font-semibold tracking-tight pt-2 leading-snug text-[var(--hub-text)]"
+            >
               <InlineRuns text={block.text} />
             </h3>
           );
@@ -78,15 +103,44 @@ export const RichContentView: React.FC<{
           return (
             <blockquote
               key={idx}
-              className="ps-4 border-s-2 border-[var(--hub-secondary)] italic text-[var(--hub-text-muted)]"
+              className="ps-5 py-1 border-s-2 border-[var(--hub-secondary)] italic font-literary text-[1.03em] text-[var(--hub-text-muted)]"
             >
               <InlineRuns text={block.text} />
             </blockquote>
           );
         }
+        if (block.type === "math") {
+          const { html } = renderLatexToHtml(block.tex, true);
+          return (
+            <div
+              key={idx}
+              data-testid="editorial-math-block"
+              dir="ltr"
+              className="editorial-katex-block my-5 py-3 px-4 rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] bg-[var(--hub-surface)] text-[var(--hub-text)]"
+              dangerouslySetInnerHTML={{ __html: html }}
+            />
+          );
+        }
+        if (block.type === "poetry") {
+          const stanzas = block.text.split(/\n\s*\n/).map((s) => s.trim()).filter(Boolean);
+          return (
+            <div
+              key={idx}
+              data-testid="editorial-poetry-stanza"
+              dir="auto"
+              className="editorial-poetry-stanza my-6 ps-5 sm:ps-7 py-2 border-s-2 border-[var(--hub-secondary)] space-y-4 text-[var(--hub-text)]"
+            >
+              {stanzas.map((stanza, sIdx) => (
+                <p key={sIdx} className="whitespace-pre-line font-literary text-[1.08em] leading-[2.05]">
+                  {stanza}
+                </p>
+              ))}
+            </div>
+          );
+        }
         if (block.type === "ul") {
           return (
-            <ul key={idx} className="list-disc ps-6 space-y-1.5">
+            <ul key={idx} className="list-disc ps-6 space-y-2">
               {block.items.map((item, j) => (
                 <li key={j}>
                   <InlineRuns text={item} />
@@ -111,7 +165,7 @@ export const RichContentView: React.FC<{
             return (
               <div
                 key={idx}
-                className="rounded-xl border border-dashed border-[var(--hub-border)] p-4 text-xs font-mono text-[var(--hub-text-muted)]"
+                className="rounded-[var(--hub-card-radius)] border border-dashed border-[var(--hub-border)] p-4 text-xs font-mono text-[var(--hub-text-muted)]"
               >
                 {L("Embedded media asset not found:", "لم يتم العثور على العنصر المضمن:", lang)} {block.assetId}
               </div>
@@ -134,19 +188,20 @@ export const RichContentView: React.FC<{
             <img
               src={cleanSrc}
               alt={block.alt || "Article illustration"}
+              loading="lazy"
               referrerPolicy="no-referrer"
-              className="w-full max-h-[540px] object-contain bg-slate-50 dark:bg-slate-900"
+              className="w-full max-h-[560px] object-contain bg-[var(--hub-surface)]"
             />
           );
           return (
-            <figure key={idx} className="space-y-2">
-              <div className="overflow-hidden rounded-xl border border-[var(--hub-border)]">
+            <figure key={idx} className="space-y-2 my-6">
+              <div className="overflow-hidden rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] bg-[var(--hub-surface)]">
                 {onImageClick ? (
                   <button
                     type="button"
                     onClick={() => onImageClick(cleanSrc, block.alt)}
                     aria-label={`View ${block.alt || "article image"} full screen`}
-                    className="block w-full cursor-zoom-in focus-visible:outline-2 focus-visible:outline-blue-600"
+                    className="block w-full cursor-zoom-in focus-visible:outline-2 focus-visible:outline-[var(--hub-secondary)]"
                   >
                     {imgEl}
                   </button>
@@ -155,7 +210,7 @@ export const RichContentView: React.FC<{
                 )}
               </div>
               {block.alt && (
-                <figcaption className="text-xs text-[var(--hub-text-muted)] text-center">
+                <figcaption className="text-xs font-mono tracking-wide text-[var(--hub-text-muted)] text-center">
                   {block.alt}
                 </figcaption>
               )}
@@ -163,7 +218,7 @@ export const RichContentView: React.FC<{
           );
         }
         return (
-          <p key={idx}>
+          <p key={idx} className={literary ? "text-[1.06em]" : undefined}>
             <InlineRuns text={block.text} />
           </p>
         );

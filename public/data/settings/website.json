@@ -8,12 +8,12 @@
   "ogImage": "/og-cover.jpg",
   "defaultLanguage": "en",
   "supportedLanguages": ["en", "ar"],
-  "designThemeId": "swiss-studio",
-  "canvasPattern": "blueprint-grid",
+  "designThemeId": "abdo-editorial",
+  "canvasPattern": "none",
   "defaultTheme": "light",
   "defaultGlassMode": false,
-  "primaryAccent": "#0f172a",
-  "secondaryAccent": "#2563eb",
+  "primaryAccent": "#171717",
+  "secondaryAccent": "#A64B38",
   "seoDescription": {
     "en": "Personal digital hub, developer portfolio, GitHub intelligence archive, and editorial journal of Abdo Kamel.",
     "ar": "المنصة الرقمية الشخصية، ملف الأعمال، لوحة تحليلات GitHub، والمدونة التقنية لعبدو كامل."

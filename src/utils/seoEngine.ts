@@ -26,6 +26,8 @@ import {
   matchIssueByToken,
   matchProjectByToken,
 } from "./shortUrlEngine";
+import { HUB_CURATED_SECTIONS } from "./hubSections";
+import type { HubCuratedSection } from "../types/hub";
 
 export interface SeoAuditItem {
   id: string;
@@ -314,6 +316,10 @@ export function generateLlmsTxt(data: HubDatasets, lang: Lang = "en"): string {
     "",
     "## Primary Sections",
     `- [Home & Portfolio Overview](${base}/${buildSectionRouteHref("home")}): Featured builds, editorial highlights, and developer profile.`,
+    `- [TEK — Tech, Math, Physics & GitHub](${base}/${buildSectionRouteHref("tek")}): Software systems, mathematics, physics notes, and live GitHub telemetry.`,
+    `- [LETRA — Arabic & English Literature](${base}/${buildSectionRouteHref("letra")}): Bilingual poems, serialized novels, and short stories.`,
+    `- [CREA — Photography & Designs](${base}/${buildSectionRouteHref("crea")}): Photography showcases, photos, and visual design work.`,
+    `- [GENR — General Archive](${base}/${buildSectionRouteHref("genr")}): General reflections, logs, and cross-domain notes.`,
     `- [Projects Archive](${base}/${buildSectionRouteHref("projects")}): Interactive repository showcase with engineering stacks and live deployments.`,
     `- [GitHub Intelligence](${base}/${buildSectionRouteHref("github")}): Live repository metrics, languages, and release momentum.`,
     `- [Experience & Skills](${base}/${buildSectionRouteHref("work")}): Career timeline, domain expertise, and research areas.`,
@@ -445,6 +451,10 @@ export function generateSitemapXml(data: HubDatasets): string {
   };
 
   pushUrl(`${base}/${buildSectionRouteHref("home")}`, fallbackDate, "1.0");
+  pushUrl(`${base}/${buildSectionRouteHref("tek")}`, fallbackDate, "0.9");
+  pushUrl(`${base}/${buildSectionRouteHref("letra")}`, fallbackDate, "0.9");
+  pushUrl(`${base}/${buildSectionRouteHref("crea")}`, fallbackDate, "0.9");
+  pushUrl(`${base}/${buildSectionRouteHref("genr")}`, fallbackDate, "0.85");
   pushUrl(`${base}/${buildSectionRouteHref("now")}`, fallbackDate, "0.9");
   pushUrl(`${base}/${buildSectionRouteHref("projects")}`, fallbackDate, "0.9");
   pushUrl(`${base}/${buildSectionRouteHref("github")}`, fallbackDate, "0.85");
@@ -733,8 +743,13 @@ export function buildStructuredDataJsonLd(
       const faqNode = extractFaqEntitiesFromBlocks(cfg.additionalBlocks, lang);
       if (faqNode) graph.push(faqNode);
     }
-    if (route.section === "projects" || route.section === "journal" || route.section === "knowledge") {
+    if (route.section === "projects" || route.section === "journal" || route.section === "knowledge" || route.section === "tek" || route.section === "letra" || route.section === "crea" || route.section === "genr") {
       pageType = "CollectionPage";
+    }
+    if (route.section in HUB_CURATED_SECTIONS) {
+      const meta = HUB_CURATED_SECTIONS[route.section as HubCuratedSection];
+      pageName = meta.title[lang];
+      pageDescription = meta.description[lang];
     }
     breadcrumbs.push({ name: route.section.toUpperCase(), item: pageUrl });
   }
@@ -883,6 +898,11 @@ export function applyPageSeoMetadata(
     robotsDirective = "noindex, nofollow";
     pageTitle = `Page Not Found — ${baseTitle}`;
     canonical = `${baseDomain}/`;
+  } else if (route.section in HUB_CURATED_SECTIONS) {
+    const meta = HUB_CURATED_SECTIONS[route.section as HubCuratedSection];
+    pageTitle = `${meta.title[lang]} — ${baseTitle}`;
+    description = meta.description[lang];
+    canonical = `${baseDomain}/${buildSectionRouteHref(route.section)}`;
   } else if (route.section !== "home") {
     const existingIds: ExistingPageId[] = [
       "about",

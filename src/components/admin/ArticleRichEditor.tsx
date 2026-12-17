@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Bold,
   CalendarClock,
@@ -8,6 +8,7 @@ import {
   Download,
   ExternalLink,
   Eye,
+  Feather,
   GitCommitHorizontal,
   Heading2,
   Heading3,
@@ -16,16 +17,32 @@ import {
   Layers,
   Link2,
   List,
+  Maximize2,
+  Minimize2,
+  PanelRightClose,
+  PanelRightOpen,
   Plus,
   Quote,
+  RefreshCw,
+  Sigma,
   SplitSquareHorizontal,
+  Tag,
   Trash2,
   UserCheck,
 } from "lucide-react";
-import type { ArticleRecord, HubDatasets, Lang } from "../../types/hub";
+import type { ArticleRecord, HubCuratedSection, HubDatasets, HubSubGenre, Lang } from "../../types/hub";
 import { hasLocalDraft, removeLocalDraft, saveLocalDraft, savePublishedDataset, updateDatasetCache } from "../../services/dataService";
 import { resolveGitHubSyncTargetFromSettings, syncLocalDraftsToGitHubRepo } from "../../services/githubStorageService";
 import { calculateReadingTimeMinutes, countWords, slugify, validateCollectionSchema } from "../../utils/analytics";
+import {
+  classifyArticleSection,
+  classifyArticleSubGenre,
+  generatePublicationId,
+  getSubGenresForSection,
+  HUB_CURATED_SECTION_ORDER,
+  HUB_CURATED_SECTIONS,
+  inferLiteratureLanguage,
+} from "../../utils/hubSections";
 import { formatDateTime, L, loc } from "../../utils/i18n";
 import { getCanonicalShortHrefForArticle } from "../../utils/shortUrlEngine";
 import { AuthorAvatar, DEFAULT_AUTHOR_AVATAR } from "../AuthorProfileCard";
@@ -90,6 +107,7 @@ export const ArticleRichEditor: React.FC<{
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editorLang, setEditorLang] = useState<"en" | "ar">("en");
   const [viewMode, setViewMode] = useState<"write" | "split" | "preview">("split");
+  const [isFullScreen, setIsFullScreen] = useState(false);
 
   // Fields
   const [titleEn, setTitleEn] = useState("");
@@ -102,6 +120,17 @@ export const ArticleRichEditor: React.FC<{
 
   const [slug, setSlug] = useState("");
   const [type, setType] = useState(data.journalCategories[0]?.slug || "articles");
+  const [hubSection, setHubSection] = useState<HubCuratedSection>("tek");
+  const [subGenre, setSubGenre] = useState<HubSubGenre>("tech");
+  const [literatureLang, setLiteratureLang] = useState<"en" | "ar" | "bilingual">("bilingual");
+  const [publicationId, setPublicationId] = useState(() =>
+    generatePublicationId({
+      section: "tek",
+      entityKind: "article",
+      entityId: "new-draft-01",
+      publishedAt: new Date().toISOString().slice(0, 10),
+    })
+  );
   const [categories, setCategories] = useState<string[]>([data.journalCategories[0]?.slug || "articles"]);
   const [tagsInput, setTagsInput] = useState("");
   const [coverImage, setCoverImage] = useState(COVER_PRESETS[1].path);
@@ -126,6 +155,17 @@ export const ArticleRichEditor: React.FC<{
     message: string;
     htmlUrl?: string;
   } | null>(null);
+
+  useEffect(() => {
+    if (!isFullScreen) return;
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key === "Escape") {
+        setIsFullScreen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isFullScreen]);
 
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const patInputRef = useRef<HTMLInputElement | null>(null);
@@ -172,6 +212,17 @@ export const ArticleRichEditor: React.FC<{
     setSeoEn("");
     setSlug("");
     setType(data.journalCategories[0]?.slug || "articles");
+    setHubSection("tek");
+    setSubGenre("tech");
+    setLiteratureLang("bilingual");
+    setPublicationId(
+      generatePublicationId({
+        section: "tek",
+        entityKind: "article",
+        entityId: `art-${Date.now()}`,
+        publishedAt: now,
+      })
+    );
     setCategories([data.journalCategories[0]?.slug || "articles"]);
     setTagsInput("");
     setCoverImage(COVER_PRESETS[1].path);
@@ -187,6 +238,8 @@ export const ArticleRichEditor: React.FC<{
   };
 
   const loadArticleIntoEditor = (art: ArticleRecord) => {
+    const detectedSection = classifyArticleSection(art);
+    const detectedSub = classifyArticleSubGenre(art);
     setEditingId(art.id);
     setTitleEn(typeof art.title === "string" ? art.title : art.title.en || "");
     setTitleAr(typeof art.title === "string" ? art.title : art.title.ar || "");
@@ -197,6 +250,19 @@ export const ArticleRichEditor: React.FC<{
     setSeoEn(art.seo?.description || "");
     setSlug(art.slug);
     setType(art.type);
+    setHubSection(detectedSection);
+    setSubGenre(detectedSub);
+    setLiteratureLang(inferLiteratureLanguage(art));
+    setPublicationId(
+      art.publicationId ||
+        generatePublicationId({
+          section: detectedSection,
+          entityKind: "article",
+          entityId: art.id,
+          shortId: art.shortId,
+          publishedAt: art.publishedAt,
+        })
+    );
     setCategories(art.categories?.length ? art.categories : [art.type]);
     setTagsInput((art.tags || []).join(", "));
     setCoverImage(art.coverImage || "");
@@ -258,6 +324,15 @@ export const ArticleRichEditor: React.FC<{
     const tags = tagsInput.split(",").map((s) => s.trim()).filter(Boolean);
     const readMin = calculateReadingTimeMinutes(contentEn);
 
+    const resolvedPubId =
+      publicationId.trim() ||
+      generatePublicationId({
+        section: hubSection,
+        entityKind: "article",
+        entityId: editingId || resolvedSlug || `art-${Date.now()}`,
+        publishedAt: publishedIso,
+      });
+
     if (editingId) {
       const nextRaw = data.allArticlesRaw.map((item) =>
         item.id === editingId
@@ -265,6 +340,10 @@ export const ArticleRichEditor: React.FC<{
               ...item,
               slug: resolvedSlug,
               type,
+              hubSection,
+              subGenre,
+              literatureLang: hubSection === "letra" ? literatureLang : item.literatureLang,
+              publicationId: resolvedPubId,
               title: { en: titleEn.trim(), ar: titleAr.trim() || titleEn.trim() },
               subtitle: { en: subtitleEn.trim(), ar: subtitleAr.trim() || subtitleEn.trim() },
               content: { en: contentEn.trim(), ar: contentAr.trim() || contentEn.trim() },
@@ -288,8 +367,13 @@ export const ArticleRichEditor: React.FC<{
       return payload ? { payload, label: titleEn.trim() } : null;
     }
 
+    const newId = `art-${resolvedSlug}-${Date.now()}`;
     const created: ArticleRecord = {
-      id: `art-${resolvedSlug}-${Date.now()}`,
+      id: newId,
+      publicationId: resolvedPubId,
+      hubSection,
+      subGenre,
+      literatureLang: hubSection === "letra" ? literatureLang : undefined,
       slug: resolvedSlug,
       type,
       title: { en: titleEn.trim(), ar: titleAr.trim() || titleEn.trim() },
@@ -315,6 +399,7 @@ export const ArticleRichEditor: React.FC<{
     const payload = persistArticles(nextRaw, "Created Article", titleEn.trim());
     if (!payload) return null;
     setEditingId(created.id);
+    setPublicationId(resolvedPubId);
     return { payload, label: titleEn.trim() };
   };
 
@@ -440,7 +525,7 @@ export const ArticleRichEditor: React.FC<{
   return (
     <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
       {/* Left: Article Library */}
-      <aside className="xl:col-span-4 rounded-2xl border border-[var(--hub-border)] hub-surface p-5 space-y-4">
+      <aside className="xl:col-span-4 rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-5 space-y-4">
         <div className="flex items-center justify-between gap-2">
           <h2 className="font-display text-lg font-semibold">
             {L("Editorial Library", "مكتبة المقالات", lang)} ({data.allArticlesRaw.length})
@@ -448,7 +533,7 @@ export const ArticleRichEditor: React.FC<{
           <button
             type="button"
             onClick={resetForm}
-            className="px-3 py-1.5 rounded-lg bg-[var(--hub-primary)] text-[var(--hub-bg)] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+            className="px-3 py-1.5 rounded-[var(--hub-control-radius)] bg-[var(--hub-primary)] text-[var(--hub-bg)] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>{L("New", "جديد", lang)}</span>
@@ -462,13 +547,13 @@ export const ArticleRichEditor: React.FC<{
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder={L("Search articles...", "بحث في المقالات...", lang)}
             aria-label={L("Search editorial library", "بحث في مكتبة المقالات", lang)}
-            className="px-3 py-2 rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)] text-xs"
+            className="px-3 py-2 rounded-[var(--hub-control-radius)] border border-[var(--hub-border)] bg-[var(--hub-bg)] text-xs"
           />
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as "all" | "published" | "draft")}
             aria-label={L("Filter status", "تصفية الحالة", lang)}
-            className="px-2.5 py-2 rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)] text-xs"
+            className="px-2.5 py-2 rounded-[var(--hub-control-radius)] border border-[var(--hub-border)] bg-[var(--hub-bg)] text-xs"
           >
             <option value="all">{L("All", "الكل", lang)}</option>
             <option value="published">{L("Published", "منشور", lang)}</option>
@@ -480,12 +565,17 @@ export const ArticleRichEditor: React.FC<{
           {filteredList.map((a) => {
             const active = editingId === a.id;
             return (
-              <li key={a.id} className={`py-3 space-y-2 ${active ? "bg-blue-500/5 -mx-2 px-2 rounded-lg" : ""}`}>
+              <li
+                key={a.id}
+                className={`py-3 space-y-2 ${
+                  active ? "bg-[var(--hub-secondary)]/8 -mx-2 px-2 border-s-2 border-[var(--hub-secondary)]" : ""
+                }`}
+              >
                 <div className="flex items-start justify-between gap-2">
                   <button
                     type="button"
                     onClick={() => loadArticleIntoEditor(a)}
-                    className="text-start font-semibold text-sm hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer"
+                    className="text-start font-semibold text-sm hover:text-[var(--hub-secondary)] cursor-pointer"
                   >
                     {loc(a.title, lang)}
                   </button>
@@ -612,14 +702,33 @@ export const ArticleRichEditor: React.FC<{
         </div>
       </aside>
 
-      {/* Right: Rich Editor + Metadata + Live Preview */}
-      <form onSubmit={handleSave} className="xl:col-span-8 rounded-2xl border border-[var(--hub-border)] hub-surface p-6 space-y-6">
+      {/* Right: Rich Editor + Metadata + Live Preview (supports Full Screen overlay) */}
+      <form
+        onSubmit={handleSave}
+        data-testid="article-editor-form"
+        data-fullscreen={isFullScreen ? "true" : "false"}
+        className={
+          isFullScreen
+            ? "fixed inset-0 z-50 overflow-y-auto bg-[var(--hub-surface)] p-5 sm:p-8 space-y-6"
+            : "xl:col-span-8 rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-6 space-y-6"
+        }
+      >
         {/* Top Editor Header */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--hub-border)] pb-4">
           <div>
-            <h2 className="font-display text-xl font-bold">
-              {editingId ? L("Editing Article", "تعديل المقال", lang) : L("Compose New Article", "إنشاء مقال جديد", lang)}
-            </h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="font-display text-xl font-bold">
+                {editingId ? L("Editing Article", "تعديل المقال", lang) : L("Compose New Article", "إنشاء مقال جديد", lang)}
+              </h2>
+              <span className="px-2 py-0.5 rounded bg-[var(--hub-primary)]/10 text-[var(--hub-primary)] font-mono text-[11px] font-bold">
+                {HUB_CURATED_SECTIONS[hubSection].code}
+              </span>
+              {publicationId && (
+                <span className="font-mono text-[11px] text-[var(--hub-text-muted)]">
+                  {publicationId}
+                </span>
+              )}
+            </div>
             <div className="text-xs font-mono tabular-nums text-[var(--hub-text-muted)] mt-0.5">
               {liveWords} {L("words", "كلمة", lang)} · {liveChars} {L("chars", "حرف", lang)} · {liveReadMin}{" "}
               {L("min read (200 WPM)", "دقيقة قراءة", lang)}
@@ -681,6 +790,165 @@ export const ArticleRichEditor: React.FC<{
                 <span>{L("Preview", "معاينة", lang)}</span>
               </button>
             </div>
+
+            {/* Show / Hide Side Preview Quick Toggle */}
+            <button
+              type="button"
+              data-testid="toggle-side-preview-btn"
+              onClick={() => setViewMode((m) => (m === "write" ? "split" : "write"))}
+              className="px-2.5 py-1.5 rounded-lg border border-[var(--hub-border)] text-xs font-semibold inline-flex items-center gap-1.5 hover:border-[var(--hub-primary)] cursor-pointer"
+            >
+              {viewMode === "write" ? (
+                <>
+                  <PanelRightOpen className="w-3.5 h-3.5" />
+                  <span>{L("Show Preview", "إظهار المعاينة", lang)}</span>
+                </>
+              ) : (
+                <>
+                  <PanelRightClose className="w-3.5 h-3.5" />
+                  <span>{L("Hide Preview", "إخفاء المعاينة", lang)}</span>
+                </>
+              )}
+            </button>
+
+            {/* Full Screen Toggle */}
+            <button
+              type="button"
+              data-testid="toggle-fullscreen-editor-btn"
+              onClick={() => setIsFullScreen((fs) => !fs)}
+              className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+                isFullScreen
+                  ? "border-[var(--hub-primary)] bg-[var(--hub-primary)] text-[var(--hub-bg)]"
+                  : "border-[var(--hub-border)] hover:border-[var(--hub-primary)]"
+              }`}
+            >
+              {isFullScreen ? (
+                <>
+                  <Minimize2 className="w-3.5 h-3.5" />
+                  <span>{L("Exit Full Screen", "إنهاء ملء الشاشة", lang)}</span>
+                </>
+              ) : (
+                <>
+                  <Maximize2 className="w-3.5 h-3.5" />
+                  <span>{L("Full Screen", "ملء الشاشة", lang)}</span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Section Classification & Publication ID Panel */}
+        <div className="rounded-xl border border-[var(--hub-border)] hub-subtle p-4 space-y-3">
+          <div className="text-xs font-semibold uppercase tracking-wider text-[var(--hub-text-muted)] inline-flex items-center gap-1.5">
+            <Tag className="w-3.5 h-3.5" />
+            <span>{L("Curated Section & Publication ID", "القسم المعتمد ومعرّف النشر", lang)}</span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div>
+              <label htmlFor="editor-hub-section" className="text-xs font-semibold text-[var(--hub-text-muted)] block mb-1">
+                {L("Hub Section", "قسم البوابة", lang)}
+              </label>
+              <select
+                id="editor-hub-section"
+                data-testid="editor-hub-section-select"
+                value={hubSection}
+                onChange={(e) => {
+                  const nextSec = e.target.value as HubCuratedSection;
+                  setHubSection(nextSec);
+                  const allowedSubs = getSubGenresForSection(nextSec);
+                  if (!allowedSubs.some((s) => s.id === subGenre)) {
+                    setSubGenre(allowedSubs[0].id);
+                  }
+                  setPublicationId(
+                    generatePublicationId({
+                      section: nextSec,
+                      entityKind: "article",
+                      entityId: editingId || slug || `art-${Date.now()}`,
+                      publishedAt: publishedLocal,
+                    })
+                  );
+                }}
+                className="w-full px-3 py-2 rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)] text-sm font-semibold"
+              >
+                {HUB_CURATED_SECTION_ORDER.map((sec) => (
+                  <option key={sec} value={sec}>
+                    {HUB_CURATED_SECTIONS[sec].code} — {HUB_CURATED_SECTIONS[sec].tagline[lang]}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="editor-sub-genre" className="text-xs font-semibold text-[var(--hub-text-muted)] block mb-1">
+                {L("Sub-Genre", "التصنيف الفرعي", lang)}
+              </label>
+              <select
+                id="editor-sub-genre"
+                data-testid="editor-sub-genre-select"
+                value={subGenre}
+                onChange={(e) => setSubGenre(e.target.value as HubSubGenre)}
+                className="w-full px-3 py-2 rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)] text-sm"
+              >
+                {getSubGenresForSection(hubSection).map((sg) => (
+                  <option key={sg.id} value={sg.id}>
+                    {lang === "ar" ? sg.ar : sg.en}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {hubSection === "letra" && (
+              <div>
+                <label htmlFor="editor-lit-lang" className="text-xs font-semibold text-[var(--hub-text-muted)] block mb-1">
+                  {L("Literature Language", "لغة العمل الأدبي", lang)}
+                </label>
+                <select
+                  id="editor-lit-lang"
+                  value={literatureLang}
+                  onChange={(e) => setLiteratureLang(e.target.value as "en" | "ar" | "bilingual")}
+                  className="w-full px-3 py-2 rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)] text-sm"
+                >
+                  <option value="bilingual">{L("Arabic + English", "عربي وإنجليزي", lang)}</option>
+                  <option value="ar">{L("Arabic", "العربية", lang)}</option>
+                  <option value="en">{L("English", "الإنجليزية", lang)}</option>
+                </select>
+              </div>
+            )}
+
+            <div className={hubSection === "letra" ? "" : "lg:col-span-2"} dir="ltr">
+              <div className="flex items-center justify-between mb-1">
+                <label htmlFor="editor-publication-id" className="text-xs font-semibold text-[var(--hub-text-muted)]">
+                  {L("Publication ID", "معرّف النشر", lang)}
+                </label>
+                <button
+                  type="button"
+                  data-testid="editor-generate-pubid-btn"
+                  onClick={() =>
+                    setPublicationId(
+                      generatePublicationId({
+                        section: hubSection,
+                        entityKind: "article",
+                        entityId: editingId || `${slug || titleEn || "art"}-${Date.now()}`,
+                        publishedAt: publishedLocal,
+                      })
+                    )
+                  }
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--hub-secondary)] hover:underline cursor-pointer"
+                >
+                  <RefreshCw className="w-3 h-3" />
+                  <span>{L("Auto-Generate", "توليد تلقائي", lang)}</span>
+                </button>
+              </div>
+              <input
+                id="editor-publication-id"
+                data-testid="editor-publication-id-input"
+                type="text"
+                value={publicationId}
+                onChange={(e) => setPublicationId(e.target.value)}
+                placeholder="PUB-TEK-2026-17901"
+                className="w-full px-3 py-2 rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)] text-sm font-mono font-semibold"
+              />
+            </div>
           </div>
         </div>
 
@@ -730,7 +998,7 @@ export const ArticleRichEditor: React.FC<{
                 <button
                   type="button"
                   onClick={() => setPublishedLocal(toDatetimeLocalValue(null))}
-                  className="text-[11px] text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                  className="text-[11px] text-[var(--hub-secondary)] hover:underline cursor-pointer"
                 >
                   {L("Set Now", "الآن", lang)}
                 </button>
@@ -740,7 +1008,7 @@ export const ArticleRichEditor: React.FC<{
                 type="datetime-local"
                 value={publishedLocal}
                 onChange={(e) => setPublishedLocal(e.target.value)}
-                className="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)] text-sm font-mono"
+                className="mt-1 w-full px-3 py-2 rounded-[var(--hub-control-radius)] border border-[var(--hub-border)] bg-[var(--hub-bg)] text-sm font-mono"
               />
             </div>
 
@@ -755,7 +1023,7 @@ export const ArticleRichEditor: React.FC<{
                     setAutoTouchUpdated(false);
                     setUpdatedLocal(toDatetimeLocalValue(null));
                   }}
-                  className="text-[11px] text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                  className="text-[11px] text-[var(--hub-secondary)] hover:underline cursor-pointer"
                 >
                   {L("Touch Now", "تحديث الآن", lang)}
                 </button>
@@ -768,7 +1036,7 @@ export const ArticleRichEditor: React.FC<{
                   setAutoTouchUpdated(false);
                   setUpdatedLocal(e.target.value);
                 }}
-                className="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)] text-sm font-mono"
+                className="mt-1 w-full px-3 py-2 rounded-[var(--hub-control-radius)] border border-[var(--hub-border)] bg-[var(--hub-bg)] text-sm font-mono"
               />
               <label className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] text-[var(--hub-text-muted)] cursor-pointer">
                 <input
@@ -792,7 +1060,7 @@ export const ArticleRichEditor: React.FC<{
                   <button
                     type="button"
                     onClick={() => setAuthorAvatar(defaultAvatar)}
-                    className="text-[11px] text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                    className="text-[11px] text-[var(--hub-secondary)] hover:underline cursor-pointer"
                   >
                     {L("Use Site Profile", "من الملف الرئيسي", lang)}
                   </button>
@@ -874,23 +1142,43 @@ export const ArticleRichEditor: React.FC<{
         {/* Rich Toolbar + Write / Split / Preview */}
         <div className="space-y-2">
           {viewMode !== "preview" && (
-            <div className="flex flex-wrap items-center gap-1 rounded-lg border border-[var(--hub-border)] hub-subtle p-1.5">
-              <button type="button" onClick={() => insertFormatting("## ", "", "Section Heading")} title="Heading 2" className="p-1.5 rounded hover:bg-slate-200/60 dark:hover:bg-slate-700/60 cursor-pointer"><Heading2 className="w-4 h-4" /></button>
-              <button type="button" onClick={() => insertFormatting("### ", "", "Subsection")} title="Heading 3" className="p-1.5 rounded hover:bg-slate-200/60 dark:hover:bg-slate-700/60 cursor-pointer"><Heading3 className="w-4 h-4" /></button>
-              <button type="button" onClick={() => insertFormatting("**", "**", "bold text")} title="Bold" className="p-1.5 rounded hover:bg-slate-200/60 dark:hover:bg-slate-700/60 cursor-pointer"><Bold className="w-4 h-4" /></button>
-              <button type="button" onClick={() => insertFormatting("*", "*", "italic text")} title="Italic" className="p-1.5 rounded hover:bg-slate-200/60 dark:hover:bg-slate-700/60 cursor-pointer"><Italic className="w-4 h-4" /></button>
-              <button type="button" onClick={() => insertFormatting("> ", "", "Key architectural insight")} title="Blockquote" className="p-1.5 rounded hover:bg-slate-200/60 dark:hover:bg-slate-700/60 cursor-pointer"><Quote className="w-4 h-4" /></button>
-              <button type="button" onClick={() => insertFormatting("- ", "", "List item")} title="Bullet List" className="p-1.5 rounded hover:bg-slate-200/60 dark:hover:bg-slate-700/60 cursor-pointer"><List className="w-4 h-4" /></button>
-              <button type="button" onClick={() => insertFormatting("`", "`", "code")} title="Inline Code" className="p-1.5 rounded hover:bg-slate-200/60 dark:hover:bg-slate-700/60 cursor-pointer"><Code className="w-4 h-4" /></button>
-              <button type="button" onClick={() => insertFormatting("```ts\n", "\n```", "const hub = true;")} title="Code Block" className="px-2 py-1 rounded text-xs font-mono hover:bg-slate-200/60 dark:hover:bg-slate-700/60 cursor-pointer">{"{ }"}</button>
-              <button type="button" onClick={() => insertFormatting("[", "](https://abdokamelayed.github.io)", "Link label")} title="Insert Link" className="p-1.5 rounded hover:bg-slate-200/60 dark:hover:bg-slate-700/60 cursor-pointer"><Link2 className="w-4 h-4" /></button>
+            <div className="flex flex-wrap items-center gap-1 rounded-[var(--hub-control-radius)] border border-[var(--hub-border)] hub-subtle p-1.5">
+              <button type="button" onClick={() => insertFormatting("## ", "", "Section Heading")} title="Heading 2" className="p-1.5 rounded-[var(--hub-control-radius)] hover:bg-[var(--hub-bg)] cursor-pointer"><Heading2 className="w-4 h-4" /></button>
+              <button type="button" onClick={() => insertFormatting("### ", "", "Subsection")} title="Heading 3" className="p-1.5 rounded-[var(--hub-control-radius)] hover:bg-[var(--hub-bg)] cursor-pointer"><Heading3 className="w-4 h-4" /></button>
+              <button type="button" onClick={() => insertFormatting("**", "**", "bold text")} title="Bold" className="p-1.5 rounded-[var(--hub-control-radius)] hover:bg-[var(--hub-bg)] cursor-pointer"><Bold className="w-4 h-4" /></button>
+              <button type="button" onClick={() => insertFormatting("*", "*", "italic text")} title="Italic" className="p-1.5 rounded-[var(--hub-control-radius)] hover:bg-[var(--hub-bg)] cursor-pointer"><Italic className="w-4 h-4" /></button>
+              <button type="button" onClick={() => insertFormatting("> ", "", "Key architectural insight")} title="Blockquote" className="p-1.5 rounded-[var(--hub-control-radius)] hover:bg-[var(--hub-bg)] cursor-pointer"><Quote className="w-4 h-4" /></button>
+              <button type="button" onClick={() => insertFormatting("- ", "", "List item")} title="Bullet List" className="p-1.5 rounded-[var(--hub-control-radius)] hover:bg-[var(--hub-bg)] cursor-pointer"><List className="w-4 h-4" /></button>
+              <button type="button" onClick={() => insertFormatting("`", "`", "code")} title="Inline Code" className="p-1.5 rounded-[var(--hub-control-radius)] hover:bg-[var(--hub-bg)] cursor-pointer"><Code className="w-4 h-4" /></button>
+              <button type="button" onClick={() => insertFormatting("```ts\n", "\n```", "const hub = true;")} title="Code Block" className="px-2 py-1 rounded-[var(--hub-control-radius)] text-xs font-mono hover:bg-[var(--hub-bg)] cursor-pointer">{"{ }"}</button>
+              <button
+                type="button"
+                data-testid="editor-insert-math-btn"
+                onClick={() => insertFormatting("\n$$\n", "\n$$\n", "\\delta \\mathcal{S} = 0")}
+                title={L("Insert LaTeX Equation", "إدراج معادلة رياضية LaTeX", lang)}
+                className="px-2 py-1 rounded-[var(--hub-control-radius)] text-xs font-mono inline-flex items-center gap-1 hover:bg-[var(--hub-bg)] cursor-pointer"
+              >
+                <Sigma className="w-3.5 h-3.5 text-[var(--hub-secondary)]" />
+                <span>$$</span>
+              </button>
+              <button
+                type="button"
+                data-testid="editor-insert-poetry-btn"
+                onClick={() => insertFormatting("\n```poetry\n", "\n```\n", "First verse\nSecond verse")}
+                title={L("Insert Poetry Stanza", "إدراج بيت شعري", lang)}
+                className="px-2 py-1 rounded-[var(--hub-control-radius)] text-xs inline-flex items-center gap-1 hover:bg-[var(--hub-bg)] cursor-pointer"
+              >
+                <Feather className="w-3.5 h-3.5 text-[var(--hub-secondary)]" />
+                <span>{L("Verse", "شعر", lang)}</span>
+              </button>
+              <button type="button" onClick={() => insertFormatting("[", "](https://abdokamelayed.github.io)", "Link label")} title="Insert Link" className="p-1.5 rounded-[var(--hub-control-radius)] hover:bg-[var(--hub-bg)] cursor-pointer"><Link2 className="w-4 h-4" /></button>
               <button
                 type="button"
                 onClick={() => setShowEmbedPicker((v) => !v)}
-                className={`ms-1 px-2.5 py-1 rounded text-xs font-semibold inline-flex items-center gap-1 cursor-pointer ${
+                className={`ms-1 px-2.5 py-1 rounded-[var(--hub-control-radius)] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer ${
                   showEmbedPicker
-                    ? "bg-blue-600 text-white"
-                    : "border border-[var(--hub-border)] hover:bg-slate-200/60 dark:hover:bg-slate-700/60"
+                    ? "bg-[var(--hub-secondary)] text-white"
+                    : "border border-[var(--hub-border)] hover:bg-[var(--hub-bg)]"
                 }`}
               >
                 <Layers className="w-3.5 h-3.5" />
@@ -900,7 +1188,7 @@ export const ArticleRichEditor: React.FC<{
           )}
 
           {viewMode !== "preview" && showEmbedPicker && (
-            <div className="rounded-xl border border-[var(--hub-border)] hub-subtle p-3 space-y-2">
+            <div className="rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-subtle p-3 space-y-2">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-semibold text-[var(--hub-text-muted)]">
                   {L("Click an asset to embed via custom viewer:", "اختر ملفاً لتضمينه في المقال:", lang)}
@@ -923,9 +1211,9 @@ export const ArticleRichEditor: React.FC<{
                         insertFormatting(`\n[[embed:${asset.id}|`, "]]\n", loc(asset.title, editorLang));
                         setShowEmbedPicker(false);
                       }}
-                      className="px-2.5 py-1.5 rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)] text-xs hover:border-blue-600 inline-flex items-center gap-1.5 cursor-pointer"
+                      className="px-2.5 py-1.5 rounded-[var(--hub-control-radius)] border border-[var(--hub-border)] bg-[var(--hub-bg)] text-xs hover:border-[var(--hub-secondary)] inline-flex items-center gap-1.5 cursor-pointer"
                     >
-                      <span className="font-mono uppercase text-[10px] text-blue-600 dark:text-blue-400">
+                      <span className="font-mono uppercase text-[10px] text-[var(--hub-secondary)]">
                         {asset.mediaType}
                       </span>
                       <span className="truncate max-w-[180px]">{loc(asset.title, editorLang)}</span>
@@ -940,35 +1228,53 @@ export const ArticleRichEditor: React.FC<{
             {viewMode !== "preview" && (
               <textarea
                 ref={textareaRef}
+                data-testid="article-content-textarea"
                 dir={editorLang === "ar" ? "rtl" : "ltr"}
-                rows={13}
+                rows={isFullScreen ? 22 : 13}
                 required={editorLang === "en"}
                 value={activeContent}
                 onChange={(e) => (editorLang === "en" ? setContentEn(e.target.value) : setContentAr(e.target.value))}
                 placeholder={
                   editorLang === "en"
-                    ? "Write Markdown-formatted engineering notes, code blocks, quotes, and lists..."
-                    : "اكتب محتوى المقال هنا مع دعم العناوين والقوائم والأكواد..."
+                    ? "Write Markdown, LaTeX math ($$...$$), poetry stanzas (```poetry), and code blocks..."
+                    : "اكتب محتوى المقال أو الأبيات الشعرية أو المعادلات الرياضية هنا..."
                 }
                 aria-label={L("Article Content Editor", "محرر محتوى المقال", lang)}
-                className="w-full px-3.5 py-3 rounded-xl border border-[var(--hub-border)] bg-[var(--hub-bg)] text-sm font-mono leading-relaxed"
+                className={`w-full px-3.5 py-3 rounded-[var(--hub-control-radius)] border border-[var(--hub-border)] bg-[var(--hub-bg)] text-sm font-mono leading-relaxed ${
+                  isFullScreen ? "min-h-[58vh]" : ""
+                }`}
               />
             )}
 
             {viewMode !== "write" && (
               <div
+                data-testid="article-side-preview"
                 dir={editorLang === "ar" ? "rtl" : "ltr"}
-                className="rounded-xl border border-[var(--hub-border)] bg-[var(--hub-bg)] p-5 space-y-4 max-h-[370px] overflow-y-auto"
+                className={`rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] bg-[var(--hub-bg)] p-5 space-y-4 overflow-y-auto ${
+                  isFullScreen ? "max-h-[68vh] min-h-[58vh]" : "max-h-[370px]"
+                }`}
               >
                 <div className="border-b border-[var(--hub-border)] pb-3 space-y-1.5">
                   <div className="text-[11px] text-[var(--hub-text-muted)] font-mono tabular-nums flex flex-wrap gap-2">
-                    <span className="text-blue-600 dark:text-blue-400 font-semibold">{type}</span>
+                    <span className="text-[var(--hub-secondary)] font-semibold">
+                      {HUB_CURATED_SECTIONS[hubSection].code} · {subGenre}
+                    </span>
+                    {publicationId && (
+                      <>
+                        <span>·</span>
+                        <span data-testid="editor-preview-publication-id" className="font-semibold text-[var(--hub-text)]">
+                          {publicationId}
+                        </span>
+                      </>
+                    )}
                     <span>·</span>
                     <span>{formatDateTime(fromDatetimeLocalValue(publishedLocal), editorLang)}</span>
                     <span>·</span>
                     <span>{liveReadMin} {L("min read", "دقيقة قراءة", editorLang)}</span>
                   </div>
-                  <h3 className="font-display text-xl font-bold">{activeTitle || L("Untitled Article", "مقال بدون عنوان", editorLang)}</h3>
+                  <h3 className={`text-xl font-bold ${hubSection === "letra" ? "font-literary" : "font-display"}`}>
+                    {activeTitle || L("Untitled Article", "مقال بدون عنوان", editorLang)}
+                  </h3>
                   {activeSubtitle && <p className="text-sm text-[var(--hub-text-muted)]">{activeSubtitle}</p>}
                   <div className="text-[11px] text-[var(--hub-text-muted)] flex flex-wrap gap-3">
                     <span>{L("By", "بقلم", editorLang)} <strong className="text-[var(--hub-text)]">{author || defaultAuthor}</strong> {authorHandle}</span>
@@ -976,7 +1282,12 @@ export const ArticleRichEditor: React.FC<{
                   </div>
                 </div>
                 {activeContent.trim() ? (
-                  <RichContentView content={activeContent} mediaAssets={data.mediaAssets} lang={editorLang} />
+                  <RichContentView
+                    content={activeContent}
+                    mediaAssets={data.mediaAssets}
+                    lang={editorLang}
+                    literary={hubSection === "letra"}
+                  />
                 ) : (
                   <p className="text-xs text-[var(--hub-text-muted)] italic">
                     {L("Live preview renders as you write...", "تظهر المعاينة الحية أثناء الكتابة...", editorLang)}
@@ -1054,7 +1365,7 @@ export const ArticleRichEditor: React.FC<{
                   key={p.path}
                   type="button"
                   onClick={() => setCoverImage(p.path)}
-                  className="px-2 py-0.5 rounded border border-[var(--hub-border)] text-[11px] hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                  className="px-2 py-0.5 rounded-[var(--hub-control-radius)] border border-[var(--hub-border)] text-[11px] hover:border-[var(--hub-secondary)] cursor-pointer"
                 >
                   {p.label}
                 </button>
@@ -1083,7 +1394,7 @@ export const ArticleRichEditor: React.FC<{
               value={seoEn}
               onChange={(e) => setSeoEn(e.target.value)}
               placeholder={L("Concise 110–160 char search summary...", "وصف موجز بين 110 و160 حرفاً لمحركات البحث...", lang)}
-              className="w-full px-3 py-2 rounded-lg border border-[var(--hub-border)] bg-[var(--hub-bg)] text-sm"
+              className="w-full px-3 py-2 rounded-[var(--hub-control-radius)] border border-[var(--hub-border)] bg-[var(--hub-bg)] text-sm"
             />
             <label className="mt-2 inline-flex items-center gap-2 text-xs cursor-pointer">
               <input type="checkbox" checked={featured} onChange={(e) => setFeatured(e.target.checked)} />
@@ -1105,9 +1416,9 @@ export const ArticleRichEditor: React.FC<{
                   key={c.id}
                   type="button"
                   onClick={() => toggleCategory(c.slug)}
-                  className={`px-2.5 py-1 rounded-lg border text-xs cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-[var(--hub-control-radius)] border text-xs cursor-pointer ${
                     checked
-                      ? "border-blue-600 bg-blue-600/10 text-blue-700 dark:text-blue-300 font-semibold"
+                      ? "border-[var(--hub-secondary)] bg-[var(--hub-secondary)]/10 text-[var(--hub-secondary)] font-semibold"
                       : "border-[var(--hub-border)] text-[var(--hub-text-muted)]"
                   }`}
                 >
@@ -1124,7 +1435,7 @@ export const ArticleRichEditor: React.FC<{
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="submit"
-                className="px-5 py-2.5 rounded-lg bg-[var(--hub-primary)] text-[var(--hub-bg)] text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                className="px-5 py-2.5 rounded-[var(--hub-control-radius)] bg-[var(--hub-primary)] text-[var(--hub-bg)] text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Check className="w-4 h-4" />
                 <span>{editingId ? L("Save Local Draft", "حفظ التعديلات محلياً", lang) : L("Save New Draft", "حفظ المسودة الجديدة", lang)}</span>
@@ -1146,7 +1457,7 @@ export const ArticleRichEditor: React.FC<{
                 <button
                   type="button"
                   onClick={resetForm}
-                  className="px-4 py-2.5 rounded-lg border border-[var(--hub-border)] text-sm cursor-pointer"
+                  className="px-4 py-2.5 rounded-[var(--hub-control-radius)] border border-[var(--hub-border)] text-sm cursor-pointer"
                 >
                   {L("New Blank", "مقال جديد", lang)}
                 </button>
@@ -1162,7 +1473,7 @@ export const ArticleRichEditor: React.FC<{
                     shortId: editingArticle?.shortId,
                     shortCode: editingArticle?.shortCode,
                   })}
-                  className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline"
+                  className="text-xs font-semibold text-[var(--hub-secondary)] hover:underline"
                 >
                   {L("View Live Article →", "عرض المقال ←", lang)}
                 </a>

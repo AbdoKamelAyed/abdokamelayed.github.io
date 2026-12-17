@@ -2,6 +2,10 @@ import type { Lang, LocalizedText } from "../types/hub";
 
 const DICT: Record<string, Record<Lang, string>> = {
   "nav.home": { en: "Home", ar: "الرئيسية" },
+  "nav.tek": { en: "TEK", ar: "TEK التقنية" },
+  "nav.letra": { en: "LETRA", ar: "LETRA الأدب" },
+  "nav.crea": { en: "CREA", ar: "CREA الإبداع" },
+  "nav.genr": { en: "GENR", ar: "GENR العام" },
   "nav.now": { en: "Working On Now", ar: "ما أعمل عليه الآن" },
   "nav.projects": { en: "Projects", ar: "المشاريع" },
   "nav.github": { en: "GitHub", ar: "جيت هاب" },

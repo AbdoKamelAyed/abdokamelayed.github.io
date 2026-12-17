@@ -3,6 +3,8 @@ export type ContentBlock =
   | { type: "h3"; text: string; id: string }
   | { type: "blockquote"; text: string }
   | { type: "code"; lang: string; code: string }
+  | { type: "math"; tex: string }
+  | { type: "poetry"; text: string }
   | { type: "ul"; items: string[] }
   | { type: "img"; alt: string; src: string }
   | { type: "embed"; assetId: string; caption?: string }
@@ -15,6 +17,7 @@ export interface TocItem {
 }
 
 const EMBED_LINE_RE = /^\[\[embed:([a-zA-Z0-9_-]+)(?:\|([^\]]+))?\]\]$/;
+const IMG_LINE_RE = /^!\[([^\]]*)\]\(([^)\s]+)\)$/;
 
 function headingPlainText(raw: string): string {
   return tokenizeInlineMarkdown(raw)
@@ -53,16 +56,46 @@ export function parseMarkdownBlocks(raw: string): ContentBlock[] {
       continue;
     }
 
+    if (trimmed.startsWith("$$")) {
+      if (trimmed.length > 4 && trimmed.endsWith("$$")) {
+        blocks.push({ type: "math", tex: trimmed.slice(2, -2).trim() });
+        i += 1;
+        continue;
+      }
+      const mathLines: string[] = [];
+      const afterOpen = trimmed.slice(2).trim();
+      if (afterOpen) mathLines.push(afterOpen);
+      i += 1;
+      while (i < lines.length) {
+        const curTrim = lines[i].trim();
+        if (curTrim.endsWith("$$")) {
+          const beforeClose = curTrim.slice(0, -2).trim();
+          if (beforeClose) mathLines.push(beforeClose);
+          i += 1;
+          break;
+        }
+        mathLines.push(lines[i]);
+        i += 1;
+      }
+      blocks.push({ type: "math", tex: mathLines.join("\n").trim() });
+      continue;
+    }
+
     if (trimmed.startsWith("```")) {
       const lang = trimmed.slice(3).trim();
-      const codeLines: string[] = [];
+      const fenceLines: string[] = [];
       i += 1;
       while (i < lines.length && !lines[i].trim().startsWith("```")) {
-        codeLines.push(lines[i]);
+        fenceLines.push(lines[i]);
         i += 1;
       }
       if (i < lines.length) i += 1;
-      blocks.push({ type: "code", lang, code: codeLines.join("\n") });
+      const lowerLang = lang.toLowerCase();
+      if (lowerLang === "poetry" || lowerLang === "verse" || lowerLang === "poem") {
+        blocks.push({ type: "poetry", text: fenceLines.join("\n") });
+      } else {
+        blocks.push({ type: "code", lang, code: fenceLines.join("\n") });
+      }
       continue;
     }
 
@@ -116,7 +149,7 @@ export function parseMarkdownBlocks(raw: string): ContentBlock[] {
       continue;
     }
 
-    const imgMatch = trimmed.match(/^!\[([^\]]*)\]\(([^)\s]+)\)$/);
+    const imgMatch = trimmed.match(IMG_LINE_RE);
     if (imgMatch) {
       blocks.push({ type: "img", alt: imgMatch[1].trim(), src: imgMatch[2].trim() });
       i += 1;
@@ -127,6 +160,7 @@ export function parseMarkdownBlocks(raw: string): ContentBlock[] {
     while (
       i < lines.length &&
       lines[i].trim() !== "" &&
+      !lines[i].trim().startsWith("$$") &&
       !lines[i].trim().startsWith("```") &&
       !lines[i].trim().startsWith("## ") &&
       !lines[i].trim().startsWith("### ") &&
@@ -134,7 +168,7 @@ export function parseMarkdownBlocks(raw: string): ContentBlock[] {
       !lines[i].trim().startsWith("- ") &&
       !lines[i].trim().startsWith("* ") &&
       !EMBED_LINE_RE.test(lines[i].trim()) &&
-      !/^!\[([^\]]*)\]\(([^)\s]+)\)$/.test(lines[i].trim())
+      !IMG_LINE_RE.test(lines[i].trim())
     ) {
       paraLines.push(lines[i].trim());
       i += 1;
@@ -148,14 +182,15 @@ export function parseMarkdownBlocks(raw: string): ContentBlock[] {
 }
 
 export interface InlineToken {
-  type: "text" | "bold" | "italic" | "code" | "link";
+  type: "text" | "bold" | "italic" | "code" | "link" | "math";
   text: string;
   href?: string;
 }
 
 export function tokenizeInlineMarkdown(text: string): InlineToken[] {
   const tokens: InlineToken[] = [];
-  const pattern = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|\[[^\]]+\]\([^)]+\))/g;
+  const pattern =
+    /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|\$(?:[^\s$][^$\n]*?[^\s$]|[^\s$\\])\$|\[[^\]]+\]\([^)]+\))/g;
   let lastIndex = 0;
   let match: RegExpExecArray | null;
 
@@ -170,6 +205,8 @@ export function tokenizeInlineMarkdown(text: string): InlineToken[] {
       tokens.push({ type: "italic", text: raw.slice(1, -1) });
     } else if (raw.startsWith("`") && raw.endsWith("`")) {
       tokens.push({ type: "code", text: raw.slice(1, -1) });
+    } else if (raw.startsWith("$") && raw.endsWith("$")) {
+      tokens.push({ type: "math", text: raw.slice(1, -1) });
     } else if (raw.startsWith("[")) {
       const sep = raw.indexOf("](");
       const label = raw.slice(1, sep);

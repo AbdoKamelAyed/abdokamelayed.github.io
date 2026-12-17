@@ -1074,7 +1074,7 @@ export const PageBuilderPanel: React.FC<PageBuilderPanelProps> = ({ lang, onAudi
             </div>
           )}
 
-          <div className={`${viewportWidthClass} rounded-2xl border border-[var(--hub-border)] bg-[var(--hub-bg)] p-4 sm:p-6 space-y-6 transition-all`}>
+          <div className={`${viewportWidthClass} rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] bg-[var(--hub-bg)] p-4 sm:p-6 space-y-6 transition-all`}>
             <div className="flex items-center justify-between text-[11px] font-mono text-[var(--hub-text-muted)] border-b border-[var(--hub-border)] pb-2">
               <span>
                 {L("Live Canvas Preview", "معاينة حية للصفحة", lang)} · {viewport.toUpperCase()}

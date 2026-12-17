@@ -25,10 +25,10 @@ export const NetworkStatusToast: React.FC<NetworkStatusToastProps> = ({ lang }) 
       aria-live="polite"
       data-testid="network-status-banner"
       data-network-state={notice}
-      className={`print:hidden fixed bottom-4 end-4 z-40 max-w-sm w-[calc(100vw-2rem)] sm:w-auto rounded-xl border px-3.5 py-2.5 shadow-lg backdrop-blur-md transition-all duration-200 ${
+      className={`print:hidden fixed bottom-4 end-4 z-40 max-w-sm w-[calc(100vw-2rem)] sm:w-auto rounded-[var(--hub-card-radius)] border px-3.5 py-2.5 transition-colors duration-150 ${
         isOffline
-          ? "border-amber-500/45 bg-amber-50/95 text-amber-950 dark:bg-amber-950/90 dark:text-amber-100"
-          : "border-emerald-500/45 bg-emerald-50/95 text-emerald-950 dark:bg-emerald-950/90 dark:text-emerald-100"
+          ? "border-amber-500/45 bg-amber-50 text-amber-950 dark:bg-amber-950 dark:text-amber-100"
+          : "border-emerald-500/45 bg-emerald-50 text-emerald-950 dark:bg-emerald-950 dark:text-emerald-100"
       }`}
     >
       <div className="flex items-start gap-2.5">

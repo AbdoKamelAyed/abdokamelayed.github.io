@@ -1,10 +1,12 @@
 import type { ArticleRecord, KnowledgeEntry, Lang } from "../types/hub";
 import { calculateReadingTimeMinutes } from "./analytics";
+import { resolveArticlePublicationId } from "./hubSections";
 import { loc } from "./i18n";
 
 export interface PrintCoverMetadata {
   kicker: string;
   sectionLabel: string;
+  publicationId?: string;
   title: string;
   subtitle?: string;
   dateLabel: string;
@@ -33,10 +35,12 @@ export function buildJournalPrintCoverMeta(params: {
   const content = loc(article.content, lang);
   const readingTimeMinutes = calculateReadingTimeMinutes(content);
   const authorDisplay = authorHandle ? `${authorName} (${authorHandle})` : authorName;
+  const publicationId = resolveArticlePublicationId(article);
 
   return {
     kicker: siteName || "ABDO Digital Hub",
     sectionLabel: `${lang === "ar" ? "المدونة" : "Journal"} · ${article.type}`,
+    publicationId,
     title: loc(article.title, lang),
     subtitle: loc(article.subtitle, lang) || undefined,
     dateLabel: formattedDate,

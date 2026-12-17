@@ -19,7 +19,10 @@ export const PrintCoverPage: React.FC<PrintCoverPageProps> = ({ meta, lang }) =>
         <span className="print-cover-kicker font-mono text-xs uppercase tracking-widest text-slate-600">
           {meta.kicker}
         </span>
-        <span className="font-mono text-xs text-slate-600">{meta.sectionLabel}</span>
+        <span className="font-mono text-xs text-slate-600">
+          {meta.sectionLabel}
+          {meta.publicationId ? ` · ${meta.publicationId}` : ""}
+        </span>
       </div>
 
       <div className="print-cover-center my-auto py-10 space-y-5">
@@ -70,9 +73,10 @@ export const PrintCoverPage: React.FC<PrintCoverPageProps> = ({ meta, lang }) =>
           <div className="font-semibold text-slate-900">{meta.authorLabel}</div>
         </div>
 
-        {meta.tagsLine && (
-          <div className="col-span-3 pt-2 border-t border-slate-200 font-mono text-[11px] text-slate-600">
-            {meta.tagsLine}
+        {(meta.publicationId || meta.tagsLine) && (
+          <div className="col-span-3 pt-2 border-t border-slate-200 font-mono text-[11px] text-slate-600 flex flex-wrap items-center justify-between gap-2">
+            {meta.publicationId && <span data-testid="print-cover-publication-id">{meta.publicationId}</span>}
+            {meta.tagsLine && <span>{meta.tagsLine}</span>}
           </div>
         )}
       </div>

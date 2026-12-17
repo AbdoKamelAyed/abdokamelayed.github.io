@@ -65,7 +65,7 @@ export const AdminSectionCharts: React.FC<AdminSectionChartsProps> = ({
   return (
     <section
       data-testid={`admin-position-chart-${section}`}
-      className="rounded-2xl border border-[var(--hub-border)] hub-surface p-5 sm:p-6 space-y-5 min-w-0 overflow-hidden"
+      className="rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-5 sm:p-6 space-y-5 min-w-0 overflow-hidden"
     >
       {section === "editor" && (() => {
         const m = bundle.editor;
@@ -93,7 +93,7 @@ export const AdminSectionCharts: React.FC<AdminSectionChartsProps> = ({
                     label={bar.title}
                     valueLabel={`${bar.words.toLocaleString()} w · ${bar.minutes}m`}
                     pct={Math.round((bar.words / maxWords) * 100)}
-                    color={bar.status === "published" ? "#2563eb" : "#f59e0b"}
+                    color={bar.status === "published" ? "#A64B38" : "#B45309"}
                   />
                 ))}
               </div>
@@ -107,7 +107,7 @@ export const AdminSectionCharts: React.FC<AdminSectionChartsProps> = ({
                     label={fmt.label}
                     valueLabel={String(fmt.count)}
                     pct={Math.round((fmt.count / maxFmt) * 100)}
-                    color="#10b981"
+                    color="#2F6F5E"
                   />
                 ))}
               </div>
@@ -121,9 +121,9 @@ export const AdminSectionCharts: React.FC<AdminSectionChartsProps> = ({
         const totalAssets = Math.max(1, m.storageMix.reduce((s, x) => s + x.count, 0));
         const maxTypeCount = Math.max(1, ...m.typeMix.map((t) => t.count));
         const colors: Record<string, string> = {
-          local: "#2563eb",
-          drive: "#10b981",
-          github: "#8b5cf6",
+          local: "#A64B38",
+          drive: "#2F6F5E",
+          github: "#57534E",
         };
         return (
           <>
@@ -147,7 +147,7 @@ export const AdminSectionCharts: React.FC<AdminSectionChartsProps> = ({
                     label={src.label}
                     valueLabel={`${src.count} (${src.bytes > 0 ? formatBytesCompact(src.bytes) : "URL"})`}
                     pct={Math.round((src.count / totalAssets) * 100)}
-                    color={colors[src.id] || "#2563eb"}
+                    color={colors[src.id] || "#A64B38"}
                   />
                 ))}
               </div>
@@ -161,7 +161,7 @@ export const AdminSectionCharts: React.FC<AdminSectionChartsProps> = ({
                     label={t.type.toUpperCase()}
                     valueLabel={`${t.count} (${t.sharePercent}%)`}
                     pct={Math.round((t.count / maxTypeCount) * 100)}
-                    color="#0ea5e9"
+                    color="#777C78"
                   />
                 ))}
               </div>
@@ -196,7 +196,7 @@ export const AdminSectionCharts: React.FC<AdminSectionChartsProps> = ({
                     label={c.cadence}
                     valueLabel={String(c.count)}
                     pct={Math.round((c.count / maxCadence) * 100)}
-                    color="#2563eb"
+                    color="#A64B38"
                   />
                 ))}
               </div>
@@ -211,7 +211,7 @@ export const AdminSectionCharts: React.FC<AdminSectionChartsProps> = ({
                       label={`${ed.issueNumber} — ${ed.title}`}
                       valueLabel={`${ed.articleCount} art · ${ed.minutes}m`}
                       pct={Math.round((ed.minutes / maxMins) * 100)}
-                      color="#10b981"
+                      color="#2F6F5E"
                     />
                   ))
                 ) : (
@@ -251,7 +251,7 @@ export const AdminSectionCharts: React.FC<AdminSectionChartsProps> = ({
                     label={st.status}
                     valueLabel={String(st.count)}
                     pct={Math.round((st.count / maxStatus) * 100)}
-                    color="#2563eb"
+                    color="#A64B38"
                   />
                 ))}
               </div>
@@ -265,7 +265,7 @@ export const AdminSectionCharts: React.FC<AdminSectionChartsProps> = ({
                     label={tc.tech}
                     valueLabel={`${tc.count} proj`}
                     pct={Math.round((tc.count / maxTech) * 100)}
-                    color="#10b981"
+                    color="#2F6F5E"
                   />
                 ))}
               </div>
@@ -299,13 +299,13 @@ export const AdminSectionCharts: React.FC<AdminSectionChartsProps> = ({
                   label={L("Personal Notes", "ملاحظات شخصية", lang)}
                   valueLabel={String(m.personalCount)}
                   pct={Math.round((m.personalCount / totalKnow) * 100)}
-                  color="#2563eb"
+                  color="#A64B38"
                 />
                 <HorizontalBarRow
                   label={L("Verified References", "مراجع موثقة", lang)}
                   valueLabel={String(m.verifiedCount)}
                   pct={Math.round((m.verifiedCount / totalKnow) * 100)}
-                  color="#10b981"
+                  color="#2F6F5E"
                 />
               </div>
               <div className="lg:col-span-4 space-y-2.5 min-w-0">
@@ -318,7 +318,7 @@ export const AdminSectionCharts: React.FC<AdminSectionChartsProps> = ({
                     label={cat.category}
                     valueLabel={String(cat.count)}
                     pct={Math.round((cat.count / maxCat) * 100)}
-                    color="#8b5cf6"
+                    color="#777C78"
                   />
                 ))}
               </div>
@@ -332,7 +332,7 @@ export const AdminSectionCharts: React.FC<AdminSectionChartsProps> = ({
                     label={exp.kind}
                     valueLabel={String(exp.count)}
                     pct={Math.round((exp.count / maxExp) * 100)}
-                    color="#f59e0b"
+                    color="#B45309"
                   />
                 ))}
               </div>
@@ -376,7 +376,7 @@ export const AdminSectionCharts: React.FC<AdminSectionChartsProps> = ({
                         const barH = Math.max(4, (pt.count / maxAct) * 100);
                         return (
                           <g key={pt.month}>
-                            <rect x={x} y={118 - barH} width={barW} height={barH} rx="3" fill="#2563eb" />
+                            <rect x={x} y={118 - barH} width={barW} height={barH} rx="2" fill="#A64B38" />
                             <text
                               x={x + barW / 2}
                               y={112 - barH}
@@ -420,7 +420,7 @@ export const AdminSectionCharts: React.FC<AdminSectionChartsProps> = ({
                     label={l.language}
                     valueLabel={`${l.percentage.toFixed(1)}%`}
                     pct={Math.round((l.percentage / maxLang) * 100)}
-                    color="#10b981"
+                    color="#2F6F5E"
                   />
                 ))}
               </div>
@@ -522,7 +522,7 @@ export const AdminSectionCharts: React.FC<AdminSectionChartsProps> = ({
                     label={r.role}
                     valueLabel={String(r.count)}
                     pct={Math.round((r.count / maxOpCount) * 100)}
-                    color={r.role === "Owner" ? "#2563eb" : r.role === "Managing Editor" ? "#10b981" : "#f59e0b"}
+                    color={r.role === "Owner" ? "#A64B38" : r.role === "Managing Editor" ? "#2F6F5E" : "#777C78"}
                   />
                 ))}
               </div>
@@ -536,7 +536,7 @@ export const AdminSectionCharts: React.FC<AdminSectionChartsProps> = ({
                     label={`${op.displayName} (@${op.username} · ${op.role})`}
                     valueLabel={`${op.moduleCount}/${op.totalModules}`}
                     pct={Math.round((op.moduleCount / op.totalModules) * 100)}
-                    color="#2563eb"
+                    color="#A64B38"
                   />
                 ))}
               </div>

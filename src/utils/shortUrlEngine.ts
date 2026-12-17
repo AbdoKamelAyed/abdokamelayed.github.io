@@ -57,7 +57,11 @@ export type PublicSectionKey =
   | "privacy"
   | "work"
   | "github"
-  | "issues";
+  | "issues"
+  | "tek"
+  | "letra"
+  | "crea"
+  | "genr";
 
 export const CANONICAL_SECTION_SHORT_IDS: Record<PublicSectionKey, string> = {
   home: "1000",
@@ -71,6 +75,10 @@ export const CANONICAL_SECTION_SHORT_IDS: Record<PublicSectionKey, string> = {
   work: "1008",
   github: "1009",
   issues: "1010",
+  tek: "1011",
+  letra: "1012",
+  crea: "1013",
+  genr: "1014",
 };
 
 const SHORT_ID_TO_SECTION: Record<string, PublicSectionKey> = Object.fromEntries(

@@ -19,13 +19,19 @@ export type SkeletonVariant =
 export function resolveSkeletonVariant(route: HubRoute): SkeletonVariant {
   switch (route.section) {
     case "home":
+    case "genr":
       return "home";
-    case "now":
-      return "now";
-    case "projects":
-      return route.param ? "project-detail" : "projects-grid";
+    case "tek":
     case "github":
       return "github";
+    case "letra":
+      return "journal-list";
+    case "crea":
+      return "projects-grid";
+    case "projects":
+      return route.param ? "project-detail" : "projects-grid";
+    case "now":
+      return "now";
     case "work":
       return "work";
     case "journal":

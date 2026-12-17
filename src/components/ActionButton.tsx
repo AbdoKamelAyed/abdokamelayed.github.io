@@ -22,23 +22,23 @@ export const OrbitalSpinner: React.FC<{ className?: string }> = ({ className = "
 
 const VARIANT_CLASSES: Record<ActionButtonVariant, string> = {
   primary:
-    "bg-[var(--hub-primary)] text-[var(--hub-bg)] border border-transparent hover:opacity-92 shadow-xs",
+    "bg-[var(--hub-primary)] text-[var(--hub-bg)] border border-transparent hover:opacity-90",
   secondary:
-    "border border-[var(--hub-border)] bg-[var(--hub-bg)] text-[var(--hub-text)] hover:border-[var(--hub-secondary)] hover:bg-black/[0.03] dark:hover:bg-white/[0.04]",
+    "border border-[var(--hub-border)] bg-[var(--hub-surface-elevated)] text-[var(--hub-text)] hover:border-[var(--hub-secondary)]",
   subtle:
-    "border border-[var(--hub-border)] hub-subtle text-[var(--hub-text)] hover:border-[var(--hub-secondary)]",
+    "border border-[var(--hub-border)] bg-[var(--hub-surface)] text-[var(--hub-text)] hover:border-[var(--hub-secondary)]",
   danger:
-    "bg-red-600 text-white border border-red-600 hover:bg-red-700",
+    "bg-[#8F2D22] text-white border border-[#8F2D22] hover:bg-[#7A251B]",
   terminal:
-    "border border-slate-700 bg-slate-900 text-slate-200 hover:text-white hover:bg-slate-800 hover:border-slate-500",
+    "border border-[#3A3A36] bg-[#1F1F1D] text-[#E6E3DC] hover:text-white hover:border-[#6B6D69]",
   "terminal-primary":
-    "border border-emerald-500/40 bg-emerald-600 text-white hover:bg-emerald-500 shadow-xs",
+    "border border-[#A64B38] bg-[#A64B38] text-[#F5F3EE] hover:bg-[#8E3F2E]",
 };
 
 const SIZE_CLASSES: Record<ActionButtonSize, string> = {
-  xs: "px-2.5 py-1 text-xs gap-1.5 rounded-md",
-  sm: "px-3.5 py-2 text-xs gap-1.5 rounded-lg",
-  md: "px-4 py-2.5 text-sm gap-2 rounded-lg",
+  xs: "px-2.5 py-1 text-xs gap-1.5 rounded-[var(--hub-control-radius)]",
+  sm: "px-3.5 py-2 text-xs gap-1.5 rounded-[var(--hub-control-radius)]",
+  md: "px-4 py-2.5 text-sm gap-2 rounded-[var(--hub-control-radius)]",
 };
 
 export interface ActionButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -73,22 +73,13 @@ export const ActionButton: React.FC<ActionButtonProps> = ({
       disabled={isDisabled}
       aria-busy={loading || undefined}
       data-loading={loading ? "true" : "false"}
-      className={`relative overflow-hidden inline-flex items-center justify-center font-semibold whitespace-nowrap shrink-0 transition-[transform,opacity,background-color,border-color] duration-150 ease-out active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-65 ${
+      className={`relative overflow-hidden inline-flex items-center justify-center font-semibold whitespace-nowrap shrink-0 transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--hub-secondary)] cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 ${
         VARIANT_CLASSES[variant]
       } ${SIZE_CLASSES[size]} ${fullWidth ? "w-full" : ""} ${
-        loading ? "ring-1 ring-blue-500/35 dark:ring-blue-400/35" : ""
+        loading ? "ring-1 ring-[var(--hub-secondary)]/45" : ""
       } ${className}`}
       {...rest}
     >
-      {loading && (
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 overflow-hidden"
-        >
-          <span className="block w-1/2 h-full bg-gradient-to-r from-transparent via-white/25 dark:via-white/15 to-transparent hub-btn-shimmer-layer" />
-        </span>
-      )}
-
       <span className="relative z-10 inline-flex items-center justify-center gap-1.5 min-w-0">
         {loading ? <OrbitalSpinner /> : icon}
         <span className="truncate">{loading && loadingText ? loadingText : children}</span>

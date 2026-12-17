@@ -54,7 +54,7 @@ export const DesignThemeDrawer: React.FC<DesignThemeDrawerProps> = ({
   return (
     <div
       data-testid="design-theme-drawer-backdrop"
-      className="fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
+      className="fixed inset-0 z-50 bg-black/65 flex items-center justify-center p-3 sm:p-6"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -64,7 +64,7 @@ export const DesignThemeDrawer: React.FC<DesignThemeDrawerProps> = ({
         aria-modal="true"
         aria-labelledby="design-directions-title"
         data-testid="design-theme-drawer"
-        className="w-full max-w-5xl rounded-2xl border border-[var(--hub-border)] hub-surface shadow-2xl max-h-[88vh] flex flex-col overflow-hidden"
+        className="w-full max-w-5xl rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] bg-[var(--hub-surface-elevated)] max-h-[88vh] flex flex-col overflow-hidden"
       >
         {/* Modal Header */}
         <div className="px-5 py-4 border-b border-[var(--hub-border)] flex flex-wrap items-center justify-between gap-3">
@@ -184,7 +184,7 @@ export const DesignThemeDrawer: React.FC<DesignThemeDrawerProps> = ({
                   color: item.tokens.text,
                   borderRadius: item.geometry.cardRadius,
                 }}
-                className={`text-start p-4 border transition-transform hover:-translate-y-0.5 flex flex-col justify-between gap-3 cursor-pointer ${
+                className={`text-start p-4 border transition-colors flex flex-col justify-between gap-3 cursor-pointer ${
                   isActive ? "ring-2 ring-offset-1 ring-[var(--hub-secondary)]" : ""
                 }`}
               >

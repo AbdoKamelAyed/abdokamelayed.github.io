@@ -1,34 +1,40 @@
 @import "tailwindcss";
+@import "katex/dist/katex.min.css";
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --hub-bg: #ffffff;
-  --hub-surface: #f8fafc;
-  --hub-surface-elevated: #ffffff;
-  --hub-border: #e2e8f0;
-  --hub-text: #0f172a;
-  --hub-text-muted: #475569;
-  --hub-primary: #0f172a;
-  --hub-secondary: #2563eb;
-  --hub-accent: #2563eb;
-  --hub-card-radius: 14px;
-  --hub-control-radius: 8px;
+  --hub-bg: #f5f3ee;
+  --hub-surface: #ece9e2;
+  --hub-surface-elevated: #fbf9f5;
+  --hub-border: #d8d4cb;
+  --hub-text: #171717;
+  --hub-text-muted: #575b57;
+  --hub-muted-grey: #777c78;
+  --hub-primary: #171717;
+  --hub-secondary: #a64b38;
+  --hub-accent: #a64b38;
+  --hub-card-radius: 2px;
+  --hub-control-radius: 2px;
   --hub-border-width: 1px;
-  --hub-card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-  --font-display: "Bricolage Grotesque", "Plus Jakarta Sans", system-ui, sans-serif;
-  --font-body: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-  --font-ar: "Cairo", "Plus Jakarta Sans", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --hub-card-shadow: none;
+  --font-display: "Playfair Display", "IBM Plex Sans Arabic", Georgia, serif;
+  --font-body: "Manrope", "IBM Plex Sans Arabic", system-ui, -apple-system, sans-serif;
+  --font-ar: "IBM Plex Sans Arabic", "Manrope", system-ui, sans-serif;
+  --font-literary: "Noto Naskh Arabic", "Playfair Display", "Lora", Georgia, serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 }
 
 .dark {
-  --hub-bg: #090b0f;
-  --hub-surface: #11151d;
-  --hub-surface-elevated: #151a24;
-  --hub-border: #232a36;
-  --hub-text: #f1f5f9;
-  --hub-text-muted: #94a3b8;
-  --hub-primary: #f8fafc;
+  --hub-bg: #111111;
+  --hub-surface: #181818;
+  --hub-surface-elevated: #1c1c1b;
+  --hub-border: #2c2c2a;
+  --hub-text: #f2efe9;
+  --hub-text-muted: #a1a5a1;
+  --hub-muted-grey: #777c78;
+  --hub-primary: #f2efe9;
+  --hub-secondary: #c96853;
+  --hub-accent: #c96853;
 }
 
 @layer base {
@@ -42,10 +48,13 @@
     background-color: var(--hub-bg);
     color: var(--hub-text);
     font-family: var(--font-body);
+    font-feature-settings: "kern" 1, "liga" 1;
+    -webkit-font-smoothing: antialiased;
   }
 
   html[dir="rtl"] body {
     font-family: var(--font-ar);
+    line-height: 1.8;
   }
 
   h1, h2, h3, .font-display {
@@ -58,6 +67,10 @@
   html[dir="rtl"] h3,
   html[dir="rtl"] .font-display {
     font-family: var(--font-ar);
+  }
+
+  .font-literary {
+    font-family: var(--font-literary);
   }
 
   code, pre, .tabular-nums {
@@ -109,15 +122,13 @@
     radial-gradient(at 100% 0%, color-mix(in srgb, var(--hub-primary) 12%, transparent) 0px, transparent 50%),
     radial-gradient(at 100% 100%, color-mix(in srgb, var(--hub-secondary) 12%, transparent) 0px, transparent 50%),
     radial-gradient(at 0% 100%, color-mix(in srgb, var(--hub-text-muted) 15%, transparent) 0px, transparent 50%);
-  background-attachment: fixed;
 }
 
 [data-theme-pattern="cyber-circuit"] .hub-canvas {
   background-image:
     linear-gradient(to right, color-mix(in srgb, var(--hub-border) 40%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in srgb, var(--hub-border) 40%, transparent) 1px, transparent 1px),
-    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--hub-secondary) 10%, transparent), transparent 70%);
-  background-size: 40px 40px, 40px 40px, 100% 100%;
+    linear-gradient(to bottom, color-mix(in srgb, var(--hub-border) 40%, transparent) 1px, transparent 1px);
+  background-size: 40px 40px;
 }
 
 .hub-surface {
@@ -125,14 +136,20 @@
   border-color: var(--hub-border);
   border-width: var(--hub-border-width);
   box-shadow: var(--hub-card-shadow);
-  backdrop-filter: blur(12px);
 }
 
 .hub-subtle {
   background-color: var(--hub-surface);
   border-color: var(--hub-border);
   border-width: var(--hub-border-width);
+}
+
+[data-glass="true"] .hub-surface {
   backdrop-filter: blur(8px);
+}
+
+[data-glass="true"] .hub-subtle {
+  backdrop-filter: blur(6px);
 }
 
 header.hub-surface,
@@ -154,13 +171,50 @@ footer.hub-subtle {
 }
 
 #main-content .rounded-xl {
-  border-radius: calc(var(--hub-card-radius) * 0.72);
+  border-radius: var(--hub-card-radius);
 }
 
 #main-content .rounded-lg,
 header button.rounded-lg,
 header a.rounded-lg {
   border-radius: var(--hub-control-radius);
+}
+
+.editorial-katex-block {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 1rem 0.5rem;
+  border-top: 1px solid var(--hub-border);
+  border-bottom: 1px solid var(--hub-border);
+  text-align: center;
+  color: var(--hub-text);
+}
+
+.editorial-katex-inline .katex {
+  font-size: 1.02em;
+  color: var(--hub-text);
+}
+
+.editorial-poetry-stanza {
+  font-family: var(--font-literary);
+  font-size: 1.15em;
+  line-height: 2.05;
+  white-space: pre-line;
+  padding: 1.5rem 1.25rem;
+  border-top: 1px solid var(--hub-border);
+  border-bottom: 1px solid var(--hub-border);
+  color: var(--hub-text);
+}
+
+html[data-focus-reading="true"] .focus-reading-hide {
+  display: none !important;
+}
+
+html[data-focus-reading="true"] #main-content {
+  max-width: 52rem;
+  padding-top: 2rem;
+  padding-bottom: 5rem;
 }
 
 @keyframes hub-btn-shimmer {

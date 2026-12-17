@@ -1,7 +1,13 @@
 import React, { useMemo } from "react";
-import { ArrowRight, ArrowUpRight, Compass, Eye, Edit3 } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Compass, Eye } from "lucide-react";
 import type { HubDatasets, Lang } from "../types/hub";
 import { safeUrl } from "../utils/analytics";
+import {
+  classifyArticleSection,
+  classifyMediaSection,
+  HUB_CURATED_SECTION_ORDER,
+  HUB_CURATED_SECTIONS,
+} from "../utils/hubSections";
 import { formatDate, L, loc, t } from "../utils/i18n";
 import { getPublicVisitInsights, type VisitInsightsStore } from "../utils/visitInsights";
 import { buildWorkingNowItems } from "../utils/workingNow";
@@ -32,15 +38,20 @@ export const HomePage: React.FC<{
     [visitStore, data.articles, lang]
   );
 
-  const heroHeadline = (homeSettings.customHeroHeadline && loc(homeSettings.customHeroHeadline, lang)) || `${loc(p.fullName, lang)} — ${loc(p.headline, lang)}`;
-  const heroSubtitle = (homeSettings.customHeroSubtitle && loc(homeSettings.customHeroSubtitle, lang)) || loc(p.shortBio, lang);
-  const heroLocation = homeSettings.customLocationBadge || gh.profile.location || loc(p.location, lang) || L("Egypt", "مصر", lang);
+  const heroHeadline =
+    (homeSettings.customHeroHeadline && loc(homeSettings.customHeroHeadline, lang)) ||
+    `${loc(p.fullName, lang)} — ${loc(p.headline, lang)}`;
+  const heroSubtitle =
+    (homeSettings.customHeroSubtitle && loc(homeSettings.customHeroSubtitle, lang)) ||
+    loc(p.shortBio, lang);
+  const heroLocation =
+    homeSettings.customLocationBadge ||
+    gh.profile.location ||
+    loc(p.location, lang) ||
+    L("Egypt", "مصر", lang);
 
   const heroMetaParts = useMemo(() => {
-    const raw = [
-      heroLocation,
-      gh.profile.company || "Suefco",
-    ]
+    const raw = [heroLocation, gh.profile.company || "Suefco"]
       .flatMap((s) => String(s || "").split(/[·•|]+/))
       .map((s) => s.trim())
       .filter(Boolean);
@@ -58,55 +69,128 @@ export const HomePage: React.FC<{
 
   return (
     <div className="space-y-16">
-      {/* Photo-Free Editorial Hero */}
-      <section className="max-w-4xl min-w-0 flex flex-col justify-between gap-6 py-2">
-        <div className="space-y-4 min-w-0">
-          <div className="flex items-center gap-3 min-w-0">
-            <AuthorAvatar src={p.avatarUrl} name={loc(p.fullName, lang)} sizeClass="w-12 h-12" />
-            <p className="text-xs font-mono tracking-wide text-[var(--hub-text-muted)] flex flex-wrap items-center gap-2 min-w-0 break-words">
-              <span dir="ltr">@{p.githubUsername || "AbdoKamelAyed"}</span>
-              {heroMetaParts.map((part) => (
-                <React.Fragment key={part}>
-                  <span aria-hidden="true">·</span>
-                  <span>{part}</span>
-                </React.Fragment>
-              ))}
+      {/* Asymmetric Editorial Broadsheet Header */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-end border-b border-[var(--hub-border)] pb-10 pt-2">
+        <div className="lg:col-span-8 min-w-0 flex flex-col justify-between gap-6">
+          <div className="space-y-4 min-w-0">
+            <div className="flex items-center gap-3 min-w-0">
+              <AuthorAvatar src={p.avatarUrl} name={loc(p.fullName, lang)} sizeClass="w-12 h-12" />
+              <p className="text-xs font-mono tracking-wide text-[var(--hub-text-muted)] flex flex-wrap items-center gap-2 min-w-0 break-words">
+                <span dir="ltr" className="text-[var(--hub-secondary)] font-semibold">
+                  @{p.githubUsername || "AbdoKamelAyed"}
+                </span>
+                {heroMetaParts.map((part) => (
+                  <React.Fragment key={part}>
+                    <span aria-hidden="true">·</span>
+                    <span>{part}</span>
+                  </React.Fragment>
+                ))}
+              </p>
+            </div>
+            <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight leading-[1.1] break-words [overflow-wrap:anywhere] text-[var(--hub-text)]">
+              {heroHeadline}
+            </h1>
+            <p className="text-base sm:text-lg text-[var(--hub-text-muted)] max-w-2xl leading-relaxed break-words">
+              {heroSubtitle}
             </p>
           </div>
-          <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight leading-[1.12] break-words [overflow-wrap:anywhere]">
-            {heroHeadline}
-          </h1>
-          <p className="text-base sm:text-lg text-[var(--hub-text-muted)] max-w-2xl leading-relaxed break-words">
-            {heroSubtitle}
-          </p>
+
+          {homeSettings.showExploreCtas !== false && (
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <a
+                href={
+                  (homeSettings.primaryCtaHref &&
+                    (safeUrl(homeSettings.primaryCtaHref) ||
+                      (homeSettings.primaryCtaHref.startsWith("#") ? homeSettings.primaryCtaHref : ""))) ||
+                  buildSectionRouteHref("projects")
+                }
+                className="px-5 py-2.5 rounded-[var(--hub-control-radius)] text-sm font-semibold bg-[var(--hub-primary)] text-[var(--hub-bg)] hover:opacity-90 transition-opacity whitespace-nowrap"
+              >
+                {(homeSettings.primaryCtaText && loc(homeSettings.primaryCtaText, lang)) ||
+                  L("Explore Projects", "استعراض المشاريع", lang)}
+              </a>
+              <a
+                href={buildSectionRouteHref("journal")}
+                className="px-5 py-2.5 rounded-[var(--hub-control-radius)] text-sm font-semibold border border-[var(--hub-border)] bg-[var(--hub-surface-elevated)] text-[var(--hub-text)] hover:border-[var(--hub-secondary)] transition-colors whitespace-nowrap"
+              >
+                {t("journal.title", lang)}
+              </a>
+              <a
+                href={buildSectionRouteHref("now")}
+                className="px-5 py-2.5 rounded-[var(--hub-control-radius)] text-sm font-semibold border border-[var(--hub-border)] bg-[var(--hub-surface-elevated)] text-[var(--hub-text)] hover:border-[var(--hub-secondary)] transition-colors whitespace-nowrap"
+              >
+                {t("nav.now", lang)}
+              </a>
+            </div>
+          )}
         </div>
 
-        {homeSettings.showExploreCtas !== false && (
-          <div className="flex flex-wrap items-center gap-3 pt-2">
-            <a
-              href={
-                (homeSettings.primaryCtaHref && (safeUrl(homeSettings.primaryCtaHref) || (homeSettings.primaryCtaHref.startsWith("#") ? homeSettings.primaryCtaHref : ""))) ||
-                buildSectionRouteHref("projects")
-              }
-              className="px-5 py-2.5 rounded-lg text-sm font-semibold bg-[var(--hub-primary)] text-[var(--hub-bg)] hover:opacity-90 transition-opacity whitespace-nowrap"
-            >
-              {(homeSettings.primaryCtaText && loc(homeSettings.primaryCtaText, lang)) ||
-                L("Explore Projects", "استعراض المشاريع", lang)}
-            </a>
-            <a
-              href={buildSectionRouteHref("journal")}
-              className="px-5 py-2.5 rounded-lg text-sm font-semibold border border-[var(--hub-border)] hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
-            >
-              {t("journal.title", lang)}
-            </a>
-            <a
-              href={buildSectionRouteHref("now")}
-              className="px-5 py-2.5 rounded-lg text-sm font-semibold border border-[var(--hub-border)] hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
-            >
-              {t("nav.now", lang)}
-            </a>
+        {/* Colophon Index Aside */}
+        <aside className="lg:col-span-4 border-t lg:border-t-0 lg:border-s border-[var(--hub-border)] pt-6 lg:pt-0 lg:ps-8 space-y-3">
+          <div className="text-[11px] font-mono uppercase tracking-[0.18em] text-[var(--hub-secondary)] font-semibold">
+            {L("Editorial Index", "فهرس الإصدار", lang)}
           </div>
-        )}
+          <p className="font-literary text-sm leading-relaxed text-[var(--hub-text-muted)]">
+            {L(
+              "A multidisciplinary personal journal uniting software systems, mathematics, physics, Arabic & English literature, and visual frames.",
+              "مجلّة رقمية شخصية تجمع بين هندسة البرمجيات، الرياضيات والفيزياء، الأدب العربي والإنجليزي، والتوثيق البصري.",
+              lang
+            )}
+          </p>
+          <div className="pt-2 border-t border-[var(--hub-border)] grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs font-mono tabular-nums text-[var(--hub-text-muted)]">
+            <span>{data.articles.length} {L("Entries", "مقالاً", lang)}</span>
+            <span>{data.projects.length} {L("Projects", "مشروعاً", lang)}</span>
+            <span>{data.issues.length} {L("Editions", "أعداد", lang)}</span>
+            <span>{gh.repositories.length} {L("Repos", "مستودعاً", lang)}</span>
+          </div>
+        </aside>
+      </section>
+
+      {/* Domain Portals: TEK, LETRA, CREA, GENR */}
+      <section aria-labelledby="home-domain-portals-heading" data-testid="home-domain-portals" className="space-y-4">
+        <div className="flex items-baseline justify-between gap-4 border-b border-[var(--hub-border)] pb-3">
+          <h2 id="home-domain-portals-heading" className="font-display text-xl sm:text-2xl font-bold">
+            {L("Domain Portals", "بوابات الأقسام المتخصصة", lang)}
+          </h2>
+          <span className="text-xs font-mono tracking-wider text-[var(--hub-text-muted)]">TEK · LETRA · CREA · GENR</span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {HUB_CURATED_SECTION_ORDER.map((secKey) => {
+            const secMeta = HUB_CURATED_SECTIONS[secKey];
+            const itemCount =
+              data.articles.filter((a) => classifyArticleSection(a) === secKey).length +
+              (secKey === "crea"
+                ? data.mediaAssets.filter((m) => m.mediaType === "image" && classifyMediaSection(m) === "crea").length
+                : 0);
+            return (
+              <a
+                key={secKey}
+                href={buildSectionRouteHref(secKey)}
+                data-testid={`home-portal-${secKey}`}
+                className="group rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] bg-[var(--hub-surface-elevated)] p-5 flex flex-col justify-between gap-3 transition-colors duration-150 hover:border-[var(--hub-secondary)]"
+              >
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2 text-xs font-mono">
+                    <span className="font-bold text-[var(--hub-secondary)] tracking-wider">{secMeta.code}</span>
+                    <span className="text-[var(--hub-text-muted)] tabular-nums">
+                      {itemCount} {L("items", "عنصر", lang)}
+                    </span>
+                  </div>
+                  <h3 className="font-display text-base font-bold group-hover:text-[var(--hub-secondary)] transition-colors">
+                    {secMeta.tagline[lang]}
+                  </h3>
+                  <p className="text-xs text-[var(--hub-text-muted)] line-clamp-2 leading-relaxed">
+                    {secMeta.description[lang]}
+                  </p>
+                </div>
+                <div className="pt-2.5 border-t border-[var(--hub-border)] flex items-center justify-between text-xs font-mono uppercase tracking-wider font-semibold text-[var(--hub-secondary)]">
+                  <span>{L(`Explore ${secMeta.code}`, `استعراض ${secMeta.code}`, lang)}</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                </div>
+              </a>
+            );
+          })}
+        </div>
       </section>
 
       {/* Dynamic Section Ordering */}
@@ -120,10 +204,10 @@ export const HomePage: React.FC<{
               className="space-y-5"
             >
               <div className="flex items-baseline justify-between gap-4 border-b border-[var(--hub-border)] pb-3">
-                <h2 id="home-journal-heading" className="font-display text-xl font-semibold">
+                <h2 id="home-journal-heading" className="font-display text-xl sm:text-2xl font-bold">
                   {t("home.latestJournal", lang)}
                 </h2>
-                <a href={buildSectionRouteHref("journal")} className="text-sm font-medium text-[var(--hub-secondary)] hover:underline">
+                <a href={buildSectionRouteHref("journal")} className="text-xs font-mono uppercase tracking-wider font-semibold text-[var(--hub-secondary)] hover:underline">
                   {t("common.viewAll", lang)}
                 </a>
               </div>
@@ -144,7 +228,7 @@ export const HomePage: React.FC<{
               key="sec-working-now"
               aria-labelledby="home-working-now-heading"
               data-testid="home-working-now-section"
-              className="rounded-2xl border-2 border-[var(--hub-border)] hub-subtle p-6 sm:p-8 space-y-6"
+              className="rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] bg-[var(--hub-surface)] p-6 sm:p-8 space-y-6"
             >
               <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--hub-border)] pb-4">
                 <div className="space-y-1">
@@ -162,7 +246,7 @@ export const HomePage: React.FC<{
                 <a
                   href={buildSectionRouteHref("now")}
                   data-testid="home-working-now-page-link"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[var(--hub-primary)] text-[var(--hub-bg)] text-xs font-semibold hover:opacity-90 transition-opacity whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[var(--hub-control-radius)] bg-[var(--hub-primary)] text-[var(--hub-bg)] text-xs font-semibold hover:opacity-90 transition-opacity whitespace-nowrap"
                 >
                   <span>{L("Open Full Now Page", "عرض صفحة ما أعمل عليه الآن", lang)}</span>
                   <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
@@ -176,16 +260,16 @@ export const HomePage: React.FC<{
                   {workingNowItems.map((item) => (
                     <article
                       key={item.id}
-                      className="min-w-0 rounded-xl border border-[var(--hub-border)] hub-surface p-5 flex flex-col justify-between gap-4"
+                      className="min-w-0 rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] bg-[var(--hub-surface-elevated)] p-5 flex flex-col justify-between gap-4"
                     >
                       <div className="space-y-2 min-w-0">
-                        <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--hub-text-muted)]">
+                        <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono uppercase tracking-wider text-[var(--hub-text-muted)]">
                           <span className="font-semibold text-[var(--hub-secondary)]">{item.status}</span>
                           <span aria-hidden="true">·</span>
                           <span>{item.focusArea}</span>
                         </div>
-                        <h3 className="font-display text-base font-semibold leading-snug break-words">
-                          <a href={item.href} className="hover:underline">
+                        <h3 className="font-display text-base font-bold leading-snug break-words">
+                          <a href={item.href} className="hover:text-[var(--hub-secondary)] transition-colors">
                             {item.title}
                           </a>
                         </h3>
@@ -200,7 +284,7 @@ export const HomePage: React.FC<{
                         </span>
                         <a
                           href={item.href}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--hub-secondary)] hover:underline shrink-0"
+                          className="inline-flex items-center gap-1 text-xs font-mono uppercase tracking-wider font-semibold text-[var(--hub-secondary)] hover:underline shrink-0"
                         >
                           <span>{t("common.readMore", lang)}</span>
                           <ArrowUpRight className="w-3.5 h-3.5" />
@@ -218,10 +302,10 @@ export const HomePage: React.FC<{
           return (
             <section key="sec-projects" aria-labelledby="home-projects-heading" className="space-y-5">
               <div className="flex items-baseline justify-between gap-4 border-b border-[var(--hub-border)] pb-3">
-                <h2 id="home-projects-heading" className="font-display text-xl font-semibold">
+                <h2 id="home-projects-heading" className="font-display text-xl sm:text-2xl font-bold">
                   {t("home.featuredProjects", lang)}
                 </h2>
-                <a href={buildSectionRouteHref("projects")} className="text-sm font-medium text-[var(--hub-secondary)] hover:underline">
+                <a href={buildSectionRouteHref("projects")} className="text-xs font-mono uppercase tracking-wider font-semibold text-[var(--hub-secondary)] hover:underline">
                   {t("common.viewAll", lang)}
                 </a>
               </div>
@@ -249,35 +333,35 @@ export const HomePage: React.FC<{
               {/* GitHub KPI Strip */}
               <section aria-labelledby="home-stats-heading" className="space-y-4">
                 <div className="flex items-baseline justify-between gap-4 border-b border-[var(--hub-border)] pb-3">
-                  <h2 id="home-stats-heading" className="font-display text-xl font-semibold">
+                  <h2 id="home-stats-heading" className="font-display text-xl sm:text-2xl font-bold">
                     {t("home.githubStats", lang)}
                   </h2>
-                  <a href={buildSectionRouteHref("github")} className="text-sm font-medium text-[var(--hub-secondary)] hover:underline">
+                  <a href={buildSectionRouteHref("github")} className="text-xs font-mono uppercase tracking-wider font-semibold text-[var(--hub-secondary)] hover:underline">
                     {t("common.viewAll", lang)}
                   </a>
                 </div>
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                  <div className="rounded-xl border border-[var(--hub-border)] hub-surface p-5">
-                    <div className="text-xs text-[var(--hub-text-muted)]">{L("Public Repositories", "المستودعات العامة", lang)}</div>
-                    <div className="mt-2 text-2xl font-bold font-mono tabular-nums">
+                  <div className="rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] bg-[var(--hub-surface-elevated)] p-5">
+                    <div className="text-xs font-mono uppercase tracking-wider text-[var(--hub-text-muted)]">{L("Public Repositories", "المستودعات العامة", lang)}</div>
+                    <div className="mt-2 text-2xl font-bold font-mono tabular-nums text-[var(--hub-text)]">
                       {valOrNA(gh.statistics.totalPublicRepositories)}
                     </div>
                   </div>
-                  <div className="rounded-xl border border-[var(--hub-border)] hub-surface p-5">
-                    <div className="text-xs text-[var(--hub-text-muted)]">{L("Stars Received", "إجمالي النجوم", lang)}</div>
-                    <div className="mt-2 text-2xl font-bold font-mono tabular-nums">
+                  <div className="rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] bg-[var(--hub-surface-elevated)] p-5">
+                    <div className="text-xs font-mono uppercase tracking-wider text-[var(--hub-text-muted)]">{L("Stars Received", "إجمالي النجوم", lang)}</div>
+                    <div className="mt-2 text-2xl font-bold font-mono tabular-nums text-[var(--hub-text)]">
                       {valOrNA(gh.statistics.totalStarsReceived)}
                     </div>
                   </div>
-                  <div className="rounded-xl border border-[var(--hub-border)] hub-surface p-5">
-                    <div className="text-xs text-[var(--hub-text-muted)]">{L("Total Forks", "إجمالي التفرعات", lang)}</div>
-                    <div className="mt-2 text-2xl font-bold font-mono tabular-nums">
+                  <div className="rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] bg-[var(--hub-surface-elevated)] p-5">
+                    <div className="text-xs font-mono uppercase tracking-wider text-[var(--hub-text-muted)]">{L("Total Forks", "إجمالي التفرعات", lang)}</div>
+                    <div className="mt-2 text-2xl font-bold font-mono tabular-nums text-[var(--hub-text)]">
                       {valOrNA(gh.statistics.totalForks)}
                     </div>
                   </div>
-                  <div className="rounded-xl border border-[var(--hub-border)] hub-surface p-5">
-                    <div className="text-xs text-[var(--hub-text-muted)]">{L("Active / Archived", "النشطة / المؤرشفة", lang)}</div>
-                    <div className="mt-2 text-2xl font-bold font-mono tabular-nums">
+                  <div className="rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] bg-[var(--hub-surface-elevated)] p-5">
+                    <div className="text-xs font-mono uppercase tracking-wider text-[var(--hub-text-muted)]">{L("Active / Archived", "النشطة / المؤرشفة", lang)}</div>
+                    <div className="mt-2 text-2xl font-bold font-mono tabular-nums text-[var(--hub-text)]">
                       {valOrNA(gh.statistics.activeRepositoryCount)} / {valOrNA(gh.statistics.archivedRepositoryCount)}
                     </div>
                   </div>
@@ -288,11 +372,11 @@ export const HomePage: React.FC<{
               <section className="grid grid-cols-1 lg:grid-cols-12 gap-8">
                 <div
                   data-testid="home-recent-github-card"
-                  className="lg:col-span-7 min-w-0 overflow-hidden rounded-2xl border border-[var(--hub-border)] hub-surface p-5 sm:p-6 space-y-4"
+                  className="lg:col-span-7 min-w-0 overflow-hidden rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] bg-[var(--hub-surface-elevated)] p-5 sm:p-6 space-y-4"
                 >
-                  <div className="flex items-baseline justify-between gap-4">
-                    <h2 className="font-display text-xl font-semibold min-w-0">{t("home.recentGithub", lang)}</h2>
-                    <a href={buildSectionRouteHref("github")} className="text-sm font-medium text-[var(--hub-secondary)] hover:underline shrink-0">
+                  <div className="flex items-baseline justify-between gap-4 border-b border-[var(--hub-border)] pb-3">
+                    <h2 className="font-display text-xl font-bold min-w-0">{t("home.recentGithub", lang)}</h2>
+                    <a href={buildSectionRouteHref("github")} className="text-xs font-mono uppercase tracking-wider font-semibold text-[var(--hub-secondary)] hover:underline shrink-0">
                       {t("common.viewAll", lang)}
                     </a>
                   </div>
@@ -310,7 +394,7 @@ export const HomePage: React.FC<{
                                   href={url}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="text-sm font-medium hover:underline flex w-full max-w-full min-w-0 items-start justify-between gap-2"
+                                  className="text-sm font-medium hover:text-[var(--hub-secondary)] transition-colors flex w-full max-w-full min-w-0 items-start justify-between gap-2"
                                 >
                                   <span className="min-w-0 flex-1 break-words [overflow-wrap:anywhere]">
                                     {ev.summary}
@@ -322,7 +406,7 @@ export const HomePage: React.FC<{
                                   {ev.summary}
                                 </span>
                               )}
-                              <div className="text-xs text-[var(--hub-text-muted)] mt-0.5 break-words">
+                              <div className="text-xs font-mono text-[var(--hub-text-muted)] mt-0.5 break-words">
                                 {ev.type} · {formatDate(ev.createdAt, lang)}
                               </div>
                             </div>
@@ -334,10 +418,10 @@ export const HomePage: React.FC<{
                 </div>
 
                 {homeSettings.showBioCard !== false && (
-                  <div className="lg:col-span-5 min-w-0 overflow-hidden rounded-2xl border border-[var(--hub-border)] hub-surface p-5 sm:p-6 space-y-5">
-                    <h2 className="font-display text-xl font-semibold">{t("home.interests", lang)}</h2>
+                  <div className="lg:col-span-5 min-w-0 overflow-hidden rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] bg-[var(--hub-surface-elevated)] p-5 sm:p-6 space-y-5">
+                    <h2 className="font-display text-xl font-bold border-b border-[var(--hub-border)] pb-3">{t("home.interests", lang)}</h2>
                     <div className="min-w-0">
-                      <h3 className="text-xs font-semibold text-[var(--hub-text-muted)] mb-2">
+                      <h3 className="text-xs font-mono uppercase tracking-wider text-[var(--hub-text-muted)] mb-2">
                         {L("Technical Focus", "الاهتمامات التقنية", lang)}
                       </h3>
                       <p className="text-sm text-[var(--hub-text)] leading-relaxed break-words">
@@ -345,7 +429,7 @@ export const HomePage: React.FC<{
                       </p>
                     </div>
                     <div className="pt-4 border-t border-[var(--hub-border)]">
-                      <h3 className="text-xs font-semibold text-[var(--hub-text-muted)] mb-2">
+                      <h3 className="text-xs font-mono uppercase tracking-wider text-[var(--hub-text-muted)] mb-2">
                         {L("Selected Achievements", "أبرز الإنجازات", lang)}
                       </h3>
                       {p.selectedAchievements.length > 0 ? (
@@ -379,49 +463,49 @@ export const HomePage: React.FC<{
         </div>
       )}
 
-      {/* Normal Visitor Insights Strip */}
+      {/* Visitor Insights Strip */}
       <section
         aria-labelledby="home-public-insights-heading"
         data-testid="home-public-visit-insights"
-        className="rounded-2xl border border-[var(--hub-border)] hub-surface p-5 sm:p-6 space-y-4"
+        className="rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] bg-[var(--hub-surface)] p-5 sm:p-6 space-y-4"
       >
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--hub-border)] pb-3">
           <h2
             id="home-public-insights-heading"
-            className="font-display text-lg font-semibold inline-flex items-center gap-2"
+            className="font-display text-lg font-bold inline-flex items-center gap-2"
           >
             <Eye className="w-4 h-4 text-[var(--hub-secondary)]" />
             <span>{L("Hub Visitor Insights", "إحصائيات الزوار العامة", lang)}</span>
           </h2>
-          <span className="text-xs text-[var(--hub-text-muted)]">
-            {L("Live reader overview", "ملخص تفاعل الزوار", lang)}
+          <span className="text-xs font-mono uppercase tracking-wider text-[var(--hub-text-muted)]">
+            {L("Reader overview", "ملخص تفاعل الزوار", lang)}
           </span>
         </div>
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-          <div className="rounded-xl border border-[var(--hub-border)] hub-subtle p-4">
-            <div className="text-xs text-[var(--hub-text-muted)]">{L("Total Hub Visits", "إجمالي الزيارات", lang)}</div>
-            <div className="mt-1 text-2xl font-bold font-mono tabular-nums">{publicInsights.totalVisits}</div>
+          <div className="rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] bg-[var(--hub-surface-elevated)] p-4">
+            <div className="text-xs font-mono uppercase tracking-wider text-[var(--hub-text-muted)]">{L("Total Hub Visits", "إجمالي الزيارات", lang)}</div>
+            <div className="mt-1.5 text-2xl font-bold font-mono tabular-nums">{publicInsights.totalVisits}</div>
           </div>
-          <div className="rounded-xl border border-[var(--hub-border)] hub-subtle p-4">
-            <div className="text-xs text-[var(--hub-text-muted)]">{L("Reader Sessions", "الجلسات النشطة", lang)}</div>
-            <div className="mt-1 text-2xl font-bold font-mono tabular-nums">{publicInsights.uniqueVisitors}</div>
+          <div className="rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] bg-[var(--hub-surface-elevated)] p-4">
+            <div className="text-xs font-mono uppercase tracking-wider text-[var(--hub-text-muted)]">{L("Reader Sessions", "الجلسات النشطة", lang)}</div>
+            <div className="mt-1.5 text-2xl font-bold font-mono tabular-nums">{publicInsights.uniqueVisitors}</div>
           </div>
-          <div className="rounded-xl border border-[var(--hub-border)] hub-subtle p-4">
-            <div className="text-xs text-[var(--hub-text-muted)]">{L("Today's Visits", "زيارات اليوم", lang)}</div>
-            <div className="mt-1 text-2xl font-bold font-mono tabular-nums">{publicInsights.todayVisits}</div>
+          <div className="rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] bg-[var(--hub-surface-elevated)] p-4">
+            <div className="text-xs font-mono uppercase tracking-wider text-[var(--hub-text-muted)]">{L("Today's Visits", "زيارات اليوم", lang)}</div>
+            <div className="mt-1.5 text-2xl font-bold font-mono tabular-nums">{publicInsights.todayVisits}</div>
           </div>
-          <div className="rounded-xl border border-[var(--hub-border)] hub-subtle p-4 min-w-0">
-            <div className="text-xs text-[var(--hub-text-muted)]">{L("Trending Read", "الأكثر قراءة", lang)}</div>
+          <div className="rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] bg-[var(--hub-surface-elevated)] p-4 min-w-0">
+            <div className="text-xs font-mono uppercase tracking-wider text-[var(--hub-text-muted)]">{L("Trending Read", "الأكثر قراءة", lang)}</div>
             {publicInsights.topArticle ? (
               <a
                 href={publicInsights.topArticle.href}
-                className="mt-1 block text-sm font-semibold text-[var(--hub-secondary)] hover:underline truncate"
+                className="mt-1.5 block text-sm font-semibold text-[var(--hub-secondary)] hover:underline truncate"
               >
                 {publicInsights.topArticle.title} ({publicInsights.topArticle.views})
               </a>
             ) : (
-              <div className="mt-1 text-sm font-semibold truncate">
+              <div className="mt-1.5 text-sm font-semibold truncate">
                 {publicInsights.topSection ? publicInsights.topSection.label : t("nav.home", lang)}
               </div>
             )}

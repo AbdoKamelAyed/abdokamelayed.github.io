@@ -144,7 +144,7 @@ export const KnowledgePage: React.FC<{ data: HubDatasets; lang: Lang }> = ({ dat
             type="button"
             data-testid="print-knowledge-archive-btn"
             onClick={handlePrintArchive}
-            className="print:hidden px-3.5 py-2 rounded-lg border border-[var(--hub-border)] text-xs font-semibold inline-flex items-center gap-1.5 hover:border-[var(--hub-secondary)] hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            className="print:hidden px-3.5 py-2 rounded-[var(--hub-control-radius)] border border-[var(--hub-border)] bg-[var(--hub-surface-elevated)] text-xs font-semibold inline-flex items-center gap-1.5 hover:border-[var(--hub-secondary)] transition-colors cursor-pointer"
           >
             <Printer className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{L("Print Archive", "طباعة الأرشيف", lang)}</span>

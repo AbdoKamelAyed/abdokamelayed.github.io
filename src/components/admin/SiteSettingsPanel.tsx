@@ -940,7 +940,7 @@ export const SiteSettingsPanel: React.FC<{
                 : autoSavePresentation.tone === "pending"
                 ? "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300"
                 : autoSavePresentation.tone === "saving"
-                ? "border-blue-500/40 bg-blue-500/10 text-blue-700 dark:text-blue-300"
+                ? "border-[var(--hub-secondary)]/45 bg-[var(--hub-secondary)]/10 text-[var(--hub-secondary)]"
                 : autoSavePresentation.tone === "error"
                 ? "border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300"
                 : "border-[var(--hub-border)] bg-[var(--hub-bg)] text-[var(--hub-text-muted)]"
@@ -984,7 +984,7 @@ export const SiteSettingsPanel: React.FC<{
           <div className="space-y-6">
             <section
               data-testid="admin-design-directions"
-              className="rounded-2xl border border-[var(--hub-border)] hub-surface p-6 space-y-4"
+              className="rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-6 space-y-4"
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="space-y-1">
@@ -1082,7 +1082,7 @@ export const SiteSettingsPanel: React.FC<{
             {/* Admin-Only Background Pattern Settings */}
             <section
               data-testid="admin-background-settings"
-              className="rounded-2xl border border-[var(--hub-border)] hub-surface p-6 space-y-4"
+              className="rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-6 space-y-4"
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="space-y-1">
@@ -1098,7 +1098,7 @@ export const SiteSettingsPanel: React.FC<{
                     )}
                   </p>
                 </div>
-                <span className="text-xs font-mono px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-[var(--hub-secondary)] border border-[var(--hub-border)]">
+                <span className="text-xs font-mono px-2.5 py-1 rounded-[var(--hub-control-radius)] hub-subtle text-[var(--hub-secondary)] border border-[var(--hub-border)]">
                   {canvasPattern}
                 </span>
               </div>
@@ -1116,9 +1116,9 @@ export const SiteSettingsPanel: React.FC<{
                       data-testid={`admin-bg-pattern-btn-${opt.id}`}
                       aria-pressed={isSelected}
                       onClick={() => handleSelectCanvasPattern(opt.id)}
-                      className={`px-3 py-2.5 rounded-xl text-xs font-medium border text-center transition-all cursor-pointer flex flex-col items-center justify-center gap-1 ${
+                      className={`px-3 py-2.5 rounded-xl text-xs font-medium border text-center transition-colors cursor-pointer flex flex-col items-center justify-center gap-1 ${
                         isSelected
-                          ? "border-[var(--hub-secondary)] bg-[var(--hub-secondary)]/15 text-[var(--hub-secondary)] ring-2 ring-[var(--hub-secondary)] font-semibold shadow-sm"
+                          ? "border-[var(--hub-secondary)] bg-[var(--hub-secondary)]/15 text-[var(--hub-secondary)] ring-2 ring-[var(--hub-secondary)] font-semibold"
                           : "border-[var(--hub-border)] bg-[var(--hub-bg)] hover:border-[var(--hub-secondary)] text-[var(--hub-text-muted)] hover:text-[var(--hub-text)]"
                       }`}
                     >
@@ -1131,9 +1131,9 @@ export const SiteSettingsPanel: React.FC<{
             </section>
 
             {/* Site Identity & Color Accents */}
-            <section className="rounded-2xl border border-[var(--hub-border)] hub-surface p-6 space-y-4">
+            <section className="rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-6 space-y-4">
               <h2 className="font-display text-lg font-semibold inline-flex items-center gap-2">
-                <Palette className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                <Palette className="w-4 h-4 text-[var(--hub-secondary)]" />
                 <span>{L("Site Identity & Accent Overrides", "هوية الموقع والألوان المخصصة", lang)}</span>
               </h2>
 
@@ -1280,7 +1280,7 @@ export const SiteSettingsPanel: React.FC<{
             {/* Site Favicon & Browser Tab Icon Manager */}
             <section
               data-testid="favicon-manager-section"
-              className="rounded-2xl border border-[var(--hub-border)] hub-surface p-6 space-y-5"
+              className="rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-6 space-y-5"
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="space-y-1">
@@ -1455,7 +1455,7 @@ export const SiteSettingsPanel: React.FC<{
         {settingsSubTab === "controls" && (
           <section
             data-testid="specific-site-controls"
-            className="rounded-2xl border border-[var(--hub-border)] hub-surface p-6 space-y-6"
+            className="rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-6 space-y-6"
           >
             <div className="space-y-1">
               <h2 className="font-display text-lg font-semibold inline-flex items-center gap-2">
@@ -1568,9 +1568,9 @@ export const SiteSettingsPanel: React.FC<{
           <div className="space-y-6">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* Author Portrait & Identity */}
-              <section className="rounded-2xl border border-[var(--hub-border)] hub-surface p-6 space-y-4">
+              <section className="rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-6 space-y-4">
                 <h2 className="font-display text-lg font-semibold inline-flex items-center gap-2">
-                  <User className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                  <User className="w-4 h-4 text-[var(--hub-secondary)]" />
                   <span>{L("Author Portrait & Public Profile", "صورة الكاتب والملف التعريفي", lang)}</span>
                 </h2>
 
@@ -1600,7 +1600,7 @@ export const SiteSettingsPanel: React.FC<{
                   <button
                     type="button"
                     onClick={() => avatarFileInputRef.current?.click()}
-                    className="px-2.5 py-1 rounded border border-[var(--hub-border)] text-[11px] font-semibold inline-flex items-center gap-1 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                    className="px-2.5 py-1 rounded border border-[var(--hub-border)] text-[11px] font-semibold inline-flex items-center gap-1 hover:bg-[var(--hub-subtle)] cursor-pointer"
                   >
                     <Upload className="w-3 h-3" />
                     <span>{L("Upload Portrait", "رفع صورة", lang)}</span>
@@ -1608,7 +1608,7 @@ export const SiteSettingsPanel: React.FC<{
                   <button
                     type="button"
                     onClick={() => setAvatarUrl(DEFAULT_AUTHOR_AVATAR)}
-                    className="px-2.5 py-1 rounded border border-[var(--hub-border)] text-[11px] hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                    className="px-2.5 py-1 rounded border border-[var(--hub-border)] text-[11px] hover:bg-[var(--hub-subtle)] cursor-pointer"
                   >
                     {L("Studio Portrait", "الصورة الافتراضية", lang)}
                   </button>
@@ -1778,9 +1778,9 @@ export const SiteSettingsPanel: React.FC<{
           </section>
 
           {/* Contact & Channels */}
-          <section className="rounded-2xl border border-[var(--hub-border)] hub-surface p-6 space-y-4">
+          <section className="rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-6 space-y-4">
             <h2 className="font-display text-lg font-semibold inline-flex items-center gap-2">
-              <Globe className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+              <Globe className="w-4 h-4 text-[var(--hub-secondary)]" />
               <span>{L("Contact & Social Channels", "قنوات التواصل والروابط", lang)}</span>
             </h2>
 
@@ -1891,11 +1891,11 @@ export const SiteSettingsPanel: React.FC<{
         {settingsSubTab === "seo" && (
           <section
             data-testid="seo-engine-panel"
-            className="rounded-2xl border border-[var(--hub-border)] hub-surface p-6 space-y-6"
+            className="rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-6 space-y-6"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-display text-lg font-semibold inline-flex items-center gap-2">
-                <SearchCheck className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                <SearchCheck className="w-4 h-4 text-[var(--hub-secondary)]" />
                 <span>{L("Intelligent SEO & Agentic AI Studio", "محرك SEO الذكي وفهرسة وكلاء الذكاء الاصطناعي", lang)}</span>
               </h2>
               <div className="flex items-center gap-3 text-xs font-mono tabular-nums text-[var(--hub-text-muted)]">
@@ -2243,7 +2243,7 @@ export const SiteSettingsPanel: React.FC<{
                       {domain}
                     </span>
                   </div>
-                  <div className="text-base font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer truncate">
+                  <div className="text-base font-semibold text-[var(--hub-secondary)] hover:underline cursor-pointer truncate">
                     {siteName}
                   </div>
                   <p className="text-xs text-[var(--hub-text-muted)] line-clamp-2 leading-relaxed">{seoEn}</p>
@@ -2641,7 +2641,7 @@ export const SiteSettingsPanel: React.FC<{
                   onAudit("Generated sitemap.xml", domain);
                   onNotify(L("Downloaded dynamic sitemap.xml covering all pages, portals & surveys.", "تم تنزيل sitemap.xml الشامل لجميع الصفحات.", lang));
                 }}
-                className="px-3 py-1.5 rounded-lg border border-[var(--hub-border)] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                className="px-3 py-1.5 rounded-lg border border-[var(--hub-border)] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[var(--hub-subtle)] cursor-pointer"
               >
                 <FileCode2 className="w-3.5 h-3.5" />
                 <span>{L("Download sitemap.xml", "تصدير sitemap.xml", lang)}</span>
@@ -2652,7 +2652,7 @@ export const SiteSettingsPanel: React.FC<{
                   downloadTextFile("robots.txt", generateRobotsTxt(domain), "text/plain");
                   onNotify(L("Downloaded AI-ready robots.txt.", "تم تنزيل robots.txt.", lang));
                 }}
-                className="px-3 py-1.5 rounded-lg border border-[var(--hub-border)] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                className="px-3 py-1.5 rounded-lg border border-[var(--hub-border)] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[var(--hub-subtle)] cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>{L("Download robots.txt", "تصدير robots.txt", lang)}</span>
@@ -2663,7 +2663,7 @@ export const SiteSettingsPanel: React.FC<{
                   downloadTextFile("llms.txt", generateLlmsTxt(liveSeoData, lang), "text/plain");
                   onNotify(L("Downloaded llms.txt index.", "تم تنزيل llms.txt.", lang));
                 }}
-                className="px-3 py-1.5 rounded-lg border border-[var(--hub-border)] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                className="px-3 py-1.5 rounded-lg border border-[var(--hub-border)] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[var(--hub-subtle)] cursor-pointer"
               >
                 <Bot className="w-3.5 h-3.5" />
                 <span>{L("Download llms.txt", "تصدير llms.txt", lang)}</span>
@@ -2674,7 +2674,7 @@ export const SiteSettingsPanel: React.FC<{
                   downloadTextFile("llms-full.txt", generateLlmsFullTxt(liveSeoData, lang), "text/plain");
                   onNotify(L("Downloaded llms-full.txt archive.", "تم تنزيل llms-full.txt.", lang));
                 }}
-                className="px-3 py-1.5 rounded-lg border border-[var(--hub-border)] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                className="px-3 py-1.5 rounded-lg border border-[var(--hub-border)] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[var(--hub-subtle)] cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>{L("Download llms-full.txt", "تصدير llms-full.txt", lang)}</span>
@@ -2722,7 +2722,7 @@ export const SiteSettingsPanel: React.FC<{
               <button
                 type="button"
                 onClick={() => onDownloadJson("website.json", data.website)}
-                className="px-4 py-2.5 rounded-lg border border-[var(--hub-border)] text-sm inline-flex items-center gap-1.5 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="px-4 py-2.5 rounded-lg border border-[var(--hub-border)] text-sm inline-flex items-center gap-1.5 cursor-pointer hover:bg-[var(--hub-subtle)]"
               >
                 <Download className="w-4 h-4" />
                 <span>{L("Export website.json", "تصدير website.json", lang)}</span>
@@ -2730,7 +2730,7 @@ export const SiteSettingsPanel: React.FC<{
               <button
                 type="button"
                 onClick={() => onDownloadJson("profile.json", data.profileSettings)}
-                className="px-4 py-2.5 rounded-lg border border-[var(--hub-border)] text-sm inline-flex items-center gap-1.5 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="px-4 py-2.5 rounded-lg border border-[var(--hub-border)] text-sm inline-flex items-center gap-1.5 cursor-pointer hover:bg-[var(--hub-subtle)]"
               >
                 <Download className="w-4 h-4" />
                 <span>{L("Export profile.json", "تصدير profile.json", lang)}</span>
@@ -2815,10 +2815,10 @@ export const SiteSettingsPanel: React.FC<{
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <form
           onSubmit={handleUpdatePassphrase}
-          className="rounded-2xl border border-[var(--hub-border)] hub-surface p-6 space-y-4"
+          className="rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-6 space-y-4"
         >
           <h2 className="font-display text-lg font-semibold inline-flex items-center gap-2">
-            <KeyRound className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+            <KeyRound className="w-4 h-4 text-[var(--hub-secondary)]" />
             <span>{L("Rotate Admin Passphrase (PBKDF2)", "تحديث كلمة مرور الإدارة (PBKDF2)", lang)}</span>
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -2854,7 +2854,7 @@ export const SiteSettingsPanel: React.FC<{
                 <span>{L("Strength:", "القوة:", lang)}</span>
                 <span className="font-mono font-semibold">{passStrength.label}</span>
               </div>
-              <div className="h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden grid grid-cols-4 gap-0.5">
+              <div className="h-1.5 rounded-full bg-[var(--hub-border)] overflow-hidden grid grid-cols-4 gap-0.5">
                 {[1, 2, 3, 4].map((lvl) => (
                   <span
                     key={lvl}
@@ -2870,19 +2870,19 @@ export const SiteSettingsPanel: React.FC<{
               </div>
             </div>
           )}
-          {vaultStatus && <p className="text-xs text-blue-600 dark:text-blue-400">{vaultStatus}</p>}
+          {vaultStatus && <p className="text-xs text-[var(--hub-secondary)]">{vaultStatus}</p>}
           <button
             type="submit"
-            className="px-4 py-2 rounded-lg border border-[var(--hub-border)] text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            className="px-4 py-2 rounded-lg border border-[var(--hub-border)] text-xs font-semibold hover:bg-[var(--hub-subtle)] cursor-pointer"
           >
             {L("Update PBKDF2 Credential", "تحديث بيانات الأمان", lang)}
           </button>
         </form>
 
-        <section className="rounded-2xl border border-[var(--hub-border)] hub-surface p-6 space-y-4">
+        <section className="rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-6 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-display text-lg font-semibold inline-flex items-center gap-2">
-              <Users className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+              <Users className="w-4 h-4 text-[var(--hub-secondary)]" />
               <span>{L("Registered Admin Operators", "حسابات الإدارة المسجلة", lang)} ({accounts.length})</span>
             </h2>
             <span className="text-[11px] font-mono text-[var(--hub-text-muted)]">PBKDF2-SHA-256</span>

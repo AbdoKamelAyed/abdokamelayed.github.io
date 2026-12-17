@@ -17,20 +17,20 @@ export const CodeRunConsole: React.FC<{
       data-testid="code-run-output"
       data-run-state={running ? "running" : result?.ok ? "ok" : "error"}
       dir="ltr"
-      className="border-t border-slate-800 bg-slate-900/95 text-slate-100 text-xs font-mono print:hidden"
+      className="border-t border-[#2C2C2A] bg-[#181817] text-[#F2EFE9] text-xs font-mono print:hidden"
     >
-      <div className="px-4 py-2 border-b border-slate-800/80 flex items-center justify-between gap-3">
+      <div className="px-4 py-2 border-b border-[#2C2C2A] flex items-center justify-between gap-3">
         <div className="inline-flex items-center gap-2 min-w-0">
-          <Terminal className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+          <Terminal className="w-3.5 h-3.5 text-[#A1A5A1] shrink-0" />
           {running ? (
-            <span className="text-blue-300 font-semibold">
+            <span className="text-[#C96853] font-semibold">
               {L("Executing in isolated sandbox...", "جارٍ التنفيذ في بيئة معزولة...", lang)}
             </span>
           ) : result?.ok ? (
             <span className="inline-flex items-center gap-1.5 text-emerald-400 font-semibold">
               <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
               <span>{L("Executed", "تم التنفيذ", lang)}</span>
-              <span className="text-slate-400 font-normal tabular-nums">
+              <span className="text-[#A1A5A1] font-normal tabular-nums">
                 · {result.durationMs}ms
               </span>
             </span>
@@ -39,7 +39,7 @@ export const CodeRunConsole: React.FC<{
               <AlertCircle className="w-3.5 h-3.5 shrink-0" />
               <span>{L("Execution Error", "خطأ أثناء التنفيذ", lang)}</span>
               {result && (
-                <span className="text-slate-400 font-normal tabular-nums">
+                <span className="text-[#A1A5A1] font-normal tabular-nums">
                   · {result.durationMs}ms
                 </span>
               )}

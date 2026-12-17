@@ -120,7 +120,7 @@ export const AdminVisitInsightsPanel: React.FC<AdminVisitInsightsPanelProps> = (
       </div>
 
       {/* Actions & 7-Day Trend Chart */}
-      <section className="rounded-2xl border border-[var(--hub-border)] hub-surface p-6 space-y-5">
+      <section className="rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-display text-lg font-semibold inline-flex items-center gap-2">
@@ -252,7 +252,7 @@ export const AdminVisitInsightsPanel: React.FC<AdminVisitInsightsPanelProps> = (
 
       {/* Top Routes, Top Articles, Top Projects */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <section className="rounded-2xl border border-[var(--hub-border)] hub-surface p-5 space-y-3 min-w-0">
+        <section className="rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-5 space-y-3 min-w-0">
           <h3 className="font-display text-base font-semibold">
             {L("Top Visited Routes", "أكثر المسارات زيارة", lang)}
           </h3>
@@ -268,7 +268,7 @@ export const AdminVisitInsightsPanel: React.FC<AdminVisitInsightsPanelProps> = (
                       {r.count} ({r.sharePercent}%)
                     </span>
                   </div>
-                  <div className="h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                  <div className="h-1.5 rounded-full bg-[var(--hub-border)] overflow-hidden">
                     <div className="h-full rounded-full bg-[var(--hub-secondary)]" style={{ width: `${r.sharePercent}%` }} />
                   </div>
                 </li>
@@ -277,7 +277,7 @@ export const AdminVisitInsightsPanel: React.FC<AdminVisitInsightsPanelProps> = (
           )}
         </section>
 
-        <section className="rounded-2xl border border-[var(--hub-border)] hub-surface p-5 space-y-3 min-w-0">
+        <section className="rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-5 space-y-3 min-w-0">
           <h3 className="font-display text-base font-semibold">
             {L("Most Read Articles", "المقالات الأكثر قراءة", lang)}
           </h3>
@@ -297,7 +297,7 @@ export const AdminVisitInsightsPanel: React.FC<AdminVisitInsightsPanelProps> = (
           )}
         </section>
 
-        <section className="rounded-2xl border border-[var(--hub-border)] hub-surface p-5 space-y-3 min-w-0">
+        <section className="rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-5 space-y-3 min-w-0">
           <h3 className="font-display text-base font-semibold">
             {L("Top Viewed Projects", "المشاريع الأكثر مشاهدة", lang)}
           </h3>
@@ -320,7 +320,7 @@ export const AdminVisitInsightsPanel: React.FC<AdminVisitInsightsPanelProps> = (
 
       {/* Devices, Browsers, Languages, Referrers */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <section className="rounded-2xl border border-[var(--hub-border)] hub-surface p-5 space-y-3">
+        <section className="rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-5 space-y-3">
           <h3 className="font-display text-sm font-semibold inline-flex items-center gap-1.5">
             <Laptop className="w-4 h-4 text-[var(--hub-secondary)]" />
             <span>{L("Device Breakdown", "توزيع الأجهزة", lang)}</span>
@@ -339,7 +339,7 @@ export const AdminVisitInsightsPanel: React.FC<AdminVisitInsightsPanelProps> = (
 
         <section
           data-testid="admin-visits-browser-breakdown"
-          className="rounded-2xl border border-[var(--hub-border)] hub-surface p-5 space-y-3"
+          className="rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-5 space-y-3"
         >
           <h3 className="font-display text-sm font-semibold inline-flex items-center gap-1.5">
             <Monitor className="w-4 h-4 text-[var(--hub-secondary)]" />
@@ -357,7 +357,7 @@ export const AdminVisitInsightsPanel: React.FC<AdminVisitInsightsPanelProps> = (
           </ul>
         </section>
 
-        <section className="rounded-2xl border border-[var(--hub-border)] hub-surface p-5 space-y-3">
+        <section className="rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-5 space-y-3">
           <h3 className="font-display text-sm font-semibold inline-flex items-center gap-1.5">
             <Globe className="w-4 h-4 text-[var(--hub-secondary)]" />
             <span>{L("Language Split", "توزيع اللغة", lang)}</span>
@@ -374,7 +374,7 @@ export const AdminVisitInsightsPanel: React.FC<AdminVisitInsightsPanelProps> = (
           </ul>
         </section>
 
-        <section className="rounded-2xl border border-[var(--hub-border)] hub-surface p-5 space-y-3">
+        <section className="rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-5 space-y-3">
           <h3 className="font-display text-sm font-semibold inline-flex items-center gap-1.5">
             <Users className="w-4 h-4 text-[var(--hub-secondary)]" />
             <span>{L("Referrer Sources", "مصادر الإحالة", lang)}</span>
@@ -397,7 +397,7 @@ export const AdminVisitInsightsPanel: React.FC<AdminVisitInsightsPanelProps> = (
       </div>
 
       {/* Recent Visit Stream */}
-      <section className="rounded-2xl border border-[var(--hub-border)] hub-surface p-5 space-y-3">
+      <section className="rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-5 space-y-3">
         <h3 className="font-display text-base font-semibold">
           {L("Recent Public Visit Events", "أحدث أحداث الزيارة العامة", lang)}
         </h3>

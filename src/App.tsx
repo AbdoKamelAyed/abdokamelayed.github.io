@@ -41,6 +41,9 @@ import { Layout } from "./components/Layout";
 import { InitialAppShellSkeleton, PageSkeleton } from "./components/PageSkeletons";
 
 const HomePage = lazy(() => import("./pages/HomePage").then((m) => ({ default: m.HomePage })));
+const CuratedSectionPage = lazy(() =>
+  import("./pages/CuratedSectionPage").then((m) => ({ default: m.CuratedSectionPage }))
+);
 const NowPage = lazy(() => import("./pages/NowPage").then((m) => ({ default: m.NowPage })));
 const ProjectsPage = lazy(() => import("./pages/ProjectsPage").then((m) => ({ default: m.ProjectsPage })));
 const ProjectDetailPage = lazy(() =>
@@ -408,6 +411,12 @@ function AppContent() {
                   lang={lang}
                   visitStore={visitStore}
                 />
+              )}
+              {(route.kind === "tek" ||
+                route.kind === "letra" ||
+                route.kind === "crea" ||
+                route.kind === "genr") && (
+                <CuratedSectionPage section={route.kind} data={data} lang={lang} />
               )}
               {route.kind === "now" && <NowPage data={data} lang={lang} />}
               {route.kind === "projects" && <ProjectsPage data={data} lang={lang} />}

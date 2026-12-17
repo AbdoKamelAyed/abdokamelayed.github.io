@@ -55,8 +55,10 @@ function sourceBadgeMeta(source: VersionTimelineSource, lang: Lang): {
     case "github_commit":
       return {
         label: L("GitHub Commit", "التزام GitHub", lang),
-        badgeClass: "border-blue-500/40 bg-blue-500/10 text-blue-700 dark:text-blue-300",
-        nodeClass: "border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300",
+        badgeClass:
+          "border-[var(--hub-secondary)]/45 bg-[var(--hub-secondary)]/10 text-[var(--hub-secondary)]",
+        nodeClass:
+          "border-[var(--hub-secondary)] bg-[var(--hub-surface-elevated)] text-[var(--hub-secondary)]",
       };
     case "release":
       return {
@@ -371,12 +373,12 @@ export const VersionsTimelinePanel: React.FC<{
       {/* Create New Version Checkpoint */}
       <form
         onSubmit={handleCreateCheckpoint}
-        className="rounded-2xl border border-[var(--hub-border)] hub-surface p-5 sm:p-6 space-y-4"
+        className="rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-5 sm:p-6 space-y-4"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-0.5">
             <h2 className="font-display text-base sm:text-lg font-semibold inline-flex items-center gap-2">
-              <History className="w-4 h-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+              <History className="w-4 h-4 text-[var(--hub-secondary)]" aria-hidden="true" />
               <span>{L("Create Version Checkpoint", "إنشاء نقطة حفظ للإصدار", lang)}</span>
             </h2>
             <p className="text-xs text-[var(--hub-text-muted)]">
@@ -464,7 +466,7 @@ export const VersionsTimelinePanel: React.FC<{
       </form>
 
       {/* Filter Toolbar & Timeline Feed */}
-      <section className="rounded-2xl border border-[var(--hub-border)] hub-surface p-5 sm:p-6 space-y-5">
+      <section className="rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-5 sm:p-6 space-y-5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label={L("Filter timeline by source", "تصفية الخط الزمني حسب المصدر", lang)}>
             {filterButtons.map((btn) => {
@@ -672,7 +674,7 @@ export const VersionsTimelinePanel: React.FC<{
                           href={entry.externalHref}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1"
+                          className="text-xs font-semibold text-[var(--hub-secondary)] hover:underline inline-flex items-center gap-1"
                         >
                           <span>{L("Open on GitHub", "عرض على GitHub", lang)}</span>
                           <ExternalLink className="w-3 h-3" aria-hidden="true" />
@@ -680,7 +682,7 @@ export const VersionsTimelinePanel: React.FC<{
                       ) : entry.href ? (
                         <a
                           href={entry.href}
-                          className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1"
+                          className="text-xs font-semibold text-[var(--hub-secondary)] hover:underline inline-flex items-center gap-1"
                         >
                           <span>{L("View Published Item", "عرض العنصر المنشور", lang)}</span>
                           <ExternalLink className="w-3 h-3" aria-hidden="true" />

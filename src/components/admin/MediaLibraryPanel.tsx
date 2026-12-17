@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
+  Camera,
   Check,
   Code2,
   Copy,
@@ -50,6 +51,7 @@ import { ActionButton } from "../ActionButton";
 import { CustomMediaViewer } from "../media/CustomMediaViewer";
 import { GoogleSignInButton } from "./GoogleSignInButton";
 import { MediaUploadStatusMonitor } from "./MediaUploadStatusMonitor";
+import { PhotographyUploaderStudio } from "./PhotographyUploaderStudio";
 
 export const MediaLibraryPanel: React.FC<{
   data: HubDatasets;
@@ -75,8 +77,8 @@ export const MediaLibraryPanel: React.FC<{
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
 
-  // Manual URL / Code / GitHub Repo / Google Drive asset creation
-  const [createMode, setCreateMode] = useState<"upload" | "github" | "drive" | "url" | "code">("upload");
+  // Manual URL / Code / GitHub Repo / Google Drive / Photo Studio creation
+  const [createMode, setCreateMode] = useState<"upload" | "photography" | "github" | "drive" | "url" | "code">("upload");
   const [titleEn, setTitleEn] = useState("");
   const [captionEn, setCaptionEn] = useState("");
   const [mediaType, setMediaType] = useState<MediaAssetType>("pdf");
@@ -582,43 +584,78 @@ export const MediaLibraryPanel: React.FC<{
       <MediaUploadStatusMonitor
         lang={lang}
         snapshot={uploadMonitorSnapshot}
-        activeUploadMode={createMode}
+        activeUploadMode={createMode === "photography" ? "upload" : createMode}
         onSelectServiceMode={(mode) => setCreateMode(mode)}
         onToggleAutoCheck={() => setUploadAutoCheck((prev) => !prev)}
         onCheckNow={checkMediaServicesNow}
       />
 
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface px-4 py-3">
+        <div className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--hub-text-muted)]">
+          <Camera className="w-4 h-4 text-[var(--hub-secondary)]" />
+          <span>{L("Studio Mode", "وضع المكتبة والاستوديو", lang)}</span>
+        </div>
+        <div className="inline-flex flex-wrap rounded-lg border border-[var(--hub-border)] p-0.5 text-xs">
+          {(
+            [
+              ["upload", L("Local Upload", "رفع محلي", lang)],
+              ["photography", L("Photo Studio (CREA)", "استوديو التصوير (CREA)", lang)],
+              ["github", L("GitHub Repo", "مستودع GitHub", lang)],
+              ["drive", L("Google Drive", "Google Drive", lang)],
+              ["url", L("Remote URL", "رابط", lang)],
+              ["code", L("Code Snippet", "كود", lang)],
+            ] as ["upload" | "photography" | "github" | "drive" | "url" | "code", string][]
+          ).map(([m, label]) => (
+            <button
+              key={m}
+              type="button"
+              data-testid={`media-mode-${m}`}
+              onClick={() => setCreateMode(m)}
+              className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer whitespace-nowrap ${
+                createMode === m ? "bg-[var(--hub-primary)] text-[var(--hub-bg)]" : "text-[var(--hub-text-muted)]"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {createMode === "photography" && (
+        <PhotographyUploaderStudio
+          lang={lang}
+          mediaAssets={data.mediaAssets}
+          onPersistAssets={persistAssets}
+          onSelectAsset={setSelectedId}
+          onNotify={onNotify}
+          onMonitorStart={(fName, totalCount) =>
+            startServiceJob("local", {
+              fileName: fName,
+              stage: L(`Uploading ${fName} to CREA...`, `جارٍ رفع ${fName} إلى CREA...`, lang),
+              totalCount,
+            })
+          }
+          onMonitorUpdate={(fName, completedCount, totalCount) =>
+            updateServiceJob("local", {
+              fileName: fName,
+              stage: L(`Processing ${fName}...`, `جارٍ معالجة ${fName}...`, lang),
+              completedCount,
+              totalCount,
+            })
+          }
+          onMonitorDone={(fName) => completeServiceJob("local", fName)}
+          onMonitorFail={(err) => failServiceJob("local", err)}
+        />
+      )}
+
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         {/* Left: Upload / Create + Library List */}
         <div className="xl:col-span-5 space-y-5">
-          <div className="rounded-2xl border border-[var(--hub-border)] hub-surface p-5 space-y-4">
+          <div className="rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-display text-lg font-semibold">
                 {L("Media Library Upload", "رفع وإدارة المكتبة", lang)}
               </h2>
-              <div className="inline-flex flex-wrap rounded-lg border border-[var(--hub-border)] p-0.5 text-xs">
-                {(
-                  [
-                    ["upload", L("Local Upload", "رفع محلي", lang)],
-                    ["github", L("GitHub Repo", "مستودع GitHub", lang)],
-                    ["drive", L("Google Drive", "Google Drive", lang)],
-                    ["url", L("Remote URL", "رابط", lang)],
-                    ["code", L("Code Snippet", "كود", lang)],
-                  ] as ["upload" | "github" | "drive" | "url" | "code", string][]
-                ).map(([m, label]) => (
-                  <button
-                    key={m}
-                    type="button"
-                    data-testid={`media-mode-${m}`}
-                    onClick={() => setCreateMode(m)}
-                    className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer whitespace-nowrap ${
-                      createMode === m ? "bg-[var(--hub-primary)] text-[var(--hub-bg)]" : "text-[var(--hub-text-muted)]"
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
             </div>
 
             {createMode === "drive" ? (
@@ -932,11 +969,11 @@ export const MediaLibraryPanel: React.FC<{
                   }}
                   className={`rounded-xl border-2 border-dashed p-6 text-center space-y-3 transition-colors ${
                     dragOver
-                      ? "border-blue-600 bg-blue-600/5"
+                      ? "border-[var(--hub-secondary)] bg-[var(--hub-secondary)]/8"
                       : "border-[var(--hub-border)] hub-subtle"
                   }`}
                 >
-                  <UploadCloud className="w-8 h-8 mx-auto text-blue-600 dark:text-blue-400" />
+                  <UploadCloud className="w-8 h-8 mx-auto text-[var(--hub-secondary)]" />
                   <div className="space-y-1">
                     <p className="text-sm font-medium">
                       {L("Drop PDFs, Images, Videos, Audio, or Code files here", "اسحب ملفات PDF أو صور أو فيديو أو صوت أو أكواد هنا", lang)}
@@ -1049,7 +1086,7 @@ export const MediaLibraryPanel: React.FC<{
           </div>
 
           {/* Library Catalog List */}
-          <div className="rounded-2xl border border-[var(--hub-border)] hub-surface p-5 space-y-4">
+          <div className="rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="font-display text-base font-semibold">
                 {L("Registered Assets", "الملفات المسجلة", lang)} ({visibleAssets.length})
@@ -1097,15 +1134,15 @@ export const MediaLibraryPanel: React.FC<{
                 return (
                   <li
                     key={asset.id}
-                    className={`py-3 space-y-2 ${selected ? "bg-blue-500/5 -mx-2 px-2 rounded-lg" : ""}`}
+                    className={`py-3 space-y-2 ${selected ? "bg-[var(--hub-secondary)]/8 -mx-2 px-2 rounded-lg" : ""}`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <button
                         type="button"
                         onClick={() => setSelectedId(asset.id)}
-                        className="text-start flex items-start gap-2 min-w-0 cursor-pointer hover:text-blue-600 dark:hover:text-blue-400"
+                        className="text-start flex items-start gap-2 min-w-0 cursor-pointer hover:text-[var(--hub-secondary)]"
                       >
-                        <TypeIcon className="w-4 h-4 mt-0.5 shrink-0 text-blue-600 dark:text-blue-400" />
+                        <TypeIcon className="w-4 h-4 mt-0.5 shrink-0 text-[var(--hub-secondary)]" />
                         <div className="min-w-0">
                           <div className="text-sm font-semibold truncate">{loc(asset.title, lang)}</div>
                           <div className="text-[11px] font-mono text-[var(--hub-text-muted)] truncate">
@@ -1152,7 +1189,7 @@ export const MediaLibraryPanel: React.FC<{
         </div>
 
         {/* Right: Custom Interactive Viewer Preview */}
-        <div className="xl:col-span-7 rounded-2xl border border-[var(--hub-border)] hub-surface p-6 space-y-4">
+        <div className="xl:col-span-7 rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hub-border)] pb-3">
             <div>
               <h2 className="font-display text-lg font-semibold">

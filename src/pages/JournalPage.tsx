@@ -211,9 +211,9 @@ export const JournalPage: React.FC<{
                 <article
                   key={issue.id}
                   data-testid={`issue-card-${issue.slug}`}
-                  className="rounded-2xl border border-[var(--hub-border)] hub-surface overflow-hidden flex flex-col justify-between transition-transform duration-200 hover:-translate-y-0.5"
+                  className="rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hover:border-[var(--hub-text-muted)] bg-[var(--hub-surface-elevated)] overflow-hidden flex flex-col justify-between transition-colors duration-150"
                 >
-                  <div className="aspect-[4/3] w-full overflow-hidden bg-slate-100 dark:bg-slate-900 border-b border-[var(--hub-border)]">
+                  <div className="aspect-[4/3] w-full overflow-hidden bg-[var(--hub-surface)] border-b border-[var(--hub-border)]">
                     <img
                       src={cover}
                       alt={loc(issue.title, lang)}
@@ -233,8 +233,8 @@ export const JournalPage: React.FC<{
                         <span>{issue.periodKey}</span>
                       </div>
 
-                      <h2 className="font-display text-lg font-semibold leading-snug">
-                        <a href={href} className="hover:underline">
+                      <h2 className="font-display text-lg font-bold leading-snug">
+                        <a href={href} className="hover:text-[var(--hub-secondary)] transition-colors">
                           {loc(issue.title, lang)}
                         </a>
                       </h2>
@@ -262,10 +262,10 @@ export const JournalPage: React.FC<{
                       <div className="flex items-center justify-between gap-2">
                         <a
                           href={href}
-                          className="inline-flex items-center gap-1 text-sm font-semibold text-[var(--hub-secondary)] hover:underline"
+                          className="inline-flex items-center gap-1 text-xs font-mono uppercase tracking-wider font-semibold text-[var(--hub-secondary)] hover:underline"
                         >
                           <span>{L("Read Issue", "تصفح العدد", lang)}</span>
-                          <ArrowUpRight className="w-4 h-4" />
+                          <ArrowUpRight className="w-3.5 h-3.5" />
                         </a>
                         <button
                           type="button"
@@ -278,7 +278,7 @@ export const JournalPage: React.FC<{
                             );
                             triggerPdfDownload(`${issue.slug}.pdf`, generatePdfBytes(input));
                           }}
-                          className="px-2.5 py-1.5 rounded-lg border border-[var(--hub-border)] text-xs font-semibold inline-flex items-center gap-1 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                          className="px-2.5 py-1.5 rounded-[var(--hub-control-radius)] border border-[var(--hub-border)] text-xs font-semibold inline-flex items-center gap-1 hover:border-[var(--hub-secondary)] cursor-pointer transition-colors"
                         >
                           <FileDown className="w-3.5 h-3.5" />
                           <span>PDF</span>

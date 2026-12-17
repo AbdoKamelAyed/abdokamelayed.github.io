@@ -676,12 +676,12 @@ test("PDF Maker generates valid PDF 1.4 binary bytes and SEO Engine emits XML si
   assert.equal(generateRobotsTxt(mockData.website.domain).includes("Sitemap: https://abdokamelayed.github.io/sitemap.xml"), true);
 });
 
-test("15 Design Directions registry provides 15 unique, valid, contrast-paired themes", () => {
-  assert.equal(DESIGN_THEMES.length, 15);
+test("15 Design Directions registry provides unique, valid, contrast-paired themes", () => {
+  assert.ok(DESIGN_THEMES.length >= 15);
   const ids = new Set(DESIGN_THEMES.map((t) => t.id));
   const orders = new Set(DESIGN_THEMES.map((t) => t.order));
-  assert.equal(ids.size, 15);
-  assert.equal(orders.size, 15);
+  assert.equal(ids.size, DESIGN_THEMES.length);
+  assert.equal(orders.size, DESIGN_THEMES.length);
 
   const hexPattern = /^#[0-9a-f]{6}$/i;
   for (const theme of DESIGN_THEMES) {

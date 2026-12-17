@@ -2,115 +2,11 @@
   "id": "journal-articles-collection",
   "items": [
     {
-      "id": "art-test-4-test-1796421677114",
-      "slug": "test-4-test",
-      "type": "articles",
-      "title": {
-        "en": "test 4 test",
-        "ar": "test 4 test"
-      },
-      "subtitle": {
-        "en": "tested",
-        "ar": "tested"
-      },
-      "content": {
-        "en": "## Test\n[my sit ](https://abdokamelayed.github.io)   hello",
-        "ar": "## Test\n[my sit ](https://abdokamelayed.github.io)   hello"
-      },
-      "coverImage": "/src/assets/images/journal_editorial_cover_1795599465037.jpg",
-      "author": "Abdo Kamel",
-      "authorHandle": "@AbdoKamelAyed",
-      "authorAvatar": "/src/assets/images/author_abdo_portrait_1795606693025.jpg",
-      "authorBio": {
-        "en": "Founder of Suefco, based in Egypt. Building modular web applications, automation workflows, industrial tools, and structured technical documentation.",
-        "ar": "Founder of Suefco, based in Egypt. Building modular web applications, automation workflows, industrial tools, and structured technical documentation."
-      },
-      "publishedAt": "2026-12-04T21:58:00.000Z",
-      "categories": [
-        "articles"
-      ],
-      "tags": [],
-      "readingTimeMinutes": 1,
-      "featured": false,
-      "createdAt": "2026-12-04T22:01:17.114Z",
-      "updatedAt": "2026-12-04T22:01:17.114Z",
-      "status": "published",
-      "source": "manual-editorial"
-    },
-    {
-      "id": "art-test-1796258285775",
-      "slug": "test",
-      "type": "articles",
-      "title": {
-        "en": "test",
-        "ar": "test"
-      },
-      "subtitle": {
-        "en": "",
-        "ar": ""
-      },
-      "content": {
-        "en": "[[[Link label](https://abdokamelayed.github.io)](https://abdokamelayed.github.io)](https://abdokamelayed.github.io)\n\n#منمنت",
-        "ar": "[[[Link label](https://abdokamelayed.github.io)](https://abdokamelayed.github.io)](https://abdokamelayed.github.io)\n\n#منمنت"
-      },
-      "coverImage": "/src/assets/images/journal_editorial_cover_1795599465037.jpg",
-      "author": "Abdo Kamel",
-      "authorHandle": "@AbdoKamelAyed",
-      "authorAvatar": "/src/assets/images/author_abdo_portrait_1795606693025.jpg",
-      "authorBio": {
-        "en": "Founder of Suefco, based in Egypt. Building modular web applications, automation workflows, industrial tools, and structured technical documentation.",
-        "ar": "Founder of Suefco, based in Egypt. Building modular web applications, automation workflows, industrial tools, and structured technical documentation."
-      },
-      "publishedAt": "2026-12-03T00:36:00.000Z",
-      "categories": [
-        "articles"
-      ],
-      "tags": [],
-      "readingTimeMinutes": 1,
-      "featured": false,
-      "createdAt": "2026-12-03T00:38:05.774Z",
-      "updatedAt": "2026-12-03T00:38:20.010Z",
-      "status": "published",
-      "source": "manual-editorial"
-    },
-    {
-      "id": "art-test-zero-1796135997288",
-      "slug": "test-zero",
-      "type": "articles",
-      "title": {
-        "en": "Test zero",
-        "ar": "Test zero"
-      },
-      "subtitle": {
-        "en": "",
-        "ar": ""
-      },
-      "content": {
-        "en": "Test zero",
-        "ar": "Test zero"
-      },
-      "coverImage": "/src/assets/images/journal_editorial_cover_1795599465037.jpg",
-      "author": "Abdo Kamel",
-      "authorHandle": "@AbdoKamelAyed",
-      "authorAvatar": "/src/assets/images/author_abdo_portrait_1795606693025.jpg",
-      "authorBio": {
-        "en": "Founder of Suefco, based in Egypt. Building modular web applications, automation workflows, industrial tools, and structured technical documentation.",
-        "ar": "Founder of Suefco, based in Egypt. Building modular web applications, automation workflows, industrial tools, and structured technical documentation."
-      },
-      "publishedAt": "2026-12-01T14:38:00.000Z",
-      "categories": [
-        "articles"
-      ],
-      "tags": [],
-      "readingTimeMinutes": 1,
-      "featured": false,
-      "createdAt": "2026-12-01T14:39:57.287Z",
-      "updatedAt": "2026-12-01T14:40:22.117Z",
-      "status": "published",
-      "source": "manual-editorial"
-    },
-    {
       "id": "art-test-1795701582007",
+      "shortId": "17901",
+      "publicationId": "PUB-GENR-2026-17901",
+      "hubSection": "genr",
+      "subGenre": "general",
       "slug": "test",
       "type": "articles",
       "title": {
@@ -147,6 +43,10 @@
     },
     {
       "id": "art-architecture-digital-hub",
+      "shortId": "17899",
+      "publicationId": "PUB-TEK-2026-17899",
+      "hubSection": "tek",
+      "subGenre": "tech",
       "slug": "designing-a-zero-backend-github-intelligence-hub",
       "type": "development-logs",
       "title": {
@@ -194,6 +94,10 @@
     },
     {
       "id": "art-github-actions-telemetry-pipeline",
+      "shortId": "17902",
+      "publicationId": "PUB-TEK-2026-17902",
+      "hubSection": "tek",
+      "subGenre": "github",
       "slug": "normalizing-github-rest-and-graphql-telemetry-in-ci",
       "type": "technical-notes",
       "title": {
@@ -233,7 +137,272 @@
       "source": "manual-editorial"
     },
     {
+      "id": "art-tek-physics-noether-lagrangian",
+      "shortId": "17905",
+      "publicationId": "PUB-TEK-2026-17905",
+      "hubSection": "tek",
+      "subGenre": "physics",
+      "slug": "lagrangian-symmetry-and-conservation-laws",
+      "type": "technical-notes",
+      "title": {
+        "en": "Lagrangian Mechanics & Noether's Symmetry Theorem in Classical Fields",
+        "ar": "ميكانيكا لاغرانج ومبرهنة نويثر للتماثل وقوانين الحفظ"
+      },
+      "subtitle": {
+        "en": "How continuous spatial, rotational, and temporal invariances generate conservation laws.",
+        "ar": "كيف تولّد التناظرات المستمرة في المكان والزمان قوانين حفظ الطاقة والزخم."
+      },
+      "content": {
+        "en": "## Action Principle\n\nEvery smooth trajectory in configuration space seeks a stationary point of the action functional $S = \\int_{t_1}^{t_2} L(q, \\dot{q}, t)\\,dt$, where $L = T - V$ balances kinetic and potential energy.\n\n$$\\frac{d}{dt}\\left(\\frac{\\partial L}{\\partial \\dot{q}_i}\\right) - \\frac{\\partial L}{\\partial q_i} = 0$$\n\n## Symmetry Implies Conservation\n\n- Time translation invariance yields conservation of total mechanical energy $E$.\n- Spatial translation invariance yields conservation of linear momentum $\\mathbf{p}$.\n- Rotational isotropy yields conservation of angular momentum $\\mathbf{L}$.\n\n> Nature hides conservation laws inside the symmetries of its equations before experiments measure them.",
+        "ar": "## مبدأ الفعل الأقل\n\nيسلك أي نظام فيزيائي مساراً يجعل تكامل لاغرانج مستقراً عبر الزمن $S = \\int L(q, \\dot{q}, t)\\,dt$، حيث يعبر $L = T - V$ عن الفرق بين طاقة الحركة وطاقة الوضع.\n\n$$\\frac{d}{dt}\\left(\\frac{\\partial L}{\\partial \\dot{q}_i}\\right) - \\frac{\\partial L}{\\partial q_i} = 0$$\n\n## التناظر يولّد الحفظ\n\n- عدم تغير القوانين مع الزمن ينتج حفظ الطاقة $E$.\n- التماثل المكاني ينتج حفظ الزخم الخطي $\\mathbf{p}$.\n- التناظر الدوراني ينتج حفظ الزخم الزاوي $\\mathbf{L}$."
+      },
+      "coverImage": "/src/assets/images/project_systems_architecture_1795599465444.jpg",
+      "author": "Abdo Kamel",
+      "authorHandle": "@AbdoKamelAyed",
+      "authorAvatar": "/src/assets/images/author_abdo_portrait_1795606693025.jpg",
+      "publishedAt": "2026-11-28",
+      "categories": [
+        "technical-notes"
+      ],
+      "tags": [
+        "physics",
+        "mechanics",
+        "symmetry"
+      ],
+      "readingTimeMinutes": 3,
+      "featured": false,
+      "seo": {
+        "description": "Concise physics notes connecting Lagrangian functionals to Noether conservation theorems."
+      },
+      "createdAt": "2026-11-28T09:00:00Z",
+      "updatedAt": "2026-11-28T09:00:00Z",
+      "status": "published",
+      "source": "manual-editorial"
+    },
+    {
+      "id": "art-tek-math-eigen-decomposition",
+      "shortId": "17906",
+      "publicationId": "PUB-TEK-2026-17906",
+      "hubSection": "tek",
+      "subGenre": "math",
+      "slug": "eigen-decomposition-linear-systems-and-signal-geometry",
+      "type": "technical-notes",
+      "title": {
+        "en": "Eigen-Decomposition, Spectral Geometry & Signal Stability",
+        "ar": "التحليل الذاتي للمصفوفات والهندسة الطيفية واستقرار الإشارات"
+      },
+      "subtitle": {
+        "en": "Visualizing invariant directions in linear transformations and dynamical systems.",
+        "ar": "فهم الاتجاهات الثابتة في التحويلات الخطية وتطبيقاتها في استقرار الأنظمة."
+      },
+      "content": {
+        "en": "## Invariant Axes of a Transformation\n\nWhen a linear operator $A$ acts on an eigenvector $\\mathbf{v}$, only its magnitude scales by eigenvalue $\\lambda$: $A\\mathbf{v} = \\lambda\\mathbf{v}$.\n\n$$A = Q \\Lambda Q^{-1}, \\qquad \\frac{d\\mathbf{x}}{dt} = A\\mathbf{x}$$\n\n### Practical Consequences\n\nIn coupled differential equations $\\dot{\\mathbf{x}} = A\\mathbf{x}$, eigenvalues with $\\operatorname{Re}(\\lambda_k) < 0$ guarantee exponential damping and equilibrium stability, while complex conjugate pairs drive harmonic oscillation.",
+        "ar": "## المحاور الثابتة للتحويل الخطي\n\nعندما تؤثر المصفوفة $A$ على متجه ذاتي $\\mathbf{v}$ فإن اتجاهه لا يتغير بل يتمدد أو ينكمش بمقدار القيمة الذاتية $\\lambda$ وفق المعادلة $A\\mathbf{v} = \\lambda\\mathbf{v}$.\n\n$$A = Q \\Lambda Q^{-1}, \\qquad \\frac{d\\mathbf{x}}{dt} = A\\mathbf{x}$$\n\n### الأهمية التطبيقية\n\nفي الأنظمة الديناميكية تحدد إشارة الجزء الحقيقي للقيم الذاتية $\\operatorname{Re}(\\lambda_k)$ استقرار النظام أو تذبذبه بمرور الزمن."
+      },
+      "coverImage": "/src/assets/images/journal_issue_cover_1795606693391.jpg",
+      "author": "Abdo Kamel",
+      "authorHandle": "@AbdoKamelAyed",
+      "authorAvatar": "/src/assets/images/author_abdo_portrait_1795606693025.jpg",
+      "publishedAt": "2026-11-27",
+      "categories": [
+        "technical-notes"
+      ],
+      "tags": [
+        "mathematics",
+        "linear-algebra",
+        "eigenvalues"
+      ],
+      "readingTimeMinutes": 2,
+      "featured": false,
+      "seo": {
+        "description": "Mathematical notes on spectral decomposition, eigenvalues, and dynamical stability."
+      },
+      "createdAt": "2026-11-27T09:00:00Z",
+      "updatedAt": "2026-11-27T09:00:00Z",
+      "status": "published",
+      "source": "manual-editorial"
+    },
+    {
+      "id": "art-letra-poem-silent-light-ar",
+      "shortId": "17907",
+      "publicationId": "PUB-LETRA-2026-17907",
+      "hubSection": "letra",
+      "subGenre": "poem",
+      "literatureLang": "ar",
+      "slug": "qasidat-al-daw-al-samit",
+      "type": "articles",
+      "title": {
+        "en": "Ode to Silent Light (Arabic Verse)",
+        "ar": "قصيدة الضوء الصامت"
+      },
+      "subtitle": {
+        "en": "A modern Arabic poem exploring solitude, memory, and twilight architecture.",
+        "ar": "نص شعري عربي يتأمل السكون والذاكرة وبلاغة الظل عند الغسق."
+      },
+      "content": {
+        "en": "```poetry\nOn the edge of dusk where stone remembers rain,\nA quiet lantern reads the courtyard's unwritten lines.\n\nBetween two heartbeats of wind, a shadow turns to ink.\n```\n\n> What cannot survive the noise finds shelter in a brief stanza.",
+        "ar": "## مقاطع من القصيدة\n\n```poetry\nعلى حافة الغسق حيث يتذكر الحجرُ المطر،\nيقرأ مصباحٌ هادئٌ سطورَ الفناءِ غير المكتوبة.\n\nبين خفقتين من الريح، يستحيل الظلُّ حبراً،\nوتمشي المعاني حافيةً على رخام الانتظار.\n```\n\n> ما لا يُقال في الصخبِ يجدُ بيتهُ في قصيدةٍ قصيرة."
+      },
+      "coverImage": "/src/assets/images/journal_editorial_cover_1795599465037.jpg",
+      "author": "Abdo Kamel",
+      "authorHandle": "@AbdoKamelAyed",
+      "authorAvatar": "/src/assets/images/author_abdo_portrait_1795606693025.jpg",
+      "publishedAt": "2026-11-26",
+      "categories": [
+        "articles"
+      ],
+      "tags": [
+        "poetry",
+        "arabic-literature",
+        "letra"
+      ],
+      "readingTimeMinutes": 2,
+      "featured": false,
+      "seo": {
+        "description": "Arabic poem Ode to Silent Light featured in the LETRA literary archive."
+      },
+      "createdAt": "2026-11-26T12:00:00Z",
+      "updatedAt": "2026-11-26T12:00:00Z",
+      "status": "published",
+      "source": "manual-editorial"
+    },
+    {
+      "id": "art-letra-story-clockmaker-nile-en",
+      "shortId": "17908",
+      "publicationId": "PUB-LETRA-2026-17908",
+      "hubSection": "letra",
+      "subGenre": "story",
+      "literatureLang": "en",
+      "slug": "the-clockmaker-of-the-river-lane",
+      "type": "articles",
+      "title": {
+        "en": "The Clockmaker of the River Lane",
+        "ar": "صانع الساعات في زقاق النهر"
+      },
+      "subtitle": {
+        "en": "An English short story about precision brass gears, forgotten letters, and tide-marked mornings.",
+        "ar": "قصة قصيرة بالإنجليزية عن تروس النحاس والرسائل المنسية وصباحات الضفة."
+      },
+      "content": {
+        "en": "## Morning Over the Workbench\n\nEvery morning before the ferry bell rang across the water, Tariq oiled three pocket watches that nobody had returned to claim.\n\nEach timepiece kept a slightly different truth about yesterday. Inside the third brass casing, folded smaller than a stamp, waited an address written in faded cobalt ink.\n\n> Time never breaks inside a watch; only our patience for listening to its small wheels wears thin.",
+        "ar": "## صباح على طاولة العمل\n\nكل صباح قبل أن يرن جرس المعدية عبر النهر، كان طارق يضبط ثلاث ساعات جيب لم يعد أصحابها لاستلامها.\n\nكانت كل ساعة تحتفظ بحقيقة مختلفة عن الأمس، وداخل الغطاء النحاسي الثالث استقرت رسالة مطوية بعناية."
+      },
+      "coverImage": "/src/assets/images/abdo_editorial_workspace_1795599463678.jpg",
+      "author": "Abdo Kamel",
+      "authorHandle": "@AbdoKamelAyed",
+      "authorAvatar": "/src/assets/images/author_abdo_portrait_1795606693025.jpg",
+      "publishedAt": "2026-11-24",
+      "categories": [
+        "articles"
+      ],
+      "tags": [
+        "short-story",
+        "english-literature",
+        "fiction"
+      ],
+      "readingTimeMinutes": 3,
+      "featured": false,
+      "seo": {
+        "description": "English literary short story published in the LETRA archive."
+      },
+      "createdAt": "2026-11-24T12:00:00Z",
+      "updatedAt": "2026-11-24T12:00:00Z",
+      "status": "published",
+      "source": "manual-editorial"
+    },
+    {
+      "id": "art-letra-novel-glass-observatory",
+      "shortId": "17909",
+      "publicationId": "PUB-LETRA-2026-17909",
+      "hubSection": "letra",
+      "subGenre": "novel",
+      "literatureLang": "bilingual",
+      "slug": "chapter-one-the-glass-observatory",
+      "type": "articles",
+      "title": {
+        "en": "The Glass Observatory — Novel Chapter I",
+        "ar": "المرصد الزجاجي — الفصل الأول من الرواية"
+      },
+      "subtitle": {
+        "en": "Opening chapter of a bilingual serialized novel about cartographers charting vanished islands.",
+        "ar": "الفصل الافتتاحي من رواية متسلسلة ثنائية اللغة عن رسامي الخرائط والجزر المختفية."
+      },
+      "content": {
+        "en": "## Chapter I: Latitude of Salt and Paper\n\nOn the top floor of the harbour archive, sea charts smelled of cedar drawers and winter salt. Nadim unrolled the nineteenth folio and traced an island no modern ship had sighted in forty years.",
+        "ar": "## الفصل الأول: خطوط الملح والورق\n\nفي الطابق العلوي من أرشيف الميناء، كانت خرائط البحر تفوح برائحة خشب الأرز والملح الشتوي. فرد نديم المجلد التاسع عشر وتتبع جزيرة لم تلمحها السفن منذ أربعين عاماً."
+      },
+      "coverImage": "/src/assets/images/journal_issue_cover_1795606693391.jpg",
+      "author": "Abdo Kamel",
+      "authorHandle": "@AbdoKamelAyed",
+      "authorAvatar": "/src/assets/images/author_abdo_portrait_1795606693025.jpg",
+      "publishedAt": "2026-11-23",
+      "categories": [
+        "articles"
+      ],
+      "tags": [
+        "novel",
+        "bilingual",
+        "letra"
+      ],
+      "readingTimeMinutes": 3,
+      "featured": false,
+      "seo": {
+        "description": "Opening chapter of The Glass Observatory serialized novel in LETRA."
+      },
+      "createdAt": "2026-11-23T12:00:00Z",
+      "updatedAt": "2026-11-23T12:00:00Z",
+      "status": "published",
+      "source": "manual-editorial"
+    },
+    {
+      "id": "art-crea-monograph-editorial-light",
+      "shortId": "17910",
+      "publicationId": "PUB-CREA-2026-17910",
+      "hubSection": "crea",
+      "subGenre": "photography",
+      "slug": "architectural-still-life-and-desk-lighting-study",
+      "type": "articles",
+      "title": {
+        "en": "Editorial Light & Minimal Framing: Behind the Lens",
+        "ar": "إضاءة التكوين والتحرير البصري: دراسة فوتوغرافية"
+      },
+      "subtitle": {
+        "en": "Notes on natural window diffusion, warm paper textures, and structural composition.",
+        "ar": "ملاحظات حول توزيع الإضاءة الطبيعية وملمس الورق وبناء الكادر البصري."
+      },
+      "content": {
+        "en": "## Composition Study\n\n[[embed:asset-crea-studio-desk|Warm Studio Light Composition]]\n\nSoft side-lighting reveals surface grain without harsh reflections. Every frame in the CREA collection pairs exposure calibration notes with raw reference comparison.",
+        "ar": "## دراسة التكوين البصري\n\n[[embed:asset-crea-studio-desk|تكوين إضاءة المكتب الدافئة]]\n\nتُظهر الإضاءة الجانبية الناعمة تفاصيل الملمس دون انعكاسات قاسية."
+      },
+      "coverImage": "/src/assets/images/abdo_editorial_workspace_1795599463678.jpg",
+      "author": "Abdo Kamel",
+      "authorHandle": "@AbdoKamelAyed",
+      "authorAvatar": "/src/assets/images/author_abdo_portrait_1795606693025.jpg",
+      "publishedAt": "2026-11-21",
+      "categories": [
+        "articles"
+      ],
+      "tags": [
+        "photography",
+        "design",
+        "crea"
+      ],
+      "readingTimeMinutes": 2,
+      "featured": false,
+      "seo": {
+        "description": "Photography lighting study and composition notes in CREA."
+      },
+      "createdAt": "2026-11-21T12:00:00Z",
+      "updatedAt": "2026-11-21T12:00:00Z",
+      "status": "published",
+      "source": "manual-editorial"
+    },
+    {
       "id": "art-schema-validation-static-hubs",
+      "shortId": "17903",
+      "publicationId": "PUB-TEK-2026-17903",
+      "hubSection": "tek",
+      "subGenre": "tech",
       "slug": "strict-json-schema-validation-for-static-portfolios",
       "type": "development-logs",
       "title": {
@@ -271,6 +440,10 @@
     },
     {
       "id": "art-bilingual-rtl-engineering-systems",
+      "shortId": "17904",
+      "publicationId": "PUB-GENR-2026-17904",
+      "hubSection": "genr",
+      "subGenre": "general",
       "slug": "designing-bilingual-ltr-rtl-developer-interfaces",
       "type": "articles",
       "title": {
@@ -308,7 +481,7 @@
     }
   ],
   "createdAt": "2026-11-25T00:00:00Z",
-  "updatedAt": "2026-12-04T22:01:17.114Z",
+  "updatedAt": "2026-11-29T10:07:10.500Z",
   "status": "active",
   "source": "manual-editorial"
 }

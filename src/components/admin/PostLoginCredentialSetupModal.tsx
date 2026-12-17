@@ -133,13 +133,13 @@ export const PostLoginCredentialSetupModal: React.FC<{
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#111111]/75 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="post-login-cred-title"
       data-testid="post-login-credential-setup"
     >
-      <div className="w-full max-w-lg rounded-2xl border border-[var(--hub-border)] hub-surface shadow-xl p-6 sm:p-7 space-y-5 my-auto">
+      <div className="w-full max-w-lg rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-6 sm:p-7 space-y-5 my-auto">
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-1.5">
             <div className="inline-flex items-center gap-2 text-xs font-mono text-emerald-600 dark:text-emerald-400">
@@ -274,7 +274,7 @@ export const PostLoginCredentialSetupModal: React.FC<{
                           ? strength.score >= 3
                             ? "bg-emerald-500"
                             : "bg-amber-500"
-                          : "bg-slate-200 dark:bg-slate-800"
+                          : "bg-[var(--hub-border)]"
                       }`}
                     />
                   ))}
@@ -315,7 +315,7 @@ export const PostLoginCredentialSetupModal: React.FC<{
               />
               <span className="space-y-0.5">
                 <span className="font-semibold text-[var(--hub-text)] flex items-center gap-1.5">
-                  <Lock className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+                  <Lock className="w-3.5 h-3.5 text-[var(--hub-secondary)]" />
                   {L(
                     "Also lock my GitHub token in an AES-GCM-256 encrypted vault",
                     "حفظ رمز GitHub أيضاً داخل خزنة مشفرة بمعيار AES-GCM-256",

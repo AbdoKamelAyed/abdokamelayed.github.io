@@ -3,7 +3,7 @@ import type { GitHubContributions, GitHubLanguageEntry, Lang } from "../types/hu
 import { formatBytesCompact, summarizeMonthlyContributions } from "../utils/analytics";
 import { L, t } from "../utils/i18n";
 
-const PALETTE = ["#2563eb", "#0f172a", "#0284c7", "#059669", "#d97706", "#4f46e5", "#64748b"];
+const PALETTE = ["#A64B38", "#171717", "#2F6F5E", "#B45309", "#575B57", "#777C78", "#44403C"];
 
 export const LanguageDistributionChart: React.FC<{
   languages: GitHubLanguageEntry[];
@@ -11,14 +11,14 @@ export const LanguageDistributionChart: React.FC<{
   lang: Lang;
 }> = ({ languages, totalBytes, lang }) => {
   if (!languages.length) {
-    return <p className="text-sm text-slate-500 dark:text-slate-400">{t("common.empty", lang)}</p>;
+    return <p className="text-sm text-[var(--hub-text-muted)]">{t("common.empty", lang)}</p>;
   }
   const top = languages.slice(0, 7);
 
   return (
     <div className="space-y-4">
       <div
-        className="flex h-3 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"
+        className="flex h-3 w-full overflow-hidden rounded-[var(--hub-control-radius)] bg-[var(--hub-subtle)]"
         role="img"
         aria-label={L("Language distribution bar", "شريط توزيع اللغات", lang)}
       >
@@ -41,18 +41,18 @@ export const LanguageDistributionChart: React.FC<{
                 aria-hidden="true"
               />
               <span className="font-medium truncate">{item.language}</span>
-              <span className="text-xs text-slate-500 dark:text-slate-400">
+              <span className="text-xs text-[var(--hub-text-muted)]">
                 {item.repoCount} {L("repos", "مستودع", lang)}
               </span>
             </div>
-            <div className="font-mono tabular-nums text-xs text-slate-600 dark:text-slate-300 shrink-0">
+            <div className="font-mono tabular-nums text-xs text-[var(--hub-text-muted)] shrink-0">
               {item.percentage}% · {formatBytesCompact(item.bytes)}
             </div>
           </div>
         ))}
       </div>
 
-      <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+      <p className="text-xs text-[var(--hub-text-muted)] tabular-nums">
         {L("Total tracked Linguist volume:", "إجمالي الحجم المرصود:", lang)} {formatBytesCompact(totalBytes)}
       </p>
     </div>
@@ -65,23 +65,23 @@ export const RepoCreationChart: React.FC<{
 }> = ({ creationByYear, lang }) => {
   const years = Object.keys(creationByYear || {}).sort();
   if (!years.length) {
-    return <p className="text-sm text-slate-500 dark:text-slate-400">{t("common.empty", lang)}</p>;
+    return <p className="text-sm text-[var(--hub-text-muted)]">{t("common.empty", lang)}</p>;
   }
   const max = Math.max(...years.map((y) => creationByYear[y]), 1);
 
   return (
     <div className="space-y-4">
-      <div className="flex items-end gap-3 h-44 pt-4 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex items-end gap-3 h-44 pt-4 border-b border-[var(--hub-border)]">
         {years.map((yr) => {
           const val = creationByYear[yr];
           const pct = Math.max(8, Math.round((val / max) * 100));
           return (
             <div key={yr} className="flex-1 flex flex-col items-center justify-end h-full gap-2">
-              <span className="font-mono tabular-nums text-xs font-semibold text-slate-700 dark:text-slate-200">
+              <span className="font-mono tabular-nums text-xs font-semibold text-[var(--hub-text)]">
                 {val}
               </span>
               <div
-                className="w-full max-w-11 rounded-t-md bg-blue-600 dark:bg-blue-500 transition-all"
+                className="w-full max-w-11 rounded-t-xs bg-[var(--hub-secondary)] transition-colors"
                 style={{ height: `${pct}%` }}
                 title={`${yr}: ${val}`}
               />
@@ -91,7 +91,7 @@ export const RepoCreationChart: React.FC<{
       </div>
       <div className="flex gap-3">
         {years.map((yr) => (
-          <div key={yr} className="flex-1 text-center font-mono tabular-nums text-xs text-slate-500 dark:text-slate-400">
+          <div key={yr} className="flex-1 text-center font-mono tabular-nums text-xs text-[var(--hub-text-muted)]">
             {yr}
           </div>
         ))}
@@ -159,14 +159,14 @@ export const ContributionCalendarPanel: React.FC<{
               const c = d.contributionCount;
               const cls =
                 c === 0
-                  ? "bg-slate-100 dark:bg-slate-800"
+                  ? "bg-[var(--hub-subtle)]"
                   : c <= 2
-                    ? "bg-blue-200 dark:bg-blue-900"
+                    ? "bg-[#A64B38]/25"
                     : c <= 5
-                      ? "bg-blue-400 dark:bg-blue-700"
+                      ? "bg-[#A64B38]/50"
                       : c <= 10
-                        ? "bg-blue-600 dark:bg-blue-500"
-                        : "bg-blue-800 dark:bg-blue-400";
+                        ? "bg-[#A64B38]/75"
+                        : "bg-[#A64B38]";
               return (
                 <div
                   key={d.date}

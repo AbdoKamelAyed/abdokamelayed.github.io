@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, BookOpen, Download, FileDown, Maximize2, Printer, X } from "lucide-react";
+import { ArrowLeft, BookOpen, Download, FileDown, Maximize2, Minimize2, Printer, X } from "lucide-react";
 import type { HubDatasets, Lang } from "../types/hub";
-import { calculateReadingTimeMinutes, safeMediaUrl, safeUrl } from "../utils/analytics";
+import { calculateReadingTimeMinutes, safeMediaUrl } from "../utils/analytics";
+import { classifyArticleSection, resolveArticlePublicationId, resolveIssuePublicationId } from "../utils/hubSections";
 import { formatDate, L, loc, t } from "../utils/i18n";
 import { calculateIssueStats, formatCadenceLabel, resolveIssueArticles } from "../utils/issues";
-import { buildIssuePdfInput, generatePdfBytes, triggerPdfDownload } from "../utils/pdfMaker";
+import { buildIssuePdfInput, generatePdfBytes, loadSavedPdfFormats, triggerPdfDownload } from "../utils/pdfMaker";
 import type { FontScale } from "../utils/typography";
 import {
   buildSectionRouteHref,
@@ -29,6 +30,7 @@ export const IssueDetailPage: React.FC<{
   const target = decodeURIComponent(slugOrId);
   const issue = matchIssueByToken(data.issues, target);
   const [lightboxImage, setLightboxImage] = useState<{ src: string; alt: string } | null>(null);
+  const [focusMode, setFocusMode] = useState(false);
   const lastTriggerRef = useRef<HTMLElement | null>(null);
   const chaptersRef = useRef<HTMLDivElement | null>(null);
 
@@ -44,7 +46,29 @@ export const IssueDetailPage: React.FC<{
 
   useEffect(() => {
     setLightboxImage(null);
+    setFocusMode(false);
   }, [issue?.id]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (focusMode) {
+      root.setAttribute("data-focus-reading", "true");
+    } else {
+      root.removeAttribute("data-focus-reading");
+    }
+    return () => {
+      root.removeAttribute("data-focus-reading");
+    };
+  }, [focusMode]);
+
+  useEffect(() => {
+    if (!focusMode || lightboxImage) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setFocusMode(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [focusMode, lightboxImage]);
 
   useEffect(() => {
     if (!lightboxImage) return;
@@ -85,9 +109,16 @@ export const IssueDetailPage: React.FC<{
   const p = data.profileSettings;
   const authorName = data.website.defaultAuthor || loc(p.fullName, lang) || "Abdo Kamel";
 
+  const issuePublicationId = resolveIssuePublicationId(issue);
+
   const handleDownloadPdf = () => {
     const input = buildIssuePdfInput(issue, issueArticles, lang, data.website.siteName || "ABDO Digital Hub");
-    const bytes = generatePdfBytes(input);
+    const { formats, activeFormatId } = loadSavedPdfFormats();
+    const preferredFormat =
+      (issue.pdfFormatId ? formats.find((f) => f.id === issue.pdfFormatId) : undefined) ||
+      formats.find((f) => f.id === activeFormatId) ||
+      formats[0];
+    const bytes = generatePdfBytes(input, preferredFormat);
     triggerPdfDownload(`${issue.slug || "journal-issue"}.pdf`, bytes);
   };
 
@@ -101,14 +132,20 @@ export const IssueDetailPage: React.FC<{
         />
       )}
 
-      <div className="print:hidden flex flex-wrap items-center justify-between gap-4">
-        <a
-          href={buildSectionRouteHref("issues")}
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--hub-text-muted)] hover:text-[var(--hub-text)]"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>{L("All Journal Issues", "جميع أعداد المجلة", lang)}</span>
-        </a>
+      <div className="print:hidden flex flex-wrap items-center justify-between gap-4 border-b border-[var(--hub-border)] pb-3">
+        {focusMode ? (
+          <span className="text-xs font-mono uppercase tracking-[0.16em] text-[var(--hub-secondary)] font-semibold">
+            {L("Focus Reading Mode", "وضع القراءة المركّزة", lang)} · {issuePublicationId}
+          </span>
+        ) : (
+          <a
+            href={buildSectionRouteHref("issues")}
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--hub-text-muted)] hover:text-[var(--hub-text)]"
+          >
+            <ArrowLeft className="w-4 h-4 rtl:rotate-180" />
+            <span>{L("All Journal Issues", "جميع أعداد المجلة", lang)}</span>
+          </a>
+        )}
 
         <div className="flex flex-wrap items-center gap-2">
           <ArticleFontSizeControls
@@ -119,9 +156,23 @@ export const IssueDetailPage: React.FC<{
           />
           <button
             type="button"
+            data-testid="toggle-focus-mode-btn"
+            aria-pressed={focusMode}
+            onClick={() => setFocusMode((prev) => !prev)}
+            className={`px-3 py-1.5 rounded-[var(--hub-control-radius)] border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
+              focusMode
+                ? "bg-[var(--hub-secondary)] border-[var(--hub-secondary)] text-[#FBF9F5]"
+                : "border-[var(--hub-border)] bg-[var(--hub-surface-elevated)] text-[var(--hub-text)] hover:border-[var(--hub-secondary)]"
+            }`}
+          >
+            {focusMode ? <Minimize2 className="w-3.5 h-3.5" /> : <BookOpen className="w-3.5 h-3.5 text-[var(--hub-secondary)]" />}
+            <span>{focusMode ? L("Exit Focus", "إنهاء التركيز", lang) : L("Focus Mode", "وضع التركيز", lang)}</span>
+          </button>
+          <button
+            type="button"
             onClick={handleDownloadPdf}
             data-testid="download-issue-pdf"
-            className="px-4 py-2 rounded-lg bg-[var(--hub-primary)] text-[var(--hub-bg)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            className="px-4 py-1.5 rounded-[var(--hub-control-radius)] bg-[var(--hub-primary)] text-[var(--hub-bg)] text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
           >
             <FileDown className="w-4 h-4" />
             <span>{L("Download Issue PDF", "تنزيل العدد PDF", lang)}</span>
@@ -129,7 +180,7 @@ export const IssueDetailPage: React.FC<{
           <button
             type="button"
             onClick={() => window.print()}
-            className="px-4 py-2 rounded-lg border border-[var(--hub-border)] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            className="px-4 py-1.5 rounded-[var(--hub-control-radius)] border border-[var(--hub-border)] bg-[var(--hub-surface-elevated)] text-xs font-semibold inline-flex items-center gap-1.5 hover:border-[var(--hub-secondary)] cursor-pointer transition-colors"
           >
             <Printer className="w-4 h-4" />
             <span>{L("Print / Bilingual PDF", "طباعة / PDF", lang)}</span>
@@ -142,6 +193,10 @@ export const IssueDetailPage: React.FC<{
         <div className="lg:col-span-7 space-y-4">
           <div className="text-xs font-mono text-[var(--hub-text-muted)] flex flex-wrap items-center gap-2">
             <span className="font-semibold text-[var(--hub-secondary)]">{issue.issueNumber}</span>
+            <span aria-hidden="true">·</span>
+            <span data-testid="issue-publication-id" className="text-[var(--hub-text)] font-semibold">
+              {issuePublicationId}
+            </span>
             <span aria-hidden="true">·</span>
             <span>{formatCadenceLabel(issue.cadence, lang)}</span>
             <span aria-hidden="true">·</span>
@@ -182,7 +237,7 @@ export const IssueDetailPage: React.FC<{
           )}
         </div>
 
-        <div className="lg:col-span-5 aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[var(--hub-border)] bg-slate-100 dark:bg-slate-900">
+        <div className="lg:col-span-5 aspect-[4/3] w-full overflow-hidden rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] bg-[var(--hub-surface)]">
           <img
             src={cover}
             alt={loc(issue.title, lang)}
@@ -195,7 +250,7 @@ export const IssueDetailPage: React.FC<{
       {/* Chapters Index */}
       <nav
         aria-label={L("Issue Contents", "فهرس العدد", lang)}
-        className="rounded-2xl border border-[var(--hub-border)] hub-surface p-6 space-y-4"
+        className="rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] hub-surface p-6 space-y-4"
       >
         <div className="flex items-center justify-between gap-3">
           <h2 className="font-display text-lg font-semibold inline-flex items-center gap-2">
@@ -241,7 +296,7 @@ export const IssueDetailPage: React.FC<{
         {issueArticles.map((art, idx) => {
           const content = loc(art.content, lang);
           const readMin = calculateReadingTimeMinutes(content);
-          const artCover = safeUrl(art.coverImage);
+          const artCover = safeMediaUrl(art.coverImage);
           const artAuthor = art.author || authorName;
           const artAvatar = art.authorAvatar || p.avatarUrl;
           return (
@@ -253,7 +308,7 @@ export const IssueDetailPage: React.FC<{
               <header className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[var(--hub-text-muted)]">
                   <span className="font-semibold text-[var(--hub-secondary)]">
-                    {L("Chapter", "الفصل", lang)} {String(idx + 1).padStart(2, "0")} · {art.type}
+                    {L("Chapter", "الفصل", lang)} {String(idx + 1).padStart(2, "0")} · {resolveArticlePublicationId(art)}
                   </span>
                   <div className="flex items-center gap-3 print:hidden">
                     <a
@@ -265,12 +320,14 @@ export const IssueDetailPage: React.FC<{
                     <button
                       type="button"
                       onClick={() => {
+                        const chapterPubId = resolveArticlePublicationId(art);
                         const pdfBytes = generatePdfBytes({
                           kicker: `${issue.issueNumber} | ${art.type}`,
+                          publicationId: chapterPubId,
                           title: loc(art.title, lang),
                           subtitle: loc(art.subtitle, lang),
-                          metadataLine: `By ${artAuthor} | ${art.publishedAt} | ${readMin} min read`,
-                          sections: [{ title: loc(art.title, lang), markdownContent: content, tags: art.tags }],
+                          metadataLine: `By ${artAuthor} | ${chapterPubId} | ${art.publishedAt} | ${readMin} min read`,
+                          sections: [{ title: loc(art.title, lang), publicationId: chapterPubId, markdownContent: content, tags: art.tags }],
                         });
                         triggerPdfDownload(`${art.slug}.pdf`, pdfBytes);
                       }}
@@ -298,7 +355,7 @@ export const IssueDetailPage: React.FC<{
               </header>
 
               {artCover && (
-                <div className="aspect-[16/9] w-full overflow-hidden rounded-2xl border border-[var(--hub-border)] bg-slate-100 dark:bg-slate-900">
+                <div className="aspect-[16/9] w-full overflow-hidden rounded-[var(--hub-card-radius)] border border-[var(--hub-border)] bg-[var(--hub-surface)]">
                   <button
                     type="button"
                     onClick={() => openLightbox(artCover, loc(art.title, lang))}
@@ -326,6 +383,7 @@ export const IssueDetailPage: React.FC<{
                 content={content}
                 mediaAssets={data.mediaAssets}
                 lang={lang}
+                literary={classifyArticleSection(art) === "letra"}
                 onImageClick={openLightbox}
               />
             </article>
@@ -333,7 +391,7 @@ export const IssueDetailPage: React.FC<{
         })}
       </div>
 
-      <div className="max-w-3xl mx-auto">
+      <div className="focus-reading-hide max-w-3xl mx-auto">
         <SocialSharePanel
           lang={lang}
           domain={data.website.domain}
@@ -348,7 +406,7 @@ export const IssueDetailPage: React.FC<{
       </div>
 
       {/* Author Profile Footer */}
-      <div className="max-w-3xl mx-auto pt-4">
+      <div className="focus-reading-hide max-w-3xl mx-auto pt-4">
         <AuthorProfileCard
           name={authorName}
           handle={p.githubUsername ? `@${p.githubUsername}` : undefined}
@@ -370,15 +428,15 @@ export const IssueDetailPage: React.FC<{
           onClick={(e) => {
             if (e.target === e.currentTarget) setLightboxImage(null);
           }}
-          className="fixed inset-0 z-50 bg-slate-950/92 backdrop-blur-sm flex flex-col items-center justify-center p-4 sm:p-8"
+          className="fixed inset-0 z-50 bg-[#0D0D0C]/95 flex flex-col items-center justify-center p-4 sm:p-8"
         >
-          <div className="w-full max-w-6xl flex items-center justify-between gap-4 pb-3 text-slate-200">
+          <div className="w-full max-w-6xl flex items-center justify-between gap-4 pb-3 text-[#F5F3EE]">
             <span className="text-xs sm:text-sm font-medium truncate">{lightboxImage.alt}</span>
             <button
               type="button"
               autoFocus
               onClick={() => setLightboxImage(null)}
-              className="h-9 px-3 inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 text-white text-xs font-semibold cursor-pointer"
+              className="h-9 px-3 inline-flex items-center gap-1.5 rounded-[var(--hub-control-radius)] border border-white/25 bg-white/10 text-white text-xs font-semibold hover:bg-white/20 cursor-pointer"
             >
               <X className="w-4 h-4" />
               <span>{L("Close", "إغلاق", lang)}</span>
@@ -389,7 +447,7 @@ export const IssueDetailPage: React.FC<{
               src={lightboxImage.src}
               alt={lightboxImage.alt}
               referrerPolicy="no-referrer"
-              className="max-w-full max-h-[82vh] w-auto h-auto object-contain rounded-lg shadow-2xl"
+              className="max-w-full max-h-[82vh] w-auto h-auto object-contain rounded-[var(--hub-card-radius)] border border-white/15"
             />
           </div>
         </div>
