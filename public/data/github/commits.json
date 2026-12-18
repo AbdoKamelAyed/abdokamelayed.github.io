@@ -3,6 +3,51 @@
   "note": "Recent commits sampled from top recently pushed public repositories.",
   "items": [
     {
+      "id": "gh-commit-6e26110348e34f69643c31bf964c3a4f6104711c",
+      "sha": "6e26110348e34f69643c31bf964c3a4f6104711c",
+      "shortSha": "6e26110",
+      "repo": "FMIP",
+      "repoUrl": "https://github.com/AbdoKamelAyed/FMIP",
+      "message": "feat: add PDF export and enhanced financial pricing engines",
+      "authorName": "Abdo Kamel",
+      "authorLogin": "AbdoKamelAyed",
+      "url": "https://github.com/AbdoKamelAyed/FMIP/commit/6e26110348e34f69643c31bf964c3a4f6104711c",
+      "createdAt": "2026-12-17T19:43:28Z",
+      "updatedAt": "2026-12-17T19:43:28Z",
+      "status": "recorded",
+      "source": "github-rest-repos"
+    },
+    {
+      "id": "gh-commit-b4027fbd2b38281d4937f531ecc2c157f968f7e8",
+      "sha": "b4027fbd2b38281d4937f531ecc2c157f968f7e8",
+      "shortSha": "b4027fb",
+      "repo": "abdokamelayed.github.io",
+      "repoUrl": "https://github.com/AbdoKamelAyed/abdokamelayed.github.io",
+      "message": "feat(deps): add KaTeX dependency and optimize typography fonts",
+      "authorName": "Abdo Kamel",
+      "authorLogin": "AbdoKamelAyed",
+      "url": "https://github.com/AbdoKamelAyed/abdokamelayed.github.io/commit/b4027fbd2b38281d4937f531ecc2c157f968f7e8",
+      "createdAt": "2026-12-17T12:04:14Z",
+      "updatedAt": "2026-12-17T12:04:14Z",
+      "status": "recorded",
+      "source": "github-rest-repos"
+    },
+    {
+      "id": "gh-commit-79d74627357b00eb07fa498e6809f4fcb4440516",
+      "sha": "79d74627357b00eb07fa498e6809f4fcb4440516",
+      "shortSha": "79d7462",
+      "repo": "abdokamelayed.github.io",
+      "repoUrl": "https://github.com/AbdoKamelAyed/abdokamelayed.github.io",
+      "message": "chore(data): sync public GitHub datasets [skip ci]",
+      "authorName": "github-actions[bot]",
+      "authorLogin": "github-actions[bot]",
+      "url": "https://github.com/AbdoKamelAyed/abdokamelayed.github.io/commit/79d74627357b00eb07fa498e6809f4fcb4440516",
+      "createdAt": "2026-12-17T09:41:55Z",
+      "updatedAt": "2026-12-17T09:41:55Z",
+      "status": "recorded",
+      "source": "github-rest-repos"
+    },
+    {
       "id": "gh-commit-4b8f183c30891776cd931f334b50038709f1d1c6",
       "sha": "4b8f183c30891776cd931f334b50038709f1d1c6",
       "shortSha": "4b8f183",
@@ -89,36 +134,6 @@
       "url": "https://github.com/AbdoKamelAyed/abdokamelayed.github.io/commit/fba82df343e09b27118a9515a5a15a2928eda6df",
       "createdAt": "2026-12-11T19:25:00Z",
       "updatedAt": "2026-12-11T19:25:00Z",
-      "status": "recorded",
-      "source": "github-rest-repos"
-    },
-    {
-      "id": "gh-commit-667546e48e3121bc88dc70dd3fbae875430b493d",
-      "sha": "667546e48e3121bc88dc70dd3fbae875430b493d",
-      "shortSha": "667546e",
-      "repo": "abdokamelayed.github.io",
-      "repoUrl": "https://github.com/AbdoKamelAyed/abdokamelayed.github.io",
-      "message": "chore(data): sync public GitHub datasets [skip ci]",
-      "authorName": "github-actions[bot]",
-      "authorLogin": "github-actions[bot]",
-      "url": "https://github.com/AbdoKamelAyed/abdokamelayed.github.io/commit/667546e48e3121bc88dc70dd3fbae875430b493d",
-      "createdAt": "2026-12-10T18:00:55Z",
-      "updatedAt": "2026-12-10T18:00:55Z",
-      "status": "recorded",
-      "source": "github-rest-repos"
-    },
-    {
-      "id": "gh-commit-970d499250f69ab48dce8f4447f7436ef43b1d08",
-      "sha": "970d499250f69ab48dce8f4447f7436ef43b1d08",
-      "shortSha": "970d499",
-      "repo": "abdokamelayed.github.io",
-      "repoUrl": "https://github.com/AbdoKamelAyed/abdokamelayed.github.io",
-      "message": "chore(data): sync public GitHub datasets [skip ci]",
-      "authorName": "github-actions[bot]",
-      "authorLogin": "github-actions[bot]",
-      "url": "https://github.com/AbdoKamelAyed/abdokamelayed.github.io/commit/970d499250f69ab48dce8f4447f7436ef43b1d08",
-      "createdAt": "2026-12-09T16:30:39Z",
-      "updatedAt": "2026-12-09T16:30:39Z",
       "status": "recorded",
       "source": "github-rest-repos"
     },
@@ -224,21 +239,6 @@
       "url": "https://github.com/AbdoKamelAyed/FMIP/commit/7f25ecf04f6a25919a699eb0895cc37d37747105",
       "createdAt": "2026-12-07T21:25:08Z",
       "updatedAt": "2026-12-07T21:25:08Z",
-      "status": "recorded",
-      "source": "github-rest-repos"
-    },
-    {
-      "id": "gh-commit-989eceafce1299a6363e6ce242d435ea80aa534d",
-      "sha": "989eceafce1299a6363e6ce242d435ea80aa534d",
-      "shortSha": "989ecea",
-      "repo": "FMIP",
-      "repoUrl": "https://github.com/AbdoKamelAyed/FMIP",
-      "message": "feat(news): optimize live news polling and refresh",
-      "authorName": "Abdo Kamel",
-      "authorLogin": "AbdoKamelAyed",
-      "url": "https://github.com/AbdoKamelAyed/FMIP/commit/989eceafce1299a6363e6ce242d435ea80aa534d",
-      "createdAt": "2026-12-06T16:05:39Z",
-      "updatedAt": "2026-12-06T16:05:39Z",
       "status": "recorded",
       "source": "github-rest-repos"
     },
@@ -903,8 +903,8 @@
       "source": "github-rest-repos"
     }
   ],
-  "createdAt": "2026-12-17T09:41:40.854Z",
-  "updatedAt": "2026-12-17T09:41:40.854Z",
+  "createdAt": "2026-12-18T09:28:55.830Z",
+  "updatedAt": "2026-12-18T09:28:55.830Z",
   "status": "synced",
   "source": "github-rest-repos"
 }
