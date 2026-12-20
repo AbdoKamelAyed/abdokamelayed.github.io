@@ -21,10 +21,6 @@
     },
     "weeklyTotals": [
       {
-        "weekStart": "2025-12-14",
-        "count": 0
-      },
-      {
         "weekStart": "2025-12-21",
         "count": 0
       },
@@ -231,58 +227,16 @@
       {
         "weekStart": "2026-12-13",
         "count": 52
+      },
+      {
+        "weekStart": "2026-12-20",
+        "count": 0
       }
     ]
   },
   "calendar": {
     "totalContributions": 443,
     "weeks": [
-      {
-        "contributionDays": [
-          {
-            "contributionCount": 0,
-            "date": "2025-12-14",
-            "weekday": 0,
-            "color": "#ebedf0"
-          },
-          {
-            "contributionCount": 0,
-            "date": "2025-12-15",
-            "weekday": 1,
-            "color": "#ebedf0"
-          },
-          {
-            "contributionCount": 0,
-            "date": "2025-12-16",
-            "weekday": 2,
-            "color": "#ebedf0"
-          },
-          {
-            "contributionCount": 0,
-            "date": "2025-12-17",
-            "weekday": 3,
-            "color": "#ebedf0"
-          },
-          {
-            "contributionCount": 0,
-            "date": "2025-12-18",
-            "weekday": 4,
-            "color": "#ebedf0"
-          },
-          {
-            "contributionCount": 0,
-            "date": "2025-12-19",
-            "weekday": 5,
-            "color": "#ebedf0"
-          },
-          {
-            "contributionCount": 0,
-            "date": "2025-12-20",
-            "weekday": 6,
-            "color": "#ebedf0"
-          }
-        ]
-      },
       {
         "contributionDays": [
           {
@@ -2674,11 +2628,21 @@
             "color": "#9be9a8"
           }
         ]
+      },
+      {
+        "contributionDays": [
+          {
+            "contributionCount": 0,
+            "date": "2026-12-20",
+            "weekday": 0,
+            "color": "#ebedf0"
+          }
+        ]
       }
     ]
   },
-  "createdAt": "2026-12-19T09:05:56.212Z",
-  "updatedAt": "2026-12-19T09:05:56.212Z",
+  "createdAt": "2026-12-20T09:16:16.642Z",
+  "updatedAt": "2026-12-20T09:16:16.642Z",
   "status": "synced",
   "source": "github-graphql-api"
 }
