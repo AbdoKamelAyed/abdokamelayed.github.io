@@ -1639,76 +1639,10 @@
       "updatedAt": "2026-11-23T22:28:12Z",
       "status": "public",
       "source": "github-rest-events"
-    },
-    {
-      "id": "gh-event-28129363438",
-      "type": "PushEvent",
-      "repo": "dusureg/Pysys",
-      "summary": "Pushed updates to dusureg/Pysys",
-      "url": "https://github.com/dusureg/Pysys",
-      "createdAt": "2026-11-23T22:30:09Z",
-      "updatedAt": "2026-11-23T22:30:09Z",
-      "status": "public",
-      "source": "github-rest-events"
-    },
-    {
-      "id": "gh-event-28125198507",
-      "type": "PushEvent",
-      "repo": "AbdoKamelAyed/Textfzication",
-      "summary": "Pushed updates to AbdoKamelAyed/Textfzication",
-      "url": "https://github.com/AbdoKamelAyed/Textfzication",
-      "createdAt": "2026-11-23T21:56:49Z",
-      "updatedAt": "2026-11-23T21:56:49Z",
-      "status": "public",
-      "source": "github-rest-events"
-    },
-    {
-      "id": "gh-event-28113709253",
-      "type": "PushEvent",
-      "repo": "dusureg/Pysys",
-      "summary": "Pushed updates to dusureg/Pysys",
-      "url": "https://github.com/dusureg/Pysys",
-      "createdAt": "2026-11-23T22:33:25Z",
-      "updatedAt": "2026-11-23T22:33:25Z",
-      "status": "public",
-      "source": "github-rest-events"
-    },
-    {
-      "id": "gh-event-28110941676",
-      "type": "PushEvent",
-      "repo": "dusureg/Pysys",
-      "summary": "Pushed updates to dusureg/Pysys",
-      "url": "https://github.com/dusureg/Pysys",
-      "createdAt": "2026-11-23T22:30:13Z",
-      "updatedAt": "2026-11-23T22:30:13Z",
-      "status": "public",
-      "source": "github-rest-events"
-    },
-    {
-      "id": "gh-event-28110938881",
-      "type": "PushEvent",
-      "repo": "dusureg/Pysys",
-      "summary": "Pushed updates to dusureg/Pysys",
-      "url": "https://github.com/dusureg/Pysys",
-      "createdAt": "2026-11-23T22:30:11Z",
-      "updatedAt": "2026-11-23T22:30:11Z",
-      "status": "public",
-      "source": "github-rest-events"
-    },
-    {
-      "id": "gh-event-28102477239",
-      "type": "PushEvent",
-      "repo": "AbdoKamelAyed/Textfzication",
-      "summary": "Pushed updates to AbdoKamelAyed/Textfzication",
-      "url": "https://github.com/AbdoKamelAyed/Textfzication",
-      "createdAt": "2026-11-23T21:09:48Z",
-      "updatedAt": "2026-11-23T21:09:48Z",
-      "status": "public",
-      "source": "github-rest-events"
     }
   ],
-  "createdAt": "2026-12-24T10:13:21.037Z",
-  "updatedAt": "2026-12-24T10:13:21.037Z",
+  "createdAt": "2026-12-25T10:22:22.212Z",
+  "updatedAt": "2026-12-25T10:22:22.212Z",
   "status": "synced",
   "source": "github-rest-events"
 }
