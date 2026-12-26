@@ -3,6 +3,21 @@
   "note": "Recent commits sampled from top recently pushed public repositories.",
   "items": [
     {
+      "id": "gh-commit-38f35d5ceee7c28aef3907a6216cfa18bca5dcf9",
+      "sha": "38f35d5ceee7c28aef3907a6216cfa18bca5dcf9",
+      "shortSha": "38f35d5",
+      "repo": "abdokamelayed.github.io",
+      "repoUrl": "https://github.com/AbdoKamelAyed/abdokamelayed.github.io",
+      "message": "chore(data): sync public GitHub datasets [skip ci]",
+      "authorName": "github-actions[bot]",
+      "authorLogin": "github-actions[bot]",
+      "url": "https://github.com/AbdoKamelAyed/abdokamelayed.github.io/commit/38f35d5ceee7c28aef3907a6216cfa18bca5dcf9",
+      "createdAt": "2026-12-25T10:22:34Z",
+      "updatedAt": "2026-12-25T10:22:34Z",
+      "status": "recorded",
+      "source": "github-rest-repos"
+    },
+    {
       "id": "gh-commit-704b2d3869aeb769caff19bbc213a080221e5ce7",
       "sha": "704b2d3869aeb769caff19bbc213a080221e5ce7",
       "shortSha": "704b2d3",
@@ -149,21 +164,6 @@
       "url": "https://github.com/AbdoKamelAyed/FMIP/commit/6e26110348e34f69643c31bf964c3a4f6104711c",
       "createdAt": "2026-12-17T19:43:28Z",
       "updatedAt": "2026-12-17T19:43:28Z",
-      "status": "recorded",
-      "source": "github-rest-repos"
-    },
-    {
-      "id": "gh-commit-b4027fbd2b38281d4937f531ecc2c157f968f7e8",
-      "sha": "b4027fbd2b38281d4937f531ecc2c157f968f7e8",
-      "shortSha": "b4027fb",
-      "repo": "abdokamelayed.github.io",
-      "repoUrl": "https://github.com/AbdoKamelAyed/abdokamelayed.github.io",
-      "message": "feat(deps): add KaTeX dependency and optimize typography fonts",
-      "authorName": "Abdo Kamel",
-      "authorLogin": "AbdoKamelAyed",
-      "url": "https://github.com/AbdoKamelAyed/abdokamelayed.github.io/commit/b4027fbd2b38281d4937f531ecc2c157f968f7e8",
-      "createdAt": "2026-12-17T12:04:14Z",
-      "updatedAt": "2026-12-17T12:04:14Z",
       "status": "recorded",
       "source": "github-rest-repos"
     },
@@ -918,8 +918,8 @@
       "source": "github-rest-repos"
     }
   ],
-  "createdAt": "2026-12-25T10:22:22.212Z",
-  "updatedAt": "2026-12-25T10:22:22.212Z",
+  "createdAt": "2026-12-26T09:49:31.259Z",
+  "updatedAt": "2026-12-26T09:49:31.259Z",
   "status": "synced",
   "source": "github-rest-repos"
 }

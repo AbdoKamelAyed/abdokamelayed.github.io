@@ -2,6 +2,39 @@
   "id": "gh-activity-collection",
   "items": [
     {
+      "id": "gh-event-31342043977",
+      "type": "PushEvent",
+      "repo": "dusureg/internalsys",
+      "summary": "Pushed updates to dusureg/internalsys",
+      "url": "https://github.com/dusureg/internalsys",
+      "createdAt": "2026-12-25T21:56:48Z",
+      "updatedAt": "2026-12-25T21:56:48Z",
+      "status": "public",
+      "source": "github-rest-events"
+    },
+    {
+      "id": "gh-event-31285818286",
+      "type": "PushEvent",
+      "repo": "dusureg/DUCUT",
+      "summary": "Pushed updates to dusureg/DUCUT",
+      "url": "https://github.com/dusureg/DUCUT",
+      "createdAt": "2026-12-24T07:34:29Z",
+      "updatedAt": "2026-12-24T07:34:29Z",
+      "status": "public",
+      "source": "github-rest-events"
+    },
+    {
+      "id": "gh-event-31256514491",
+      "type": "PushEvent",
+      "repo": "dusureg/DUCUT",
+      "summary": "Pushed updates to dusureg/DUCUT",
+      "url": "https://github.com/dusureg/DUCUT",
+      "createdAt": "2026-12-24T12:41:55Z",
+      "updatedAt": "2026-12-24T12:41:55Z",
+      "status": "public",
+      "source": "github-rest-events"
+    },
+    {
       "id": "gh-event-30935535083",
       "type": "PushEvent",
       "repo": "dusureg/internalsys",
@@ -1518,131 +1551,10 @@
       "updatedAt": "2026-11-24T22:14:29Z",
       "status": "public",
       "source": "github-rest-events"
-    },
-    {
-      "id": "gh-event-28277165342",
-      "type": "PushEvent",
-      "repo": "AbdoKamelAyed/abdokamelayed.github.io",
-      "summary": "Pushed updates to AbdoKamelAyed/abdokamelayed.github.io",
-      "url": "https://github.com/AbdoKamelAyed/abdokamelayed.github.io",
-      "createdAt": "2026-11-25T09:50:22Z",
-      "updatedAt": "2026-11-25T09:50:22Z",
-      "status": "public",
-      "source": "github-rest-events"
-    },
-    {
-      "id": "gh-event-28273108379",
-      "type": "PushEvent",
-      "repo": "AbdoKamelAyed/Textfzication",
-      "summary": "Pushed updates to AbdoKamelAyed/Textfzication",
-      "url": "https://github.com/AbdoKamelAyed/Textfzication",
-      "createdAt": "2026-11-24T21:29:23Z",
-      "updatedAt": "2026-11-24T21:29:23Z",
-      "status": "public",
-      "source": "github-rest-events"
-    },
-    {
-      "id": "gh-event-28271430668",
-      "type": "PushEvent",
-      "repo": "dusureg/internalsys",
-      "summary": "Pushed updates to dusureg/internalsys",
-      "url": "https://github.com/dusureg/internalsys",
-      "createdAt": "2026-11-24T21:59:17Z",
-      "updatedAt": "2026-11-24T21:59:17Z",
-      "status": "public",
-      "source": "github-rest-events"
-    },
-    {
-      "id": "gh-event-28248524969",
-      "type": "PushEvent",
-      "repo": "dusureg/Pysys",
-      "summary": "Pushed updates to dusureg/Pysys",
-      "url": "https://github.com/dusureg/Pysys",
-      "createdAt": "2026-11-23T22:28:14Z",
-      "updatedAt": "2026-11-23T22:28:14Z",
-      "status": "public",
-      "source": "github-rest-events"
-    },
-    {
-      "id": "gh-event-28247876617",
-      "type": "PushEvent",
-      "repo": "AbdoKamelAyed/Textfzication",
-      "summary": "Pushed updates to AbdoKamelAyed/Textfzication",
-      "url": "https://github.com/AbdoKamelAyed/Textfzication",
-      "createdAt": "2026-11-24T16:58:19Z",
-      "updatedAt": "2026-11-24T16:58:19Z",
-      "status": "public",
-      "source": "github-rest-events"
-    },
-    {
-      "id": "gh-event-28243583073",
-      "type": "PushEvent",
-      "repo": "AbdoKamelAyed/Textfzication",
-      "summary": "Pushed updates to AbdoKamelAyed/Textfzication",
-      "url": "https://github.com/AbdoKamelAyed/Textfzication",
-      "createdAt": "2026-11-24T16:28:09Z",
-      "updatedAt": "2026-11-24T16:28:09Z",
-      "status": "public",
-      "source": "github-rest-events"
-    },
-    {
-      "id": "gh-event-28242425827",
-      "type": "PushEvent",
-      "repo": "dusureg/internalsys",
-      "summary": "Pushed updates to dusureg/internalsys",
-      "url": "https://github.com/dusureg/internalsys",
-      "createdAt": "2026-11-24T22:14:32Z",
-      "updatedAt": "2026-11-24T22:14:32Z",
-      "status": "public",
-      "source": "github-rest-events"
-    },
-    {
-      "id": "gh-event-28210871914",
-      "type": "PushEvent",
-      "repo": "AbdoKamelAyed/Textfzication",
-      "summary": "Pushed updates to AbdoKamelAyed/Textfzication",
-      "url": "https://github.com/AbdoKamelAyed/Textfzication",
-      "createdAt": "2026-11-24T17:29:32Z",
-      "updatedAt": "2026-11-24T17:29:32Z",
-      "status": "public",
-      "source": "github-rest-events"
-    },
-    {
-      "id": "gh-event-28205322101",
-      "type": "PushEvent",
-      "repo": "AbdoKamelAyed/Textfzication",
-      "summary": "Pushed updates to AbdoKamelAyed/Textfzication",
-      "url": "https://github.com/AbdoKamelAyed/Textfzication",
-      "createdAt": "2026-11-24T16:42:51Z",
-      "updatedAt": "2026-11-24T16:42:51Z",
-      "status": "public",
-      "source": "github-rest-events"
-    },
-    {
-      "id": "gh-event-28197432959",
-      "type": "PushEvent",
-      "repo": "dusureg/Pysys",
-      "summary": "Pushed updates to dusureg/Pysys",
-      "url": "https://github.com/dusureg/Pysys",
-      "createdAt": "2026-11-23T22:31:29Z",
-      "updatedAt": "2026-11-23T22:31:29Z",
-      "status": "public",
-      "source": "github-rest-events"
-    },
-    {
-      "id": "gh-event-28197023401",
-      "type": "PushEvent",
-      "repo": "dusureg/Pysys",
-      "summary": "Pushed updates to dusureg/Pysys",
-      "url": "https://github.com/dusureg/Pysys",
-      "createdAt": "2026-11-23T22:28:12Z",
-      "updatedAt": "2026-11-23T22:28:12Z",
-      "status": "public",
-      "source": "github-rest-events"
     }
   ],
-  "createdAt": "2026-12-25T10:22:22.212Z",
-  "updatedAt": "2026-12-25T10:22:22.212Z",
+  "createdAt": "2026-12-26T09:49:31.259Z",
+  "updatedAt": "2026-12-26T09:49:31.259Z",
   "status": "synced",
   "source": "github-rest-events"
 }
