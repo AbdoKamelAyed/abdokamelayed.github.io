@@ -3,6 +3,36 @@
   "note": "Recent commits sampled from top recently pushed public repositories.",
   "items": [
     {
+      "id": "gh-commit-e03bc648031323e6aadb559c240c44463ef9914e",
+      "sha": "e03bc648031323e6aadb559c240c44463ef9914e",
+      "shortSha": "e03bc64",
+      "repo": "FMIP",
+      "repoUrl": "https://github.com/AbdoKamelAyed/FMIP",
+      "message": "feat(fx): add bid/ask support for USD/EGP live FX feeds and update market index defaults",
+      "authorName": "Abdo Kamel",
+      "authorLogin": "AbdoKamelAyed",
+      "url": "https://github.com/AbdoKamelAyed/FMIP/commit/e03bc648031323e6aadb559c240c44463ef9914e",
+      "createdAt": "2026-12-28T10:44:18Z",
+      "updatedAt": "2026-12-28T10:44:18Z",
+      "status": "recorded",
+      "source": "github-rest-repos"
+    },
+    {
+      "id": "gh-commit-9855a3a7943579c8c17799888246f62e1294589f",
+      "sha": "9855a3a7943579c8c17799888246f62e1294589f",
+      "shortSha": "9855a3a",
+      "repo": "abdokamelayed.github.io",
+      "repoUrl": "https://github.com/AbdoKamelAyed/abdokamelayed.github.io",
+      "message": "chore(data): sync public GitHub datasets [skip ci]",
+      "authorName": "github-actions[bot]",
+      "authorLogin": "github-actions[bot]",
+      "url": "https://github.com/AbdoKamelAyed/abdokamelayed.github.io/commit/9855a3a7943579c8c17799888246f62e1294589f",
+      "createdAt": "2026-12-27T10:10:20Z",
+      "updatedAt": "2026-12-27T10:10:20Z",
+      "status": "recorded",
+      "source": "github-rest-repos"
+    },
+    {
       "id": "gh-commit-b627bf7efa27c99265e908ceec638f2b0c251eee",
       "sha": "b627bf7efa27c99265e908ceec638f2b0c251eee",
       "shortSha": "b627bf7",
@@ -138,21 +168,6 @@
       "source": "github-rest-repos"
     },
     {
-      "id": "gh-commit-c012cd029702470cf2b47ac306c5de922507ef9f",
-      "sha": "c012cd029702470cf2b47ac306c5de922507ef9f",
-      "shortSha": "c012cd0",
-      "repo": "abdokamelayed.github.io",
-      "repoUrl": "https://github.com/AbdoKamelAyed/abdokamelayed.github.io",
-      "message": "chore(data): sync public GitHub datasets [skip ci]",
-      "authorName": "github-actions[bot]",
-      "authorLogin": "github-actions[bot]",
-      "url": "https://github.com/AbdoKamelAyed/abdokamelayed.github.io/commit/c012cd029702470cf2b47ac306c5de922507ef9f",
-      "createdAt": "2026-12-19T09:06:07Z",
-      "updatedAt": "2026-12-19T09:06:07Z",
-      "status": "recorded",
-      "source": "github-rest-repos"
-    },
-    {
       "id": "gh-commit-6e26110348e34f69643c31bf964c3a4f6104711c",
       "sha": "6e26110348e34f69643c31bf964c3a4f6104711c",
       "shortSha": "6e26110",
@@ -254,21 +269,6 @@
       "url": "https://github.com/AbdoKamelAyed/FMIP/commit/be9a0b10709bb8c135ade2f07f8c61b929ba7e7c",
       "createdAt": "2026-12-07T22:26:43Z",
       "updatedAt": "2026-12-07T22:26:43Z",
-      "status": "recorded",
-      "source": "github-rest-repos"
-    },
-    {
-      "id": "gh-commit-7f25ecf04f6a25919a699eb0895cc37d37747105",
-      "sha": "7f25ecf04f6a25919a699eb0895cc37d37747105",
-      "shortSha": "7f25ecf",
-      "repo": "FMIP",
-      "repoUrl": "https://github.com/AbdoKamelAyed/FMIP",
-      "message": "feat: expand multi-market support and add new tools",
-      "authorName": "Abdo Kamel",
-      "authorLogin": "AbdoKamelAyed",
-      "url": "https://github.com/AbdoKamelAyed/FMIP/commit/7f25ecf04f6a25919a699eb0895cc37d37747105",
-      "createdAt": "2026-12-07T21:25:08Z",
-      "updatedAt": "2026-12-07T21:25:08Z",
       "status": "recorded",
       "source": "github-rest-repos"
     },
@@ -918,8 +918,8 @@
       "source": "github-rest-repos"
     }
   ],
-  "createdAt": "2026-12-27T10:10:08.534Z",
-  "updatedAt": "2026-12-27T10:10:08.534Z",
+  "createdAt": "2026-12-28T11:17:24.935Z",
+  "updatedAt": "2026-12-28T11:17:24.935Z",
   "status": "synced",
   "source": "github-rest-repos"
 }
