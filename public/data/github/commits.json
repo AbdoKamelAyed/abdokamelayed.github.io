@@ -3,6 +3,36 @@
   "note": "Recent commits sampled from top recently pushed public repositories.",
   "items": [
     {
+      "id": "gh-commit-0745458081732b4da280547bd99f0013de0e5f58",
+      "sha": "0745458081732b4da280547bd99f0013de0e5f58",
+      "shortSha": "0745458",
+      "repo": "FMIP",
+      "repoUrl": "https://github.com/AbdoKamelAyed/FMIP",
+      "message": "feat(market): add industrial metals and market movers engines",
+      "authorName": "Abdo Kamel",
+      "authorLogin": "AbdoKamelAyed",
+      "url": "https://github.com/AbdoKamelAyed/FMIP/commit/0745458081732b4da280547bd99f0013de0e5f58",
+      "createdAt": "2026-12-29T13:25:45Z",
+      "updatedAt": "2026-12-29T13:25:45Z",
+      "status": "recorded",
+      "source": "github-rest-repos"
+    },
+    {
+      "id": "gh-commit-8a078c74bf0f8ccf5e334791a1fc4afef8ea9428",
+      "sha": "8a078c74bf0f8ccf5e334791a1fc4afef8ea9428",
+      "shortSha": "8a078c7",
+      "repo": "abdokamelayed.github.io",
+      "repoUrl": "https://github.com/AbdoKamelAyed/abdokamelayed.github.io",
+      "message": "chore(data): sync public GitHub datasets [skip ci]",
+      "authorName": "github-actions[bot]",
+      "authorLogin": "github-actions[bot]",
+      "url": "https://github.com/AbdoKamelAyed/abdokamelayed.github.io/commit/8a078c74bf0f8ccf5e334791a1fc4afef8ea9428",
+      "createdAt": "2026-12-29T10:50:41Z",
+      "updatedAt": "2026-12-29T10:50:41Z",
+      "status": "recorded",
+      "source": "github-rest-repos"
+    },
+    {
       "id": "gh-commit-c18385d7a7e289884b74512acbc950bf000b5565",
       "sha": "c18385d7a7e289884b74512acbc950bf000b5565",
       "shortSha": "c18385d",
@@ -153,21 +183,6 @@
       "source": "github-rest-repos"
     },
     {
-      "id": "gh-commit-752d981816aa5e13b2496d66350e87d33db215ef",
-      "sha": "752d981816aa5e13b2496d66350e87d33db215ef",
-      "shortSha": "752d981",
-      "repo": "abdokamelayed.github.io",
-      "repoUrl": "https://github.com/AbdoKamelAyed/abdokamelayed.github.io",
-      "message": "chore(data): sync public GitHub datasets [skip ci]",
-      "authorName": "github-actions[bot]",
-      "authorLogin": "github-actions[bot]",
-      "url": "https://github.com/AbdoKamelAyed/abdokamelayed.github.io/commit/752d981816aa5e13b2496d66350e87d33db215ef",
-      "createdAt": "2026-12-21T10:26:36Z",
-      "updatedAt": "2026-12-21T10:26:36Z",
-      "status": "recorded",
-      "source": "github-rest-repos"
-    },
-    {
       "id": "gh-commit-6e26110348e34f69643c31bf964c3a4f6104711c",
       "sha": "6e26110348e34f69643c31bf964c3a4f6104711c",
       "shortSha": "6e26110",
@@ -254,21 +269,6 @@
       "url": "https://github.com/AbdoKamelAyed/FMIP/commit/6c300ccf5b05f575ed38e42176b22cdb6ccab5a4",
       "createdAt": "2026-12-08T09:27:49Z",
       "updatedAt": "2026-12-08T09:27:49Z",
-      "status": "recorded",
-      "source": "github-rest-repos"
-    },
-    {
-      "id": "gh-commit-be9a0b10709bb8c135ade2f07f8c61b929ba7e7c",
-      "sha": "be9a0b10709bb8c135ade2f07f8c61b929ba7e7c",
-      "shortSha": "be9a0b1",
-      "repo": "FMIP",
-      "repoUrl": "https://github.com/AbdoKamelAyed/FMIP",
-      "message": "feat: add interactive guider modal and enhance news filtering",
-      "authorName": "Abdo Kamel",
-      "authorLogin": "AbdoKamelAyed",
-      "url": "https://github.com/AbdoKamelAyed/FMIP/commit/be9a0b10709bb8c135ade2f07f8c61b929ba7e7c",
-      "createdAt": "2026-12-07T22:26:43Z",
-      "updatedAt": "2026-12-07T22:26:43Z",
       "status": "recorded",
       "source": "github-rest-repos"
     },
@@ -918,8 +918,8 @@
       "source": "github-rest-repos"
     }
   ],
-  "createdAt": "2026-12-29T10:50:28.243Z",
-  "updatedAt": "2026-12-29T10:50:28.243Z",
+  "createdAt": "2026-12-30T10:38:31.849Z",
+  "updatedAt": "2026-12-30T10:38:31.849Z",
   "status": "synced",
   "source": "github-rest-repos"
 }
