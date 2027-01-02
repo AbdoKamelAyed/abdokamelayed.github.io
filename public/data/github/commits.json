@@ -3,6 +3,36 @@
   "note": "Recent commits sampled from top recently pushed public repositories.",
   "items": [
     {
+      "id": "gh-commit-22f8b12c9bc89ccfbfe6042ee9d3a1bc7c946d22",
+      "sha": "22f8b12c9bc89ccfbfe6042ee9d3a1bc7c946d22",
+      "shortSha": "22f8b12",
+      "repo": "FMIP",
+      "repoUrl": "https://github.com/AbdoKamelAyed/FMIP",
+      "message": "feat: integrate canonical EGX sectors and live analytics in API",
+      "authorName": "Abdo Kamel",
+      "authorLogin": "AbdoKamelAyed",
+      "url": "https://github.com/AbdoKamelAyed/FMIP/commit/22f8b12c9bc89ccfbfe6042ee9d3a1bc7c946d22",
+      "createdAt": "2027-01-01T21:11:14Z",
+      "updatedAt": "2027-01-01T21:11:14Z",
+      "status": "recorded",
+      "source": "github-rest-repos"
+    },
+    {
+      "id": "gh-commit-f0b3d43974355fe38d0e93b945601d1fd6c6b486",
+      "sha": "f0b3d43974355fe38d0e93b945601d1fd6c6b486",
+      "shortSha": "f0b3d43",
+      "repo": "abdokamelayed.github.io",
+      "repoUrl": "https://github.com/AbdoKamelAyed/abdokamelayed.github.io",
+      "message": "chore(data): sync public GitHub datasets [skip ci]",
+      "authorName": "github-actions[bot]",
+      "authorLogin": "github-actions[bot]",
+      "url": "https://github.com/AbdoKamelAyed/abdokamelayed.github.io/commit/f0b3d43974355fe38d0e93b945601d1fd6c6b486",
+      "createdAt": "2027-01-01T10:57:31Z",
+      "updatedAt": "2027-01-01T10:57:31Z",
+      "status": "recorded",
+      "source": "github-rest-repos"
+    },
+    {
       "id": "gh-commit-3100691a8006bf394034cb3acfd2cb2ca66f1d9f",
       "sha": "3100691a8006bf394034cb3acfd2cb2ca66f1d9f",
       "shortSha": "3100691",
@@ -168,21 +198,6 @@
       "source": "github-rest-repos"
     },
     {
-      "id": "gh-commit-4e5538a048db68fb54b6283858535577d5f670ea",
-      "sha": "4e5538a048db68fb54b6283858535577d5f670ea",
-      "shortSha": "4e5538a",
-      "repo": "abdokamelayed.github.io",
-      "repoUrl": "https://github.com/AbdoKamelAyed/abdokamelayed.github.io",
-      "message": "chore(data): sync public GitHub datasets [skip ci]",
-      "authorName": "github-actions[bot]",
-      "authorLogin": "github-actions[bot]",
-      "url": "https://github.com/AbdoKamelAyed/abdokamelayed.github.io/commit/4e5538a048db68fb54b6283858535577d5f670ea",
-      "createdAt": "2026-12-24T10:13:32Z",
-      "updatedAt": "2026-12-24T10:13:32Z",
-      "status": "recorded",
-      "source": "github-rest-repos"
-    },
-    {
       "id": "gh-commit-6e26110348e34f69643c31bf964c3a4f6104711c",
       "sha": "6e26110348e34f69643c31bf964c3a4f6104711c",
       "shortSha": "6e26110",
@@ -254,21 +269,6 @@
       "url": "https://github.com/AbdoKamelAyed/FMIP/commit/359bc665b40d1abbe7ac3ec8da1dd37b4e2d103c",
       "createdAt": "2026-12-08T09:56:16Z",
       "updatedAt": "2026-12-08T09:56:16Z",
-      "status": "recorded",
-      "source": "github-rest-repos"
-    },
-    {
-      "id": "gh-commit-6c300ccf5b05f575ed38e42176b22cdb6ccab5a4",
-      "sha": "6c300ccf5b05f575ed38e42176b22cdb6ccab5a4",
-      "shortSha": "6c300cc",
-      "repo": "FMIP",
-      "repoUrl": "https://github.com/AbdoKamelAyed/FMIP",
-      "message": "feat: implement user profiles and admin architecture",
-      "authorName": "Abdo Kamel",
-      "authorLogin": "AbdoKamelAyed",
-      "url": "https://github.com/AbdoKamelAyed/FMIP/commit/6c300ccf5b05f575ed38e42176b22cdb6ccab5a4",
-      "createdAt": "2026-12-08T09:27:49Z",
-      "updatedAt": "2026-12-08T09:27:49Z",
       "status": "recorded",
       "source": "github-rest-repos"
     },
@@ -918,8 +918,8 @@
       "source": "github-rest-repos"
     }
   ],
-  "createdAt": "2027-01-01T10:57:18.883Z",
-  "updatedAt": "2027-01-01T10:57:18.883Z",
+  "createdAt": "2027-01-02T10:14:38.408Z",
+  "updatedAt": "2027-01-02T10:14:38.408Z",
   "status": "synced",
   "source": "github-rest-repos"
 }
